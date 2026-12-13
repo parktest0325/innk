@@ -1,0 +1,10 @@
+{
+  "name": "inn-local-preview",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The two dependencies used by im-not-notion-theme, packaged for offline local previews.",
+  "dependencies": {
+    "fuse.js": "7.0.0",
+    "pretendard": "1.3.9"
+  }
+}

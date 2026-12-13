@@ -1,0 +1,292 @@
+# innk · Rust 마크다운 블로그
+
+`content/`에 글을 저장하면 Rust 서버가 목록, 본문과 RSS를 만듭니다. 글을 열 수 있는지는 서버가 결정합니다. [기능 목록과 구현 위치](docs/features.md)에서 각 기능의 코드와 테스트를 찾을 수 있습니다.
+
+[Hugo와 innk를 함께 관리하기 위한 개발 계획](docs/plan/README.md)에서 im-not-notion, 서버, 플러그인, 테마와 콘텐츠 이전 작업을 추적합니다.
+
+## 실행
+
+프로젝트 루트에서 실행합니다. 빌드한 실행 파일은 `innk`입니다. 기존 `blog` 실행 명령은 `innk serve`로 바꾸세요. 글 주소 `/blog/`, 환경 변수 `BLOG_*`와 SQLite 경로는 그대로 사용합니다.
+
+```powershell
+cargo run --locked
+```
+
+[홈](http://127.0.0.1:8080/) · [블로그](http://127.0.0.1:8080/blog/) · [프로젝트](http://127.0.0.1:8080/projects/) · [방명록](http://127.0.0.1:8080/guestbook/)
+
+홈에는 최근 글 세 편을 보여줍니다. 블로그 목록과 글 화면에는 왼쪽 글 메뉴가 표시됩니다. [RSS 구독 링크](http://127.0.0.1:8080/rss.xml)는 메뉴의 태그 아래에 있습니다. [메뉴 구현과 테마 수정 방법](docs/implementation/b13.md)을 참고하세요.
+
+`config.toml`이 없으면 [config.example.toml](config.example.toml)을 사용합니다. 설정을 따로 지정하려면 `cargo run --locked -- --config 경로`를 사용하세요. 상대 경로는 실행 디렉터리 기준입니다.
+
+저장소에는 빈 `content/` 폴더와 [테스트용 예제](tools/local_preview/template/innk/content/)를 포함합니다. 기본 경로의 실제 글·첨부, `config.toml`, `data/`는 Git에서 제외됩니다. 글 백업은 별도로 관리하세요.
+
+## im-not-notion에서 편집하기
+
+**두 엔진을 함께 시험하려면** Windows x64에서 `local-test\start.cmd`를 실행합니다. [Hugo](http://127.0.0.1:1313/)와 [innk](http://127.0.0.1:8082/)가 준비되면 테스트 편집기가 열립니다. `stop.cmd`는 두 서버만 종료합니다. [테스트 패키지 사용법](tools/local_preview/template/README.md) · [실행 구조와 검증](docs/implementation/b44.md)
+
+테스트 폴더가 없는 개발 환경에서는 다음 명령으로 새 패키지를 만듭니다. 두 저장소와 Hugo 테마가 나란히 있는 현재 폴더 구성에서 Rust, Node.js, Python, Windows용 Hugo Extended를 사용합니다.
+
+```powershell
+python tools/local_preview/package.py --install local-test
+python tools/local_preview/check.py
+```
+
+이미 빌드한 두 릴리스를 사용하려면 첫 명령에 `--built`를 붙입니다. 생성한 `target/inn-local-windows-amd64.zip`에는 실행에 필요한 두 테마와 예제가 포함됩니다. 기존 폴더는 덮어쓰지 않습니다.
+
+[관리 앱](../inn/im-not-notion/docs/guide/WORKSPACES.md)에서 서버 설정을 열고 SSH 서버를 등록합니다. **사이트** 탭에서 `innk`를 선택하고 실행 폴더(예를 들어 `/srv/innk`)와 설정 경로를 저장하세요. 접속할 때마다 서버 설정에서 글 규칙을 읽습니다. 기존 Hugo 등록은 그대로 사용할 수 있습니다.
+
+로컬 테스트는 서버 선택 화면에서 이 프로젝트 폴더를 열면 됩니다. 문서 블로그를 편집하려면 다른 설정 파일로 `docs/preview.toml`을 지정하세요. [편집과 저장 동작](docs/implementation/b43.md) · [서버별 설정 예시](docs/plan/profiles.md)
+
+## 로컬 핫리로드
+
+`config.toml`의 `[features]` 위에 `hot_reload = true`를 넣고 서버를 한 번 재시작하세요. 루프백 주소에서만 사용할 수 있으며 기본값은 `false`입니다. [문서 미리보기](docs/preview.toml)는 켜져 있습니다.
+
+Markdown, 이미지, 현재 테마의 HTML 및 `theme.toml`을 저장하면 페이지가 자동 갱신됩니다. CSS는 화면 위치를 유지하며 교체합니다. 폼을 작성 중이면 페이지 갱신을 미루고 비밀번호를 제출해 연 글은 자동으로 갱신하지 않습니다. 서버 설정을 바꾸면 재시작이 필요합니다. [동작과 테스트](docs/implementation/b17.md)
+
+## 글 쓰기
+
+`content/일상/산책.md`를 UTF-8로 저장하면 [글 주소](docs/implementation/b15.md)는 `/blog/일상/산책/`입니다. `content/일상/산책/index.md`도 같은 주소가 되므로 한 가지 형식만 쓰세요.
+
+```markdown
+---
+title: 아침 산책
+date: 2026-12-12
+visibility: public
+tags: [산책, 일상]
+---
+
+오늘은 **걸어서** 출근했다.
+```
+
+- `title`은 필수입니다. [작성일](docs/implementation/b08.md)은 `date: 2026-12-12`처럼 연-월-일로 입력합니다. 목록과 본문, 보호 글 입력 화면에 표시되고 RSS 발행일로도 쓰입니다. 생략하면 날짜 없이 목록 아래에 표시됩니다.
+- `visibility: public`은 목록에 표시하며 `private`은 링크로만 공유합니다. 아직 열 수 없게 하려면 `draft`를 쓰거나 표시 속성을 생략하세요.
+- 글을 저장하면 다음 요청부터 반영됩니다. 핫리로드를 켜면 브라우저도 자동 갱신합니다. 파일명이나 디렉터리명이 `.` 또는 `_`로 시작하면 건너뜁니다.
+- 다른 글은 `[산책](../일상/산책.md)` 같은 상대 경로로 연결합니다. 비공개이거나 존재하지 않는 글로 향하는 상대 링크는 표시하지 않습니다.
+- [이미지](docs/implementation/b19.md)가 많은 글은 `산책/index.md`와 `산책/images/walk.png`를 함께 두고 `![풍경](images/walk.png)`로 연결하세요. 기존처럼 `index.md` 옆에 두어도 됩니다. 단일 `산책.md`는 `![풍경](산책.assets/walk.png)`를 사용합니다. PNG, JPEG, GIF, WebP, SVG는 허용된 본문 안에만 포함됩니다. 외부 HTTPS 이미지는 원래 서버의 공개 범위를 따릅니다.
+- [이미지 너비](docs/implementation/b39.md)는 `![풍경](images/walk.png){width=80% max-width=480px}`처럼 지정합니다. `width`와 `max-width`는 따로 쓸 수 있습니다. 기본 테마는 이미지 비율을 유지하고 본문 폭을 넘지 않게 표시합니다.
+- Markdown 제목으로 [목차](docs/implementation/b21.md)를 자동 생성합니다. 테마의 `post.html`에서 `toc`의 `level`, `title`, `id`를 이용해 원하는 위치에 배치하세요.
+
+## 시리즈
+
+폴더가 달라도 YAML에 같은 `series` 이름을 적으면 [시리즈](docs/implementation/b20.md)로 묶입니다. `series_order`는 선택 항목입니다. 편 번호가 있는 글부터 정렬하고 나머지는 작성일 순으로 표시합니다.
+
+```yaml
+series: 기술 글 작성하기
+series_order: 1
+```
+
+목록과 본문의 시리즈 이름을 클릭해 전체 순서를 확인할 수 있습니다. 본문 아래, 댓글 위에서 같은 시리즈의 [이전 글과 다음 글](docs/implementation/b28.md)로 이동할 수 있습니다. 비공개 글, 보호 글, 프로젝트는 제외됩니다.
+
+## 카테고리와 태그
+
+기본 카테고리는 폴더 경로입니다. `content/개발/Rust/소유권.md`와 `content/개발/Rust/소유권/index.md`는 모두 개발 → Rust 메뉴에 표시됩니다. 글의 주소를 바꾸지 않고 분류만 지정하려면 YAML에 다음처럼 적으세요.
+
+```yaml
+category: 개발/Rust/메모리
+tags: [Rust, 소유권, "C++"]
+```
+
+상위 카테고리를 선택하면 하위 글도 표시됩니다. 태그를 선택하면 폴더에 관계없이 같은 태그가 있는 글을 모아 봅니다. 카테고리와 태그는 한 번에 하나씩 선택합니다. 모바일에서는 **카테고리와 태그**를 눌러 메뉴를 여세요.
+
+[테마 설정](themes/default/theme.toml)에서 `category_depth = 3`을 바꾸세요. 핫리로드가 꺼져 있으면 서버를 재시작합니다. `1`은 최상위만, `2`는 두 단계까지, `0`은 전체 깊이를 보여줍니다. 글 위의 전체 경로와 하위 글 수에는 영향을 주지 않습니다.
+
+같은 파일에서 [폴더 접기](docs/implementation/b14.md)를 설정할 수 있습니다. 두 옵션의 기본값은 모두 `true`입니다. 아래처럼 설정하면 현재 글이나 선택한 카테고리의 경로만 펼쳐집니다.
+
+```toml
+category_collapsible = true   # false이면 화살표 없이 항상 펼침
+category_default_open = false # true이면 처음부터 모두 펼침
+```
+
+글을 열면 메뉴에서 현재 카테고리를 강조합니다. 표시 깊이를 넘으면 보이는 가장 가까운 상위 카테고리를 강조합니다. 비공개 글은 메뉴와 집계에서 제외합니다. 보호 글은 전체 글 수에는 포함하지만 카테고리와 태그에는 포함하지 않습니다.
+
+## 글 목록 페이지와 태그 더보기
+
+[테마 설정](themes/default/theme.toml)에서 한 페이지에 표시할 글 수와 사이드바에 처음 보여 줄 태그 수를 정합니다. 각 값을 0으로 두거나 생략하면 모두 표시합니다.
+
+```toml
+posts_per_page = 10
+tag_limit = 8
+```
+
+[목록 페이지](docs/implementation/b29.md)를 넘기면 현재 카테고리·태그·시리즈와 검색어가 유지됩니다. [태그 더보기](docs/implementation/b30.md)에서 선택한 태그는 접힌 상태에서도 보입니다.
+
+## 글 검색
+
+[블로그](http://127.0.0.1:8080/blog/) 검색창에 단어를 입력하고 Enter를 누르세요. 예를 들어 `Rust 댓글`은 제목, 태그, 본문에 두 단어가 모두 있는 글을 찾습니다. 카테고리, 태그 또는 시리즈를 먼저 선택하면 해당 목록 안에서 검색합니다. **검색 지우기**를 누르면 선택했던 목록으로 돌아갑니다.
+
+공개 보호 글은 제목만 검색합니다. 비공개 글, 초안과 프로젝트는 검색 대상에서 제외합니다. 별도 설정 없이 사용할 수 있습니다. [검색 동작과 테마 연동](docs/implementation/b26.md)
+
+## 보호 글 비밀번호 설정
+
+여러 글을 같은 비밀번호로 보호하려면 서버에서 한 번만 공통 비밀번호를 설정하세요.
+
+```powershell
+cargo run --locked -- hash-password --shared
+```
+
+출력된 `post_password_hash = "…"` 한 줄을 `config.toml`의 `[features]` 위에 넣고 서버를 재시작합니다. 공통 비밀번호를 사용할 글에는 다음처럼 적습니다.
+
+```yaml
+---
+title: 개발 노트
+visibility: public
+protected: true
+---
+```
+
+글 하나에만 별도 비밀번호를 쓰려면 기존 명령을 사용하세요.
+
+```powershell
+cargo run --locked -- hash-password
+```
+
+출력된 `password_hash: "…"` 한 줄을 해당 글의 YAML에 넣습니다. **개별 해시가 있는 글에는 개별 비밀번호만 유효합니다.** 공통 비밀번호로 바꾸려면 `protected: true`를 지정하고 개별 해시를 제거하세요. 비밀번호 원문은 파일에 적지 마세요.
+
+공통 설정이 없으면 공통 보호 글은 계속 잠겨 있고 `innk check`에서 오류를 보고합니다. [공통·개별 비밀번호 사용법](docs/implementation/b42.md)을 참고하세요.
+
+| 표시 설정 | 비밀번호 보호 | 목록과 RSS | 글 주소 |
+| --- | --- | --- | --- |
+| public | 없음 | 제목과 링크 | 본문 |
+| public | 있음 | 제목과 링크 | 입력 폼. 비밀번호가 맞는 POST 응답에만 본문 포함 |
+| private | 없음 | 제외 | 주소를 아는 누구나 열 수 있음 |
+| private | 있음 | 제외 | 입력 폼. 비밀번호 확인 후 열림 |
+| draft 또는 생략 | 무관 | 제외 | 404 |
+
+글 상단에는 `title`, `date`, `visibility`, `protected`, `password_hash`, `category`, `tags`, `series`, `series_order`, `description`, `og_image`를 사용할 수 있습니다. 서버가 [고유 ID](docs/implementation/b16.md)를 `id` 필드로 추가합니다. 알 수 없는 필드나 형식 오류가 있는 문서는 제외하고 서버 터미널에 경로를 표시합니다. 이전 글을 가져올 때는 먼저 `visibility: draft`로 지정하고 [이전 서버 기능 검토](docs/legacy-review.md)를 참고하세요.
+
+새 글에 `id`를 직접 입력할 필요는 없습니다. 서버가 처음 읽을 때 Markdown에 한 줄을 추가하므로 파일과 폴더에 쓰기 권한이 필요합니다. 발급된 ID를 파일과 함께 저장하세요. 파일을 옮기거나 이름을 바꿀 때는 ID를 유지해야 댓글이 따라갑니다. **기존 글을 복사해 새 글을 만들 때는 복사본의 `id` 줄을 지우세요.** 중복 ID가 있으면 목록 생성이 중단됩니다.
+
+## 기술 글 읽기와 공유
+
+코드 블록의 시작 줄에 언어 이름을 쓰면 서버가 [구문을 강조](docs/implementation/b31.md)합니다. 기본 테마에서 [복사](docs/implementation/b32.md)를 누르면 줄바꿈과 들여쓰기를 유지한 채 코드만 복사합니다. [본문 이미지](docs/implementation/b33.md)는 클릭하거나 키보드로 선택해 확대하고 Esc로 닫습니다.
+
+```rust
+fn main() {
+    println!("Hello, Rust!");
+}
+```
+
+배포 시 `base_url`을 외부에서 열 수 있는 주소로 설정하세요. [검색엔진용 정보](docs/implementation/b34.md)와 [Open Graph](docs/implementation/b35.md)는 이 주소를 사용합니다. `/robots.txt`에서 `/sitemap.xml`을 안내합니다. 비공개 글과 보호 글은 사이트맵과 공유 태그에서 제외합니다.
+
+글 맨 위 YAML에 다음 두 줄을 선택적으로 추가할 수 있습니다. 생략하면 첫 문단에서 최대 160자와 테마의 `share.png`를 사용합니다. `og_image`는 외부에서 공개적으로 열리는 HTTPS 주소를 사용합니다.
+
+```yaml
+description: 한글과 코드를 함께 쓰는 Markdown 예제입니다.
+og_image: https://example.org/cover.png
+```
+
+## 댓글, 방명록, 방문 통계
+
+블로그 원댓글에서 **답글 쓰기**를 누르면 [한 단계 답글](docs/implementation/b37.md)을 남길 수 있습니다. 원댓글을 삭제해도 다른 작성자의 답글은 남습니다. 방명록에는 답글이 없습니다.
+
+[스팸 방지](docs/implementation/b36.md)는 같은 연결 IP에서 댓글, 답글, 방명록 작성·수정을 합쳐 최근 60초간 12회까지 허용합니다. 초과 시 429를 반환하며 삭제에는 적용하지 않습니다. 프록시 뒤의 여러 방문자가 같은 한도를 공유할 수 있습니다.
+
+[설정 예시](config.example.toml)에서 기능별로 켜고 끌 수 있습니다. 설정을 변경한 뒤 서버를 재시작하세요. 상단 경로와 포트는 `[features]` 위에 둡니다.
+
+```toml
+database = "data/blog.sqlite3"
+management_port = 8090
+# geoip_db = "data/city.mmdb"
+
+[features]
+comments = true
+guestbook = true
+visits = true
+```
+
+| 기능 | 동작 |
+| --- | --- |
+| [댓글](docs/implementation/b09.md) | 일반 글에는 즉시 공개합니다. 보호 글에서는 읽기와 등록 시 비밀번호를 확인하고 보호 댓글을 별도 보관합니다. |
+| [방명록](http://127.0.0.1:8080/guestbook/) | 내용을 입력하면 바로 공개됩니다. 닉네임은 선택 사항입니다. |
+| [글별 조회 수](docs/implementation/b38.md) | `visits = true`로 지역별 통계와 함께 켭니다. 본문을 열 때마다 새로고침을 포함해 1회 집계합니다. 보호 글은 잠금을 풀어야 조회 수가 표시됩니다. |
+| [로컬 관리](http://127.0.0.1:8090/) | 댓글·방명록 삭제와 국가·도시별 및 글별 누적 조회 수 확인. 미리보기용 [별도 관리 화면](http://127.0.0.1:8091/)과 DB를 분리합니다. |
+
+관리는 별도 로그인 없이 같은 컴퓨터에서 접근할 수 있습니다. 관리 포트를 프록시나 터널로 외부에 노출하지 마세요. `management_port`를 생략하면 관리 화면이 열리지 않습니다. 글을 옮길 때 `id`를 유지하면 댓글과 조회 수도 따라갑니다.
+
+위치 추정에는 [DB-IP City Lite](https://db-ip.com/db/download/ip-to-city-lite)의 MMDB 파일을 사용합니다. 압축 해제 후 `geoip_db`를 지정하세요. 파일을 지정하지 않으면 외부 지역은 미확인으로 집계합니다. IP는 저장하지 않으며 프록시 뒤에서는 프록시 주소로 집계됩니다. [방문 통계 구현과 한계](docs/implementation/b11.md)를 참고하세요.
+
+## 댓글과 방명록 로그인
+
+닉네임을 생략하면 익명으로 작성됩니다. 삭제 비밀번호를 설정하면 [익명 작성 정보](docs/implementation/b25.md)를 기억해 같은 브라우저에서 댓글과 방명록에 내용만 입력할 수 있습니다. 페이지 이동이나 작성·삭제에 성공할 때마다 30분이 다시 시작됩니다. 기억 중에는 [같은 세션에서 작성한 글을 삭제](docs/implementation/b27.md)할 때도 삭제 비밀번호 입력을 생략합니다. 공용 기기에서는 **기억 해제**를 누르세요.
+
+[계정 로그인 설정](docs/implementation/b18.md)에서 공급자별 콜백 주소를 확인하세요. 아래 환경 변수 쌍을 설정하고 서버를 재시작하면 해당 로그인 버튼이 표시됩니다.
+
+| 공급자 | 서버 환경 변수 | 콜백 경로 |
+| --- | --- | --- |
+| Google | `BLOG_GOOGLE_CLIENT_ID`, `BLOG_GOOGLE_CLIENT_SECRET` | `/auth/google/callback` |
+| GitHub | `BLOG_GITHUB_CLIENT_ID`, `BLOG_GITHUB_CLIENT_SECRET` | `/auth/github/callback` |
+
+### 작성자 수정과 삭제
+
+댓글과 방명록에서 [작성자 권한](docs/implementation/b23.md)은 등록할 때 결정됩니다.
+
+| 작성 방식 | 수정 | 삭제 |
+| --- | --- | --- |
+| Google 또는 GitHub | 작성한 계정으로 로그인 | 작성한 계정으로 로그인 |
+| 삭제 비밀번호를 설정한 익명·닉네임 작성자 | 불가 | 같은 세션에서는 삭제 확인만 누르고, 만료·해제 후에는 삭제 비밀번호 입력 |
+| 삭제 비밀번호 없이 익명으로 작성한 기존·신규 글 | 불가 | 관리자에게 요청 |
+
+삭제 비밀번호는 선택 사항입니다. 보호 글의 댓글은 수정·삭제할 때 글 비밀번호도 입력합니다.
+
+### 관리자 작업
+
+[로컬 관리](http://127.0.0.1:8090/)에서 비공개 글을 포함한 모든 댓글과 방명록을 개별 삭제할 수 있습니다. 보호 댓글은 관리 화면에서도 내용이 숨겨집니다. 로그인 계정의 작성 내역이나 차단 기록이 있으면 [작성 계정 관리](docs/implementation/b24.md)가 표시됩니다.
+
+- 차단은 해당 계정의 신규 등록과 수정을 막습니다. 본인 삭제는 계속 허용하며 익명 작성에는 적용되지 않습니다.
+- 일괄 삭제는 확인한 계정의 모든 댓글과 방명록을 지웁니다. 보호 글도 포함하며 차단 여부는 변경하지 않습니다.
+- 서버를 재시작해도 차단 상태가 유지됩니다. 해제하려면 관리 화면에서 **차단 해제**를 누르세요.
+
+## 프로젝트
+
+[프로젝트 소개](http://127.0.0.1:8080/projects/)를 추가하려면 [예시](tools/local_preview/template/innk/content/projects/editor.md)처럼 `content/projects/이름.md`를 작성하세요. 제목, 기술 스택(`tags`), Markdown 본문을 카드로 표시합니다. 공개·보호 설정은 글과 같습니다. 프로젝트는 일반 글 목록, 분류와 RSS에 포함되지 않습니다.
+
+## 테마 교체
+
+[기본 테마](themes/default)를 `themes/paper` 등으로 복사하고 `config.toml`에서 `theme = "paper"`로 변경한 뒤 서버를 재시작하세요. 이후 HTML과 CSS는 핫리로드로 갱신할 수 있습니다. [템플릿에 전달되는 값](docs/features.md#b02)을 참고하세요.
+
+기본 테마의 `article.js`가 코드 복사와 이미지 확대를 처리합니다. `share.png`는 공유 카드의 기본 이미지입니다. 두 파일 모두 선택 사항이며 변경 시 핫리로드가 적용됩니다.
+
+## 성능 측정과 배포 준비
+
+프로젝트 루트에서 실행합니다. [성능 측정](docs/implementation/b40.md)과 [배포 파일 생성](docs/implementation/b41.md)에는 Python 3가 필요합니다.
+
+```text
+cargo build --release --locked
+python tools/benchmark.py --posts 1000 --rounds 20
+cargo run --locked -- check --config docs/preview.toml
+cargo run --locked -- check --production --config deploy/config.production.example.toml
+python tools/package.py
+```
+
+측정 도구는 임시 글과 DB를 사용합니다. 검사 명령은 서버를 시작하거나 글과 DB를 변경하지 않습니다. 운영 검사는 HTTPS 주소, 고정 포트와 핫리로드 비활성화도 확인합니다.
+
+릴리스 ZIP은 `target/`에 생성됩니다. 현재 플랫폼의 실행 파일과 기본 테마, 빈 콘텐츠 폴더, [운영 설정](deploy/config.production.example.toml), [systemd](deploy/innk.service.example), [Caddy](deploy/Caddyfile.example) 예시가 들어갑니다. 기존 설정과 콘텐츠는 포함되지 않습니다. Linux 서버에는 호환되는 Linux 환경에서 만든 묶음을 사용하세요.
+
+## 배포 전 확인
+
+- `base_url`을 실제 사이트의 루트 주소로 바꾸세요. RSS의 링크와 글 식별자에 사용합니다. 외부 서비스에서는 HTTPS로 접속하도록 구성하세요.
+- 파일의 크기와 시간 정보를 보존하는 방식으로 콘텐츠를 교체했다면 서버를 재시작해 글 목록과 검색 캐시를 갱신하세요.
+- Markdown 원본에는 본문이 그대로 있습니다. 원본 저장소와 백업은 비공개로 보관하고, 웹에서는 Rust 서버의 응답만 제공하세요. 프로젝트 폴더를 정적 파일 서버로 열지 마세요.
+- 이미 독자가 내려받은 본문이나 구독기에 저장된 과거 항목은 공개 설정을 바꿔도 회수할 수 없습니다.
+
+## 구현 문서를 블로그로 열기
+
+[기능별 구현 문서](docs/implementation)를 테스트용 콘텐츠로 사용합니다. 프로젝트 루트에서 다음 명령을 실행하세요.
+
+```powershell
+cargo run --locked -- serve --config docs/preview.toml
+```
+
+[문서 블로그](http://127.0.0.1:8081/) · [공통 비밀번호 예시](http://127.0.0.1:8081/blog/examples/shared/) · [개별 비밀번호 예시](http://127.0.0.1:8081/blog/examples/locked/) · [RSS](http://127.0.0.1:8081/rss.xml)
+
+예시 비밀번호는 `P@ssw0rd`입니다. [비공개 예시](http://127.0.0.1:8081/blog/examples/private/)는 주소로 직접 열 수 있습니다. [테스트 설정](docs/preview.toml)은 일반 블로그와 포트 및 글 폴더를 분리합니다. 문서를 저장하면 미리보기가 자동으로 갱신됩니다. 서버를 종료할 때는 실행한 터미널에서 Ctrl+C를 누르세요.
+
+## 검증
+
+```powershell
+cargo fmt --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked
+```
+
+두 엔진의 편집·표시를 함께 확인하려면 `python tools/check_workspace.py`를 실행합니다. Python 3.11 이상, Hugo, Rust 빌드 환경과 두 이웃 저장소가 필요합니다. 위치가 다르면 `--editor 경로 --hugo-theme 경로`로 지정합니다. 임시 사이트에만 글을 쓰고 검사 후 테스트 서버를 종료합니다.

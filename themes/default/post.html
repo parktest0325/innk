@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% import "labels.html" as labels %}
+{% block title %}{{ post.title }} · {{ site_title }}{% endblock %}
+{% block main %}
+  <article>
+    {% if post.project %}<a class="crumbs" href="/projects/">개인 프로젝트</a>{% else %}{{ labels.category(post) }}{% endif %}
+    <h1>{{ post.title }}</h1>
+    {{ labels.stats(post, view_count|default(none)) }}
+    {% if post.project %}
+      <div class="project-tags">{% for tag in post.tags %}<span>{{ tag.name }}</span>{% endfor %}</div>
+    {% else %}{{ labels.tags(post) }}{% endif %}
+    {# B20, B21. 시리즈와 목차는 테마에서 필요한 위치에 배치한다. #}
+    {% if post.series %}
+    <details class="outline series">
+      <summary>시리즈 · {{ post.series.name }}{% if post.series_order %} · {{ post.series_order }}편{% endif %}</summary>
+      <a class="series-link" href="{{ post.series.url }}">시리즈 전체 보기</a>
+      <ol>{% for part in series_posts %}
+        <li><a href="{{ part.url }}"{% if part.url == post.url %} aria-current="page"{% endif %}>{{ part.title }}</a></li>
+      {% endfor %}</ol>
+    </details>
+    {% endif %}
+    {% if toc %}
+    <details class="outline toc" open>
+      <summary>목차</summary>
+      <nav aria-label="목차">
+        {% for heading in toc %}<a class="level-{{ heading.level }}" href="#{{ heading.id }}">{{ heading.title }}</a>{% endfor %}
+      </nav>
+    </details>
+    {% endif %}
+    <div class="body">{{ body|safe }}</div>
+  </article>
+  {# B28. 위쪽 시리즈 목록과 같은 순서로 현재 글의 양옆만 연결한다. #}
+  {% if post.series and series_posts|length > 1 %}
+    {% for part in series_posts %}
+      {% if part.url == post.url %}
+      <nav class="series-nav" aria-label="{{ post.series.name }} 시리즈 이동">
+        {% if not loop.first %}
+        {% set previous = series_posts[loop.index0 - 1] %}
+        <a rel="prev" href="{{ previous.url }}">
+          <span>이전 글</span>
+          <strong>{{ previous.title }}</strong>
+        </a>
+        {% endif %}
+        {% if not loop.last %}
+        {% set following = series_posts[loop.index] %}
+        <a rel="next" href="{{ following.url }}">
+          <span>다음 글</span>
+          <strong>{{ following.title }}</strong>
+        </a>
+        {% endif %}
+      </nav>
+      {% endif %}
+    {% endfor %}
+  {% endif %}
+  {% if comments_enabled %}
+  <section id="comments">
+    <h2>댓글 <span class="count">{{ messages|length }}</span></h2>
+    {% include "messages.html" %}
+  </section>
+  {% endif %}
+  {% if post.project %}<a href="/projects/" class="back">← 개인 프로젝트</a>{% endif %}
+{% endblock %}

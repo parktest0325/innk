@@ -1,0 +1,12 @@
+/target
+/data
+/config.toml
+# Site content belongs to the installation. Track only the empty content root.
+/content/*
+!/content/.gitkeep
+/output/
+/local-test/
+/tools/local_preview/node_modules/
+__pycache__/
+
+/.previous-blog/

@@ -1,0 +1,147 @@
+"""B43. Exercise the real im-not-notion writer, Hugo and innk against disposable sites."""
+import argparse
+from html import unescape
+import http.client
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+import tomllib
+from urllib.parse import urlencode, urlsplit
+from xml.etree import ElementTree
+
+ROOT = Path(__file__).resolve().parents[1]
+SIBLINGS = ROOT.parent / "inn"
+PASSWORD = "P@ssw0rd"  # docs/preview.toml test fixture only
+
+
+def check(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def generate(folder, editor, theme):
+    innk, hugo = folder / "innk", folder / "hugo"
+    (innk / "articles").mkdir(parents=True)
+    (hugo / "content").mkdir(parents=True)
+    shutil.copytree(ROOT / "themes/default", innk / "themes/default")
+    for child in ["assets", "layouts", "static"]:
+        shutil.copytree(theme / child, hugo / "themes/im-not-notion-theme" / child)
+    with (ROOT / "docs/preview.toml").open("rb") as file:
+        shared = tomllib.load(file)["post_password_hash"]
+    (innk / "config.toml").write_text(
+        'listen = "127.0.0.1:0"\nsite_title = "Editor test"\nbase_url = "http://127.0.0.1"\n'
+        'content_dir = "articles"\ntheme = "default"\n'
+        f'post_password_hash = "{shared}"\n', encoding="utf-8")
+    (hugo / "hugo.toml").write_text(
+        'title = "Editor test"\nbaseURL = "http://localhost/"\ntheme = "im-not-notion-theme"\n'
+        'languageCode = "ko-kr"\n[outputs]\nhome = ["HTML","RSS","JSON"]\n', encoding="utf-8")
+    subprocess.run(["cargo", "test", "--locked", "--manifest-path", "src-tauri/Cargo.toml",
+                    "--test", "render_sites", "--", "--ignored"],
+                   cwd=editor, env={**os.environ, "INN_EDITOR_FIXTURES": str(folder)}, check=True)
+    for site in [innk, hugo]:
+        check(any(site.rglob("guide.md")), "Editor did not produce a guide for " + site.name)
+    return innk, hugo
+
+
+def post_date(path):
+    match = re.search(r"^date: (\d{4}-\d\d-\d\d)$", path.read_text(encoding="utf-8"), re.M)
+    check(match, "missing editor date in " + str(path))
+    return match[1]
+
+
+def check_hugo(site):
+    subprocess.run(["hugo", "--quiet", "--destination", "result"], cwd=site, check=True)
+    result = site / "result"
+    page = (result / "blog/guide/index.html").read_text(encoding="utf-8")
+    check("Hugo title" in page and "HUGO-BODY" in page, "Hugo post missing")
+    written = post_date(site / "content/blog/guide.md")
+    check(f'datetime="{written}"' in page, "Hugo date changed")
+    image = re.search(r'<img [^>]*src="(/blog/[0-9a-f-]+\.png)"', page)
+    check(image and (result / image[1].lstrip("/")).is_file(), "Hugo image missing")
+    check(not (result / "blog/draft").exists(), "Hugo draft published")
+    check(not (result / "blog/start").exists(), "Hugo old URL still present")
+    print("Hugo OK - post, date, static image, draft, move")
+
+
+def responses(port, written):
+    def fetch(path, password=None, status=200):
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+        try:
+            if password is None:
+                conn.request("GET", path)
+            else:
+                conn.request("POST", path, urlencode({"password": password}),
+                             {"Content-Type": "application/x-www-form-urlencoded"})
+            response = conn.getresponse()
+            check(response.status == status, f"{path} returned {response.status}, expected {status}")
+            return response.read().decode("utf-8")
+        finally:
+            conn.close()
+
+    links = [node.text for node in ElementTree.fromstring(fetch("/rss.xml")).findall("channel/item/link")]
+    check(sorted(links) == ["http://127.0.0.1/blog/notes/guide/", "http://127.0.0.1/blog/protected/"],
+          "unexpected RSS post URLs")
+    for path in ["/blog/", "/rss.xml"]:
+        page = fetch(path)
+        check("Innk title" in page and "Innk protected" in page, "missing headline at " + path)
+    for path in ["/", "/blog/", "/rss.xml", "/blog/?q=BODY", "/sitemap.xml", "/projects/"]:
+        page = unescape(fetch(path))
+        for term in ["Unlisted title", "Unlisted protected", "/unlisted/", "/combined/",
+                     "HIDDEN-BODY", "UNLISTED-BODY", "COMBINED-BODY", "INNK-DRAFT", "$argon2id$"]:
+            check(term not in page, "unexpected content at " + path)
+    image = "data:image/png;base64,"
+    public = fetch("/blog/notes/guide/")
+    check(f'datetime="{written}"' in public, "innk date changed")
+    search = fetch("/blog/?q=BODY")
+    check("Innk title" in search and "Innk protected" not in search, "unexpected body search results")
+    check("INNK-BODY" in public and image in public and "60%" in public, "moved innk post or image missing")
+    for path, marker in [("/blog/unlisted/", "UNLISTED-BODY"), ("/projects/one/", "PROJECT-BODY")]:
+        page = fetch(path)
+        check(marker in page and image in page, "direct address or image unavailable at " + path)
+    fetch("/blog/draft/", status=404)
+    for slug, marker in [("protected", "HIDDEN-BODY"), ("combined", "COMBINED-BODY")]:
+        path = f"/blog/{slug}/"
+        for page in [fetch(path), fetch(path, "wrong", 403)]:
+            check(marker not in page and image not in page, "protected content before unlock")
+        page = fetch(path, PASSWORD)
+        check(marker in page and image in page, "protected content missing after unlock")
+        fresh = fetch(path)
+        check(marker not in fresh and image not in fresh, "unlock carried across requests")
+
+
+def check_innk(site, exe):
+    env = {k: v for k, v in os.environ.items() if not k.startswith("BLOG_")}
+    before = {p: p.read_bytes() for p in (site / "articles").rglob("*.md")}
+    subprocess.run([exe, "check"], cwd=site, env=env, check=True)
+    with subprocess.Popen([exe, "serve"], cwd=site, env=env, stderr=subprocess.PIPE,
+                          text=True, encoding="utf-8") as proc:
+        try:
+            url = urlsplit(proc.stderr.readline().strip())
+            check(url.hostname == "127.0.0.1" and url.port, "innk did not start on loopback")
+            responses(url.port, post_date(site / "articles/notes/guide.md"))
+        finally:
+            proc.terminate()
+            proc.wait(timeout=10)
+    check(before == {p: p.read_bytes() for p in (site / "articles").rglob("*.md")},
+          "the server changed a post written by im-not-notion")
+    print("innk OK - ID, date, attachments, project, visibility, passwords, HTML, search, sitemap, RSS")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--editor", type=Path, default=SIBLINGS / "im-not-notion")
+    parser.add_argument("--hugo-theme", type=Path, default=SIBLINGS / "im-not-notion-theme")
+    args = parser.parse_args()
+    subprocess.run(["cargo", "build", "--locked", "--target-dir", ROOT / "target"], cwd=ROOT, check=True)
+    exe = ROOT / "target/debug" / ("innk.exe" if os.name == "nt" else "innk")
+    with tempfile.TemporaryDirectory(prefix="innk-workspace-") as tmp:
+        innk, hugo = generate(Path(tmp), args.editor.resolve(), args.hugo_theme.resolve())
+        check_hugo(hugo)
+        check_innk(innk, exe)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,4 @@
+# B41. 도메인은 예시입니다. 공개 사이트만 전달합니다.
+blog.example.org {
+    reverse_proxy 127.0.0.1:8080
+}

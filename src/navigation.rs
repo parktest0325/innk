@@ -1,0 +1,272 @@
+//! [B06 카테고리](../docs/features.md#b06) · [B07 태그](../docs/features.md#b07)
+use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, HashSet};
+
+use crate::posts::Entry;
+
+#[derive(Serialize)]
+pub struct Label {
+    pub name: String,
+    pub value: String,
+    pub url: String,
+}
+
+impl Label {
+    pub fn new(kind: &str, name: &str, value: &str) -> Self {
+        Self {
+            name: name.to_owned(),
+            value: value.to_owned(),
+            url: format!(
+                "/blog/?{kind}={}",
+                utf8_percent_encode(value, NON_ALPHANUMERIC)
+            ),
+        }
+    }
+
+    pub fn categories(path: &str) -> Vec<Self> {
+        let mut value = String::new();
+        path.split('/')
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(|name| {
+                if !value.is_empty() {
+                    value.push('/');
+                }
+                value.push_str(name);
+                Self::new("category", name, &value)
+            })
+            .collect()
+    }
+
+    pub fn tags(tags: Vec<String>) -> Vec<Self> {
+        let mut seen = HashSet::new();
+        tags.iter()
+            .map(|s| s.trim())
+            .filter(|s| !s.is_empty() && seen.insert(*s))
+            .map(|s| Self::new("tag", s, s))
+            .collect()
+    }
+}
+
+#[derive(Deserialize, Serialize, Default)]
+pub struct Filter {
+    category: Option<String>,
+    tag: Option<String>,
+    series: Option<String>,
+    page: Option<usize>,
+    // B26. 검색은 선택한 분류 안에서 수행한다.
+    #[serde(default)]
+    pub q: String,
+}
+
+impl Filter {
+    pub fn canonical_path(&self) -> String {
+        self.page_url(self.page.unwrap_or(1))
+    }
+
+    pub fn is_active(&self) -> bool {
+        self.category.is_some()
+            || self.tag.is_some()
+            || self.series.is_some()
+            || self.page.is_some()
+            || !self.q.trim().is_empty()
+    }
+
+    fn scope(&self) -> Option<(&str, &str)> {
+        for (kind, value) in [
+            ("category", &self.category),
+            ("tag", &self.tag),
+            ("series", &self.series),
+        ] {
+            if let Some(value) = value {
+                return Some((kind, value));
+            }
+        }
+        None
+    }
+
+    pub fn scope_url(&self) -> String {
+        self.scope().map_or_else(
+            || "/blog/".to_owned(),
+            |(kind, value)| Label::new(kind, value, value).url,
+        )
+    }
+
+    // B29. 선택한 분류와 검색어를 유지하고 1페이지에서는 page를 생략한다.
+    fn page_url(&self, number: usize) -> String {
+        let mut params = url::form_urlencoded::Serializer::new(String::new());
+        if let Some((kind, value)) = self.scope() {
+            params.append_pair(kind, value);
+        }
+        if !self.q.is_empty() {
+            params.append_pair("q", &self.q);
+        }
+        if number > 1 {
+            params.append_pair("page", &number.to_string());
+        }
+        let query = params.finish();
+        if query.is_empty() {
+            "/blog/".to_owned()
+        } else {
+            format!("/blog/?{query}")
+        }
+    }
+
+    pub fn paginate(&self, total: usize, per_page: usize) -> Option<Pagination> {
+        let current = self.page.unwrap_or(1);
+        let size = if per_page == 0 {
+            total.max(1)
+        } else {
+            per_page
+        };
+        let pages = total.div_ceil(size).max(1);
+        if !(1..=pages).contains(&current) {
+            return None;
+        }
+        let start = (current - 1) * size;
+        // 처음과 끝을 항상 포함하고 중간 페이지가 많으면 생략 기호를 넣는다.
+        let (left, right) = if pages <= 7 {
+            (1, pages)
+        } else if current <= 4 {
+            (1, 5)
+        } else if current >= pages - 3 {
+            (pages - 4, pages)
+        } else {
+            (current - 1, current + 1)
+        };
+        let link = |number| {
+            Some(PageLink {
+                number,
+                url: self.page_url(number),
+            })
+        };
+        let mut links = Vec::new();
+        if left > 1 {
+            links.extend([link(1), None]);
+        }
+        links.extend((left..=right).map(link));
+        if right < pages {
+            links.extend([None, link(pages)]);
+        }
+        Some(Pagination {
+            current,
+            total,
+            pages,
+            links,
+            previous: (current > 1).then(|| self.page_url(current - 1)),
+            next: (current < pages).then(|| self.page_url(current + 1)),
+            range: start..start.saturating_add(size).min(total),
+        })
+    }
+
+    pub fn select(&self, entries: &mut Vec<&Entry>) -> Option<String> {
+        if let Some(name) = &self.series {
+            if self.tag.is_some() || self.category.is_some() {
+                return None;
+            }
+            select_series(entries, name);
+            return (!entries.is_empty()).then(|| format!("시리즈 · {name}"));
+        }
+        let heading = match (&self.category, &self.tag) {
+            (None, None) => return Some(String::new()),
+            (Some(path), None) => {
+                entries.retain(|post| post.category.iter().any(|label| label.value == *path));
+                path.replace('/', " / ")
+            }
+            (None, Some(tag)) => {
+                entries.retain(|post| post.tags.iter().any(|label| label.value == *tag));
+                format!("#{tag}")
+            }
+            (Some(_), Some(_)) => return None,
+        };
+        (!entries.is_empty()).then_some(heading)
+    }
+}
+
+// B29. 테마는 페이지 링크를 직접 조립하지 않아도 된다.
+#[derive(Serialize)]
+pub struct Pagination {
+    current: usize,
+    total: usize,
+    pages: usize,
+    previous: Option<String>,
+    next: Option<String>,
+    links: Vec<Option<PageLink>>,
+    #[serde(skip)]
+    pub range: std::ops::Range<usize>,
+}
+
+#[derive(Serialize)]
+struct PageLink {
+    number: usize,
+    url: String,
+}
+
+// B20. 편 번호를 먼저 적용하고, 번호가 없거나 같으면 오래된 글부터 읽는다.
+pub fn select_series(entries: &mut Vec<&Entry>, name: &str) {
+    entries.retain(|post| {
+        post.series
+            .as_ref()
+            .is_some_and(|series| series.name == name)
+    });
+    entries.sort_by_key(|p| {
+        (
+            p.series_order.is_none(),
+            p.series_order,
+            p.date.is_none(),
+            p.date,
+        )
+    });
+}
+
+#[derive(Serialize)]
+struct Category<'a> {
+    label: &'a Label,
+    count: usize,
+    children: BTreeMap<&'a str, Category<'a>>,
+}
+
+#[derive(Serialize)]
+struct Tag<'a> {
+    label: &'a Label,
+    count: usize,
+}
+
+#[derive(Serialize)]
+pub struct Menu<'a> {
+    total: usize,
+    categories: BTreeMap<&'a str, Category<'a>>,
+    tags: BTreeMap<&'a str, Tag<'a>>,
+}
+
+impl<'a> Menu<'a> {
+    // 필터를 적용하기 전 공개 목록 전체를 집계한다. 상위 분류에는 자식 글도 한 번씩 센다.
+    pub fn new(posts: impl IntoIterator<Item = &'a Entry>) -> Self {
+        let mut menu = Self {
+            total: 0,
+            categories: BTreeMap::new(),
+            tags: BTreeMap::new(),
+        };
+        for post in posts {
+            menu.total += 1;
+            let mut level = &mut menu.categories;
+            for label in &post.category {
+                let node = level.entry(&label.name).or_insert_with(|| Category {
+                    label,
+                    count: 0,
+                    children: BTreeMap::new(),
+                });
+                node.count += 1;
+                level = &mut node.children;
+            }
+            for label in &post.tags {
+                menu.tags
+                    .entry(&label.name)
+                    .or_insert(Tag { label, count: 0 })
+                    .count += 1;
+            }
+        }
+        menu
+    }
+}

@@ -1,0 +1,17 @@
+listen = "127.0.0.1:8081"
+site_title = "블로그 구현 문서"
+base_url = "http://127.0.0.1:8081"
+content_dir = "docs/implementation"
+theme = "default"
+hot_reload = true
+# 문서 미리보기 전용 공통 비밀번호. 운영 환경에서 재사용하지 마세요.
+post_password_hash = "$argon2id$v=19$m=19456,t=2,p=1$PD97QhT0/X6NCKBEVUYavQ$GXOYSg9ojyauhQAOhSf/oHXU+Ce+Mxf4ntvT9gUf9Ro"
+
+database = "data/preview.sqlite3"
+management_port = 8091 # 관리 페이지는 127.0.0.1 전용
+# geoip_db = "data/city.mmdb"
+
+[features]
+comments = true
+guestbook = true
+visits = true

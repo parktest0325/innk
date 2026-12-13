@@ -1,0 +1,104 @@
+{# B09, B10, B23, B25, B27. 사용자 입력은 일반 텍스트로 출력한다. #}
+{% set comment = post is defined %}
+{% set target = '/comments' ~ post.url if comment else '/guestbook/' %}
+{% set locked = comment and post.protected %}
+{% macro verify_post(locked) %}
+  {% if locked %}<label>글 비밀번호<input type="password" name="password" autocomplete="current-password" required></label>{% endif %}
+{% endmacro %}
+{# B36, B37. 댓글과 답글에서 같은 세션과 비밀번호 규칙을 사용한다. #}
+{% macro composer(target, login, comment, locked, parent=none) %}
+{% set suffix = '-' ~ parent if parent else '' %}
+<form class="message-form" method="post" action="{{ target }}">
+  {% if parent %}<input type="hidden" name="parent_id" value="{{ parent }}">{% endif %}
+  <input hidden name="website" value="" autocomplete="off" tabindex="-1" aria-hidden="true">
+  {% if login.guest %}
+  <input type="hidden" name="guest_name" value="{{ login.guest }}">
+  {% elif not login.author %}
+  <label for="writer{{ suffix }}">닉네임 <span>선택</span></label>
+  <input id="writer{{ suffix }}" name="name" placeholder="비워 두면 익명으로 등록됩니다" autocomplete="off" maxlength="30">
+  <label for="delete-password{{ suffix }}">삭제 비밀번호 <span>선택</span></label>
+  <input type="password" id="delete-password{{ suffix }}" name="delete_password" autocomplete="new-password" placeholder="설정하면 나중에 직접 삭제할 수 있습니다">
+  <span class="guest-hint">삭제 비밀번호를 설정하면 마지막 활동 후 30분간 이 브라우저에서 다시 입력하지 않고 작성하거나 삭제할 수 있습니다. 공용 기기에서는 사용 후 기억을 해제하세요.</span>
+  {% endif %}
+  <label for="message{{ suffix }}">내용</label>
+  <textarea id="message{{ suffix }}" name="message" rows="4" maxlength="1000" required placeholder="1,000자 이내로 작성해 주세요."></textarea>
+  {% if locked %}
+  <label for="comment-password{{ suffix }}">글 비밀번호</label>
+  <input type="password" id="comment-password{{ suffix }}" autocomplete="current-password" name="password" required>
+  {% endif %}
+  <div class="message-actions">
+    <span>{% if locked %}비밀번호를 확인한 독자에게만 표시됩니다.{% else %}등록한 이름과 내용은 공개됩니다.{% endif %}</span>
+    <button type="submit">{% if parent %}답글 등록{% elif comment %}댓글 등록{% else %}방명록 남기기{% endif %}</button>
+  </div>
+</form>
+{% endmacro %}
+{% if login.author %}
+<form class="identity" method="post" action="/auth/logout">
+  <input type="hidden" name="next" value="{{ login.next }}">
+  <strong>{{ login.author.name }}</strong><span>{{ login.author.provider }}</span>
+  <button type="submit">로그아웃</button>
+</form>
+{% elif login.providers %}
+<div class="identity">
+  {% for provider in login.providers %}<a href="/auth/{{ provider.key }}/login?next={{ login.encoded }}">{{ provider.label }} 로그인</a>{% endfor %}
+</div>
+{% endif %}
+{% if blocked %}
+<p class="write-blocked">이 계정은 댓글과 방명록을 작성하거나 수정할 수 없습니다. 기존에 작성한 내용은 삭제할 수 있습니다.</p>
+{% else %}
+{% if login.guest %}
+<form class="identity" method="post" action="/auth/logout">
+  <input type="hidden" name="next" value="{{ login.next }}">
+  <strong>{{ login.guest }}</strong><span>마지막 활동 후 30분간 작성·삭제 정보 기억</span>
+  <button type="submit">기억 해제</button>
+</form>
+{% endif %}
+{{ composer(target, login, comment, locked) }}
+{% endif %}
+<ul class="messages">
+{% for item in messages %}
+  <li id="message-{{ item.id }}"{% if item.parent_id|default(none) %} class="reply"{% endif %}>
+    {% if item.parent_id|default(none) %}
+      {% if item.missing_parent %}<span class="reply-label">삭제된 댓글의 답글</span>
+      {% else %}<a class="reply-label" href="#message-{{ item.parent_id }}">↳ 답글</a>{% endif %}
+    {% endif %}
+    <div class="byline"><strong>{{ item.name }}</strong>{% if item.provider %}<span class="verified">{{ item.provider }}</span>{% endif %}<span>{{ item.created }} KST</span></div>
+    <p>{{ item.message }}</p>
+    {% if item.owned or item.password_delete %}
+    <div class="message-tools">
+      {% if item.owned and not blocked %}
+      <details>
+        <summary>수정</summary>
+        <form method="post" action="{{ target }}">
+          <input type="hidden" name="action" value="edit">
+          <input type="hidden" name="id" value="{{ item.id }}">
+          <label>내용 수정<textarea name="message" rows="3" maxlength="1000" required>{{ item.message }}</textarea></label>
+          {{ verify_post(locked) }}
+          <button type="submit">수정 저장</button>
+        </form>
+      </details>
+      {% endif %}
+      <details>
+        <summary>삭제</summary>
+        <form method="post" action="{{ target }}">
+          <input type="hidden" name="action" value="delete">
+          <input type="hidden" name="id" value="{{ item.id }}">
+          {% if item.password_delete and not item.remembered_delete|default(false) %}
+          <label>삭제 비밀번호<input type="password" name="delete_password" autocomplete="off" required></label>
+          {% endif %}
+          {{ verify_post(locked) }}
+          <span>삭제한 내용은 복구할 수 없습니다.</span>
+          <button type="submit" class="danger">삭제 확인</button>
+        </form>
+      </details>
+    </div>
+    {% endif %}
+    {% if comment and not blocked and not item.parent_id|default(none) %}
+    <details class="reply-form">
+      <summary>답글 쓰기</summary>
+      {{ composer(target, login, comment, locked, item.id) }}
+    </details>
+    {% endif %}
+  </li>
+{% endfor %}
+</ul>

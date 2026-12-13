@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>관리 · {{ site_title }}</title>
+  <link rel="stylesheet" href="/manage.css">
+</head>
+<body>
+  <header><strong>{{ site_title }}</strong><span>로컬 관리</span></header>
+  <main>
+  {% if features.visits %}
+    <section>
+      <h1>지역별 방문 통계</h1>
+      <p>성공한 페이지 조회를 누적합니다. 같은 방문자의 새로고침도 포함됩니다.</p>
+      <div class="total">전체 조회 <b>{{ views }}</b>회</div>
+      <table>
+        <thead><tr><th>국가</th><th>추정 도시</th><th>조회 수</th></tr></thead>
+        <tbody>
+        {% for region in regions %}
+          <tr><td>{{ region.country }}</td><td>{{ region.city }}</td><td>{{ region.views }}</td></tr>
+        {% else %}
+          <tr><td colspan="3">집계된 방문이 없습니다.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <p>IP 원문은 저장하지 않습니다. {% if geo_enabled %}<a href="https://db-ip.com">IP Geolocation by DB-IP</a>{% else %}위치 데이터가 없어 외부 접속은 미확인으로 표시됩니다.{% endif %}</p>
+    </section>
+    <section id="post-views">
+      <details>
+        <summary>글별 조회 수</summary>
+        <p>본문을 연 횟수입니다. 보호 글은 비밀번호를 확인한 뒤에만 집계합니다.</p>
+        <table>
+          <thead><tr><th>글 제목</th><th>조회 수</th></tr></thead>
+          <tbody>
+          {% for entry, private, count in post_views %}
+            <tr>
+              <td>{{ entry.title }}{% if private %} <span class="flag">비공개</span>{% endif %}{% if entry.protected %} <span class="flag">보호</span>{% endif %}</td>
+              <td>{{ count }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="2">등록된 글이 없습니다.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </details>
+    </section>
+  {% endif %}
+  {% if features.comments or features.guestbook %}
+    {% if accounts %}
+    <section id="accounts">
+      <h2>작성 계정 관리</h2>
+      <p>차단하면 해당 계정의 댓글과 방명록 작성·수정이 중지됩니다. 기존 글은 유지되며 작성자가 삭제할 수 있습니다.</p>
+      {% for account in accounts %}
+        <article class="account">
+          <div>
+            <strong>{{ account.name }}</strong> <span>{{ account.provider }}</span>
+            {% if account.blocked %}<b class="flag">차단 중</b>{% endif %}
+            <p>계정 ID {{ account.subject }} · 댓글과 방명록 {{ account.total }}건</p>
+          </div>
+          <div class="actions">
+            <form method="post" action="/accounts">
+              <input type="hidden" name="provider" value="{{ account.provider }}">
+              <input type="hidden" name="subject" value="{{ account.subject }}">
+              {% if account.blocked %}<button class="restore" name="operation" value="unblock">차단 해제</button>
+              {% else %}<button name="operation" value="block">계정 차단</button>{% endif %}
+            </form>
+            {% if account.total %}
+            <details>
+              <summary>일괄 삭제</summary>
+              <form method="post" action="/accounts">
+                <input type="hidden" name="provider" value="{{ account.provider }}">
+                <input type="hidden" name="subject" value="{{ account.subject }}">
+                <label><input type="checkbox" name="confirm" value="yes" required> 비공개·보호 글을 포함해 이 계정이 작성한 모든 댓글과 방명록을 삭제합니다. 복구할 수 없습니다.</label>
+                <button name="operation" value="purge">전체 삭제 확인</button>
+              </form>
+            </details>
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </section>
+    {% endif %}
+    <section id="messages">
+      <h2>댓글과 방명록</h2>
+      {% for entry in messages %}
+        <article>
+          <div>
+            <strong>{{ entry.topic }}</strong>{% if entry.private %} <b class="flag">비공개</b>{% endif %}
+            {% if entry.content and entry.content.parent_id %}<span>댓글 #{{ entry.content.parent_id }}의 답글</span>{% endif %}
+            {% if entry.content %}
+            <p>{{ entry.content.name }}{% if entry.content.provider %} · {{ entry.content.provider }} · 계정 ID {{ entry.subject }}{% endif %} · {{ entry.content.created }} KST</p>
+            <div class="message">{{ entry.content.message }}</div>
+            {% else %}
+            <p>댓글 #{{ entry.id }} · {{ entry.created }} KST · 내용 숨김</p>
+            {% endif %}
+          </div>
+          <form method="post" action="/delete/{{ entry.id }}">
+            <button type="submit">삭제</button>
+          </form>
+        </article>
+      {% else %}
+      <p>등록된 메시지가 없습니다.</p>
+      {% endfor %}
+    </section>
+  {% endif %}
+  </main>
+</body>
+</html>

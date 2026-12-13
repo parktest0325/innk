@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{% if filter.q|default('') %}{{ filter.q }} 검색 결과 · {% endif %}{{ heading or '블로그' }}{% if pagination.current > 1 %} · {{ pagination.current }}페이지{% endif %} · {{ site_title }}{% endblock %}
+{% block main %}
+  <div class="list-heading">
+    {% if filter.q|default('') %}
+    <div>
+      {% if heading %}<div class="search-scope">{{ heading }}에서 검색</div>{% endif %}
+      <h1>‘{{ filter.q }}’ <span class="result-count">검색 결과 <span class="count">{{ pagination.total }}</span></span></h1>
+    </div>
+    <a class="clear-search" href="{{ scope_url }}">검색 지우기</a>
+    {% else %}
+    <h1>{{ heading or '전체 글' }} <span class="count">{{ pagination.total }}</span></h1>
+    {% endif %}
+  </div>
+  {% if filter.q|default('') and not posts %}
+  <p class="empty">일치하는 글이 없습니다. 다른 검색어를 입력해 보세요.</p>
+  {% else %}
+    {% include "posts.html" %}
+  {% endif %}
+  {# B29. 한 페이지에 모두 들어가면 이동 메뉴를 생략한다. #}
+  {% if pagination.pages > 1 %}
+  <nav class="pagination" aria-label="글 목록 페이지">
+    {% if pagination.previous %}
+    <a rel="prev" href="{{ pagination.previous }}" aria-label="이전 페이지">‹</a>
+    {% endif %}
+    {% for link in pagination.links %}
+      {% if not link %}<span class="gap" aria-hidden="true">…</span>
+      {% elif link.number == pagination.current %}<span aria-current="page">{{ link.number }}</span>
+      {% else %}<a href="{{ link.url }}" aria-label="{{ link.number }}페이지">{{ link.number }}</a>
+      {% endif %}
+    {% endfor %}
+    {% if pagination.next %}
+    <a rel="next" href="{{ pagination.next }}" aria-label="다음 페이지">›</a>
+    {% endif %}
+  </nav>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,33 @@
+{# B08 · 작성일 #}
+{% macro written(post) %}
+  {% if post.date %}
+    <time class="written" datetime="{{ post.date }}">작성일 <span>{{ post.date }}</span></time>
+  {% endif %}
+{% endmacro %}
+
+{# B38 · 조회 수가 0인 글과 집계하지 않는 글을 구분한다. #}
+{% macro stats(post, views) %}
+  {% if post.date or views is not none %}
+    <div class="post-stats">
+      {{ written(post) }}
+      {% if views is not none %}<span class="post-views">조회 {{ views }}회</span>{% endif %}
+    </div>
+  {% endif %}
+{% endmacro %}
+
+{% macro category(post) %}
+  {% if post.category %}
+  <div class="crumbs">
+    {% for part in post.category %}
+      {% if not loop.first %}<span aria-hidden="true">/</span>{% endif %}
+      <a href="{{ part.url }}">{{ part.name }}</a>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endmacro %}
+
+{% macro tags(post) %}
+  {% if post.tags %}
+    <div class="labels">{% for tag in post.tags %}<a href="{{ tag.url }}">#{{ tag.name }}</a>{% endfor %}</div>
+  {% endif %}
+{% endmacro %}

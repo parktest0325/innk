@@ -1,0 +1,16 @@
+[Unit]
+Description=innk Markdown server
+After=network.target
+
+[Service]
+Type=simple
+User=innk
+WorkingDirectory=/srv/innk
+ExecStartPre=/srv/innk/innk check --production --config config.toml
+ExecStart=/srv/innk/innk serve --config config.toml
+Restart=on-failure
+RestartSec=5
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

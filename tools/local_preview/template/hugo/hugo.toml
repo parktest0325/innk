@@ -1,0 +1,40 @@
+# B44. Hugo Extended와 im-not-notion-theme의 로컬 복사본입니다.
+baseURL = "http://127.0.0.1:1313/"
+title = "Hugo 로컬"
+theme = "im-not-notion-theme"
+languageCode = "ko-kr"
+defaultContentLanguage = "ko"
+timeZone = "Asia/Seoul"
+buildDrafts = false
+disableKinds = ["taxonomy", "term"]
+pluralizeListTitles = false
+
+[params]
+  heroTitle = "Hugo 테스트 블로그"
+  heroSubtitle = "im-not-notion으로 작성하는 기술 노트"
+  heroTagline = "blog/welcome.md를 편집하고 이 창에서 저장 결과를 확인하세요."
+  description = "Hugo 테마와 편집기를 함께 확인하는 로컬 사이트"
+  author = "로컬 테스트"
+
+[outputs]
+  home = ["HTML", "RSS", "JSON"]
+
+# 새 글은 초안을 해제하면 기존 테마의 목록과 메뉴에 표시됩니다.
+[[cascade]]
+  showList = true
+  showMenu = true
+  [cascade._target]
+    path = "/blog/**"
+
+[[menu.main]]
+  name = "홈"
+  url = "/"
+  weight = 1
+[[menu.main]]
+  name = "블로그"
+  url = "/blog/"
+  weight = 2
+[[menu.main]]
+  name = "프로젝트"
+  url = "/projects/"
+  weight = 3

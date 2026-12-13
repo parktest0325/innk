@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}방명록 · {{ site_title }}{% endblock %}
+{% block main %}
+  <div class="list-heading">
+    <h1>방명록 <span class="count">{{ messages|length }}</span></h1>
+  </div>
+  <p class="empty">블로그를 둘러본 소감이나 궁금한 점을 남겨 주세요.</p>
+  {% include "messages.html" %}
+{% endblock %}

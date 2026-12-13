@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}프로젝트 · {{ site_title }}{% endblock %}
+{% block main %}
+  <div class="list-heading">
+    <h1>개인 프로젝트 <span class="count">{{ projects|length }}</span></h1>
+  </div>
+  {% for project in projects %}
+  <article class="project">
+    <div class="project-icon" aria-hidden="true">
+      <svg viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+        <path d="M3 10 16 3l13 7v13l-13 7-13-7zM3 10l13 7 13-7M16 17v13M10 7l13 7"/>
+      </svg>
+    </div>
+    <div>
+      <h2><a href="{{ project.entry.url }}">{{ project.entry.title }} ↗</a></h2>
+      {% if project.entry.protected %}<small>보호 글</small>{% else %}
+        <div class="project-tags">{% for tag in project.entry.tags %}<span>{{ tag.name }}</span>{% endfor %}</div>
+        <div class="body">{{ project.body|safe }}</div>
+      {% endif %}
+    </div>
+  </article>
+  {% else %}
+  <p class="empty">아직 공개한 프로젝트가 없습니다.</p>
+  {% endfor %}
+{% endblock %}

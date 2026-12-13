@@ -1,0 +1,46 @@
+# im-not-notion과 innk 개발 계획
+
+2026-12-13 개정 · [현재 서버 기능](../features.md) · [파일 규약](profiles.md)
+
+**목표는 im-not-notion 한 곳에서 Hugo 사이트와 innk 사이트를 각각 열고 글을 관리하는 것이다.** 기존 Hugo 글은 변환 없이 계속 편집한다. innk는 편집 앱이 없어도 Markdown만으로 실행된다. 두 사이트를 자동 동기화하지 않는다.
+
+**서버를 선택하면 그 서버에 연결한 글 규칙이 적용된다.** 시작할 때 마지막 서버로 연결한다. 서버를 등록·변경할 때 사이트 정보를 한 번 저장한다. 첫 화면이나 글 작성 화면에서 형식을 고를 필요가 없다.
+
+## 무엇을 어디에서 바꾸는가
+
+| 프로젝트 | 책임 | 계획 |
+| --- | --- | --- |
+| [im-not-notion](../../../inn/im-not-notion/) | 로컬·SFTP 파일 작업, 글 목록, 편집, 저장 충돌 처리. 프로필이 글 형식과 첨부 규칙을 제공한다. | [편집기](im-not-notion.md) |
+| [innk](../../) | Rust 바이너리, Markdown 해석, ID와 URL, 공개 범위, 검색·RSS, 댓글·조회 수, 렌더링 | [서버](innk.md) |
+| [im-not-notion-plugins](../../../inn/im-not-notion-plugins/) | 사이트 단위 Python 작업, 수동 실행과 OS cron | [플러그인](plugins.md) |
+| [Hugo 테마](../../../inn/im-not-notion-theme/)와 [innk 테마](../../themes/default/) | 메뉴, 본문, 모바일 화면과 엔진별 템플릿 | [테마](themes.md) |
+| [hugo-blog2](../../../inn/hugo-blog2/) | 기존 사이트와 비교 기준. 원본을 유지한다. | [선택적 이전](migration.md) |
+
+## 순서와 완료 기준
+
+| 단계 | 확인할 결과 | 상태 |
+| --- | --- | --- |
+| 0. 기준선 | 기존 설정, 테스트와 콘텐츠 수량을 기록하고 원본을 보호한다. | 조사 완료 |
+| 1. 이름과 규약 | `innk serve`, `innk check`, `innk hash-password`와 배포 예시를 확인한다. URL·DB·기존 설정은 유지한다. | 완료 · [검증](innk.md) |
+| 2. 편집 기반 | 로컬과 SFTP를 분리하고 Markdown·Hugo·innk 프로필의 생성·읽기·저장·충돌 동작을 검사한다. | 완료 · [파일 테스트](../../../inn/im-not-notion/src-tauri/tests/workspace.rs) |
+| 3. 편집 화면 | 앱에서 서버를 전환하고 초안 작성 → 메타데이터 변경 → 이미지 첨부 → 저장 → 재열기 → 이동을 확인한다. | 완료 · [편집기 작업표](im-not-notion.md) |
+| 4. 호환 검증 | 앱 코드가 만든 파일을 실제 Hugo와 innk로 읽고 주소, 본문, 이미지, 공개 범위를 검사한다. | 완료 · [통합 검사](../../tools/check_workspace.py) |
+| 5. 확장 | 지원 엔진을 판정하고 읽기 전용 플러그인부터 검증한다. 기존 글 이전은 별도 복사본에서 진행한다. | 후속 |
+
+단계 1~4가 첫 사용 가능 범위다. 하위 작업표에서 구현과 검증 근거를 연결한다. `[x]`는 검증 완료, `[ ]`는 미완료를 뜻한다. 새 서버 기능은 [기능 목록](../features.md)과 구현 문서에도 별도로 기록한다. 기존 계획의 `BLOG` 항목은 [INNK 작업표](innk.md)에 대응한다.
+
+## 바로 확인하기
+
+- [B44 로컬 환경](../implementation/b44.md)은 같은 편집기에서 실제 Hugo와 innk를 테스트할 수 있는 Windows 패키지다. [시작과 종료](../../tools/local_preview/template/README.md) · [패키지 검사](../../tools/local_preview/check.py)
+- [사용 방법](../../../inn/im-not-notion/docs/guide/WORKSPACES.md)과 [B43 구현 문서](../implementation/b43.md)에 사이트 등록, 글 작성, 저장과 이동 절차가 있다.
+- [관리 앱 구현](../../../inn/im-not-notion/docs/internal/WORKSPACES.md)은 엔진을 추가할 때 필요한 코드와 기존 Hugo의 호환 범위를 설명한다.
+- 블로그 루트에서 `python tools/check_workspace.py`를 실행하면 임시 파일 생성부터 실제 Hugo 출력과 innk HTTP 응답 검사까지 이어진다.
+
+## 변경 경계
+
+- 구형 서버 설정은 Hugo로 읽는다. 기존 설치·서버 실행·숨김 폴더·플러그인 동작은 같은 편집기 안의 Hugo 전용 메뉴에서 이용한다. 다른 프로필을 열어도 이를 실행하지 않는다.
+- 파일 작업은 사용자가 선택한 사이트에 한정한다. 편집기에서 서버 설정 파일, 인증 값과 DB를 글로 노출하지 않는다. 공개 서버에 파일 수정 API를 추가하지 않는다.
+- 설정과 글을 읽는 것만으로 원본을 고치지 않는다. 다른 사이트로 전환할 때 미저장 내용과 이전 작업의 응답을 구분한다.
+- 테스트에 임시 사이트를 사용한다. 운영 설정 변경, 원본 일괄 이전, 실제 SSH 서버 변경, 배포와 cron 등록은 별도 결정으로 남긴다.
+
+문서 간 상대 경로는 `D:\project\blog`와 `D:\project\inn`이 나란히 있는 현재 구성 기준이다. 저장소 디렉터리 이름을 바꿀 필요는 없다.

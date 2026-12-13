@@ -1,0 +1,728 @@
+//! [B01–B42](../docs/features.md)
+use axum::{
+    Form, Router,
+    extract::{ConnectInfo, DefaultBodyLimit, Path, Query, Request, State},
+    http::{HeaderMap, HeaderValue, Method, StatusCode, Uri, header},
+    middleware::{self, Next},
+    response::{Html, IntoResponse, Redirect, Response},
+    routing::{get, post as submit},
+};
+use minijinja::context;
+use serde::Deserialize;
+use std::{net::SocketAddr, sync::Arc};
+use tokio::sync::Semaphore;
+
+use crate::login::{Guest, guest_activity};
+use crate::navigation::Filter;
+use crate::storage::{GUESTBOOK, LOCKED, Moderation, Outcome, Store, Submission};
+use crate::{Config, feed, posts::Catalog, reload, theme::Theme};
+
+struct Blog {
+    catalog: Arc<reload::CatalogCache>,
+    accounts: Arc<crate::login::Accounts>,
+    config: Config,
+    theme: reload::Current,
+    checks: Arc<Semaphore>,
+    store: Store,
+    spam: crate::spam::Limiter,
+}
+
+type App = State<Arc<Blog>>;
+
+impl Blog {
+    // B36. 도배 제한은 실제 연결 상대를 기준으로 작성과 수정에만 적용한다.
+    fn check_submission(
+        &self,
+        peer: Option<axum::Extension<ConnectInfo<SocketAddr>>>,
+        input: &Submission,
+    ) -> Option<Response> {
+        if !input.writes_text() {
+            return None;
+        }
+        if !input.website.is_empty() {
+            return Some(StatusCode::BAD_REQUEST.into_response());
+        }
+        if let Some(axum::Extension(ConnectInfo(addr))) = peer
+            && !self.spam.allow(addr.ip())
+        {
+            return Some(
+                (
+                    StatusCode::TOO_MANY_REQUESTS,
+                    [(header::RETRY_AFTER, "60")],
+                    "짧은 시간에 여러 번 작성했습니다. 1분 뒤에 다시 시도해 주세요.",
+                )
+                    .into_response(),
+            );
+        }
+        None
+    }
+
+    fn theme(&self) -> Arc<Theme> {
+        self.theme.borrow().theme.clone()
+    }
+
+    // B38. 테마에 전체 통계나 비공개 글의 경로를 전달하지 않는다.
+    fn list_views<'a>(
+        &self,
+        catalog: &'a Catalog,
+    ) -> anyhow::Result<std::collections::BTreeMap<&'a str, i64>> {
+        if !self.config.features.visits {
+            return Ok(Default::default());
+        }
+        Ok(catalog.public_views(&self.store.post_counts()?))
+    }
+
+    // B34, B35. 주소는 서버 설정으로 만들고 공개할 수 있는 값만 테마로 보낸다.
+    fn meta(
+        &self,
+        path: &str,
+        title: &str,
+        description: &str,
+        image: Option<&str>,
+    ) -> minijinja::Value {
+        let base = &self.config.base_url;
+        let description = if description.is_empty() {
+            title
+        } else {
+            description
+        };
+        context! { title, description, url => format!("{base}{path}"), image, fallback => format!("{base}/share.png") }
+    }
+}
+
+pub fn routers(config: Config, theme: Theme) -> anyhow::Result<(Router, Router)> {
+    let accounts = crate::login::Accounts::new(&config.base_url);
+    routers_with_accounts(config, theme, accounts)
+}
+
+pub(crate) fn routers_with_accounts(
+    config: Config,
+    mut theme: Theme,
+    accounts: Arc<crate::login::Accounts>,
+) -> anyhow::Result<(Router, Router)> {
+    let features = config.features;
+    theme.set_features(features);
+    let geoip = config.geoip_db.as_deref().filter(|_| features.visits);
+    let catalog = Arc::new(reload::CatalogCache::default());
+    let initial = catalog.current(&config.content_dir)?;
+    let store = Store::open(config.database.as_deref(), geoip)?;
+    store.migrate_comments(initial.legacy_topics())?;
+    let theme = reload::start(&config, theme, Arc::clone(&catalog))?;
+    let blog = Arc::new(Blog {
+        catalog,
+        accounts,
+        store,
+        config,
+        theme,
+        checks: Arc::new(Semaphore::new(2)),
+        spam: crate::spam::Limiter::default(),
+    });
+    let mut public = Router::new()
+        .route("/", get(home))
+        .route("/blog/", get(index))
+        .route("/rss.xml", get(rss))
+        .route("/robots.txt", get(robots))
+        .route("/sitemap.xml", get(sitemap))
+        .route("/style.css", get(css))
+        .route("/article.js", get(article_js))
+        .route("/share.png", get(share_image))
+        .route("/projects/", get(projects))
+        .route("/{*path}", get(post).post(unlock));
+    if features.comments {
+        public = public.route("/comments/{*path}", submit(comment));
+    }
+    if features.guestbook {
+        public = public.route(GUESTBOOK, get(guestbook).post(sign));
+    }
+    if features.visits {
+        public = public.layer(middleware::from_fn_with_state(blog.clone(), count_view));
+    }
+    let mut public = public.with_state(blog.clone());
+    if features.comments || features.guestbook {
+        public = public
+            .layer(middleware::from_fn_with_state(
+                blog.accounts.clone(),
+                guest_activity,
+            ))
+            .merge(blog.accounts.routes());
+    }
+    public = public
+        .layer(DefaultBodyLimit::max(16384))
+        .layer(middleware::from_fn(headers));
+    if blog.config.hot_reload {
+        public = reload::attach(public, blog.theme.clone());
+    }
+    // 이 라우터는 main에서 별도의 루프백 리스너에만 연결한다.
+    let management = Router::new()
+        .route("/", get(dashboard))
+        .route(
+            "/manage.css",
+            get(|| async {
+                (
+                    [(header::CONTENT_TYPE, "text/css; charset=utf-8")],
+                    include_str!("manage.css"),
+                )
+            }),
+        )
+        .route("/delete/{id}", submit(delete_message))
+        .route("/accounts", submit(moderate_account))
+        .layer(middleware::from_fn(headers))
+        .layer(middleware::from_fn_with_state(blog.clone(), local_only))
+        .with_state(blog);
+    Ok((public, management))
+}
+
+pub(crate) async fn headers(req: Request, next: Next) -> Response {
+    if req.method() == Method::POST
+        && req
+            .headers()
+            .get("sec-fetch-site")
+            .is_some_and(|v| v != "same-origin" && v != "none")
+    {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    let mut response = next.run(req).await;
+    let headers = response.headers_mut();
+    headers.insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static("private, no-store"),
+    );
+    headers.insert(
+        header::X_CONTENT_TYPE_OPTIONS,
+        HeaderValue::from_static("nosniff"),
+    );
+    headers.insert(
+        header::REFERRER_POLICY,
+        HeaderValue::from_static("no-referrer"),
+    );
+    headers.insert(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static(
+        "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data: https:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+    ));
+    response
+}
+
+// B40. 한 요청 안에서는 동일한 목록으로 공개 여부와 본문을 결정한다.
+async fn with_posts(
+    blog: Arc<Blog>,
+    handler: impl FnOnce(&Blog, &Catalog) -> anyhow::Result<Response> + Send + 'static,
+) -> Response {
+    let result = tokio::task::spawn_blocking(move || {
+        let catalog = blog.catalog.current(&blog.config.content_dir)?;
+        handler(&blog, &catalog)
+    })
+    .await;
+    match result {
+        Ok(Ok(response)) => response,
+        error => {
+            eprintln!("블로그 처리 오류: {error:?}");
+            StatusCode::INTERNAL_SERVER_ERROR.into_response()
+        }
+    }
+}
+
+// B13. 이전 필터 북마크에서도 블로그 메뉴가 열리도록 쿼리를 유지한다.
+async fn home(State(blog): App, uri: Uri, Query(filter): Query<Filter>) -> Response {
+    if filter.is_active() {
+        return Redirect::permanent(&format!("/blog/?{}", uri.query().unwrap_or_default()))
+            .into_response();
+    }
+    with_posts(blog, |blog, posts| {
+        let page = blog.theme().render(
+            "home.html",
+            context! {
+                site_title => blog.config.site_title, section => "home", posts => posts.entries(),
+                view_counts => blog.list_views(posts)?,
+                seo => blog.meta("/", &blog.config.site_title, &format!("{}의 최신 글과 프로젝트", blog.config.site_title), None)
+            },
+        )?;
+        Ok(Html(page).into_response())
+    })
+    .await
+}
+
+async fn index(State(blog): App, Query(mut filter): Query<Filter>) -> Response {
+    // B26. 빈 검색은 원래 목록으로, 유효한 범위의 검색 결과가 없으면 200으로 응답한다.
+    filter.q = filter.q.trim().to_owned();
+    if filter.q.chars().count() > 100 {
+        return (StatusCode::BAD_REQUEST, "검색어는 100자 이내로 입력하세요.").into_response();
+    }
+    with_posts(blog, move |blog, posts| {
+        let mut entries = posts.entries();
+        let menu = posts.menu();
+        let Some(heading) = filter.select(&mut entries) else {
+            return Ok(StatusCode::NOT_FOUND.into_response());
+        };
+        let mut excerpts = posts.search(&mut entries, &filter.q);
+        // B29. 메뉴와 검색 건수는 전체를 기준으로 하고 본문 발췌도 현재 페이지만 전달한다.
+        let theme = blog.theme();
+        let Some(pagination) = filter.paginate(entries.len(), theme.posts_per_page) else {
+            return Ok(StatusCode::NOT_FOUND.into_response());
+        };
+        let entries = &entries[pagination.range.clone()];
+        if !excerpts.is_empty() {
+            let urls: std::collections::HashSet<_> = entries.iter().map(|e| e.url.as_str()).collect();
+            excerpts.retain(|url, _| urls.contains(url));
+        }
+        let scope_url = filter.scope_url();
+        let seo = filter.q.is_empty().then(|| {
+            let title = if heading.is_empty() { "블로그" } else { &heading };
+            blog.meta(&filter.canonical_path(), title, &format!("{} · {title} 글 목록", blog.config.site_title), None)
+        });
+        let page = theme.render(
+            "index.html",
+            context! {
+                site_title => blog.config.site_title, section => "blog", posts => entries, menu, filter, heading, excerpts, scope_url, pagination, seo,
+                view_counts => blog.list_views(posts)?
+            },
+        )?;
+        Ok(Html(page).into_response())
+    })
+    .await
+}
+
+// B34. 목록 페이지 크기와 관계없이 현재 공개되어 있는 일반 글만 수집한다.
+async fn robots(State(blog): App) -> String {
+    format!(
+        "User-agent: *\nAllow: /\nSitemap: {}/sitemap.xml\n",
+        blog.config.base_url
+    )
+}
+
+async fn sitemap(State(blog): App) -> Response {
+    with_posts(blog, |blog, posts| {
+        let mut xml = String::from(r#"<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">"#);
+        let mut add = |path: &str| -> std::fmt::Result {
+            xml.push_str("<url><loc>");
+            comrak::html::escape(&mut xml, &blog.config.base_url)?;
+            comrak::html::escape(&mut xml, path)?;
+            xml.push_str("</loc></url>");
+            Ok(())
+        };
+        for path in ["/", "/blog/", "/projects/"] {
+            add(path)?;
+        }
+        if blog.config.features.guestbook { add(GUESTBOOK)?; }
+        for entry in posts.entries().into_iter().chain(posts.projects().into_iter().map(|p| &p.entry)) {
+            if !entry.protected { add(&entry.url)?; }
+        }
+        xml.push_str("</urlset>");
+        Ok(([(header::CONTENT_TYPE, "application/xml; charset=utf-8")], xml).into_response())
+    }).await
+}
+
+async fn rss(State(blog): App) -> Response {
+    with_posts(blog, |blog, posts| {
+        let xml = feed::rss(
+            &blog.config.site_title,
+            &blog.config.base_url,
+            &posts.entries(),
+        )?;
+        Ok((
+            [(header::CONTENT_TYPE, "application/rss+xml; charset=utf-8")],
+            xml,
+        )
+            .into_response())
+    })
+    .await
+}
+
+async fn css(State(blog): App) -> impl IntoResponse {
+    (
+        [(header::CONTENT_TYPE, "text/css; charset=utf-8")],
+        blog.theme().css.clone(),
+    )
+}
+
+async fn article_js(State(blog): App) -> Response {
+    match &blog.theme().article_js {
+        Some(bytes) => (
+            [(header::CONTENT_TYPE, "text/javascript; charset=utf-8")],
+            bytes.clone(),
+        )
+            .into_response(),
+        None => StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
+async fn share_image(State(blog): App) -> Response {
+    match &blog.theme().share_image {
+        Some(bytes) => ([(header::CONTENT_TYPE, "image/png")], bytes.clone()).into_response(),
+        None => StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
+async fn post(
+    State(blog): App,
+    Path(path): Path<String>,
+    headers: HeaderMap,
+    method: Method,
+) -> Response {
+    article(blog, path, None, None, headers, method == Method::GET).await
+}
+
+#[derive(Deserialize)]
+struct Unlock {
+    password: String,
+}
+
+async fn unlock(
+    State(blog): App,
+    Path(path): Path<String>,
+    headers: HeaderMap,
+    Form(form): Form<Unlock>,
+) -> Response {
+    article(blog, path, Some(form.password), None, headers, true).await
+}
+
+async fn comment(
+    State(blog): App,
+    Path(path): Path<String>,
+    headers: HeaderMap,
+    peer: Option<axum::Extension<ConnectInfo<SocketAddr>>>,
+    Form(mut input): Form<Submission>,
+) -> Response {
+    if let Some(error) = blog.check_submission(peer, &input) {
+        return error;
+    }
+    article(
+        blog,
+        path,
+        input.password.take(),
+        Some(input),
+        headers,
+        false,
+    )
+    .await
+}
+
+async fn article(
+    blog: Arc<Blog>,
+    path: String,
+    password: Option<String>,
+    submission: Option<Submission>,
+    headers: HeaderMap,
+    increment: bool,
+) -> Response {
+    with_posts(blog, move |blog, posts| {
+        // B22. 별도 비공개 색인은 직접 요청을 처리하는 이곳에서만 조회한다.
+        let unlisted = posts.unlisted(&path);
+        let Some(post) = posts.get(&path).or(unlisted) else {
+            // B15. 이전 주소의 읽기 요청만 새 주소로 안내한다.
+            if password.is_none() && submission.is_none()
+                && let Some(post) = posts.legacy_post(&path)
+            {
+                return Ok(Redirect::permanent(&post.entry.url).into_response());
+            }
+            return Ok(StatusCode::NOT_FOUND.into_response());
+        };
+        let comments_enabled = blog.config.features.comments && post.id.is_some();
+        if submission.is_some() && !comments_enabled {
+            return Ok(StatusCode::NOT_FOUND.into_response());
+        }
+        if password.is_some() && !post.entry.protected {
+            return Ok(StatusCode::METHOD_NOT_ALLOWED.into_response());
+        }
+        let _permit = if password.is_some() || submission.as_ref().is_some_and(|s| !s.delete_password.is_empty()) {
+            let Ok(permit) = blog.checks.try_acquire() else {
+                return Ok(StatusCode::TOO_MANY_REQUESTS.into_response());
+            };
+            Some(permit)
+        } else {
+            None
+        };
+        let site_title = &blog.config.site_title;
+        let section = if post.entry.project { "projects" } else { "blog" };
+        let menu = (!post.entry.project).then(|| posts.menu());
+        let filter = Filter::default();
+        let mut response = if let Some(document) = post.read(posts, password.as_deref(), blog.config.post_password_hash.as_deref()) {
+            let author = blog.accounts.author(&headers);
+            let guest = blog.accounts.guest(&headers);
+            let mut new_guest = None;
+            // 보호 댓글은 글의 비밀번호를 제거한 뒤에도 공개 댓글로 전환하지 않는다.
+            let messages = if let Some(id) = post.id.filter(|_| comments_enabled) {
+                let topic = if post.entry.protected {
+                    format!("{LOCKED}{id}")
+                } else {
+                    id.to_string()
+                };
+                if let Some(input) = submission {
+                    let result = blog.store.apply(&topic, &input, author.as_ref(), guest.as_ref())?;
+                    new_guest = match write_result(result) {
+                        Ok(saved) => saved,
+                        Err(error) => return Ok(error.into_response()),
+                    };
+                    if !post.entry.protected {
+                        let anchor = input.parent_id.map_or_else(|| "comments".to_owned(), |id| format!("message-{id}"));
+                        let redirect = format!("{}#{anchor}", post.entry.url);
+                        return Ok((new_guest.map(axum::Extension), Redirect::to(&redirect)).into_response());
+                    }
+                }
+                // B27. 보호 글은 등록 직후 같은 응답에 새 익명 세션의 삭제 권한을 표시한다.
+                blog.store.messages(Some(&topic), author.as_ref(), new_guest.as_ref().or(guest.as_ref()))?
+            } else {
+                Vec::new()
+            };
+            let series_posts = post.entry.series.as_ref().map(|series| {
+                let mut parts = posts.entries();
+                crate::navigation::select_series(&mut parts, &series.name);
+                parts
+            }).unwrap_or_default();
+            let login = blog.accounts.view(author.as_ref(), new_guest.as_ref().or(guest.as_ref()), &post.entry.url);
+            let seo = (unlisted.is_none() && !post.entry.protected).then(|| blog.meta(
+                &post.entry.url, &post.entry.title,
+                post.description.as_deref().unwrap_or(&document.summary), post.og_image.as_deref()
+            ));
+            // B38. 조회 수 트랜잭션 전에 댓글 관련 DB 조회를 모두 마친다.
+            let blocked = blog.store.is_blocked(author.as_ref())?;
+            let render = |view_count: Option<i64>| blog.theme().render(
+                "post.html",
+                context! {site_title, section, seo, post => post.entry, body => document.html, toc => document.toc, series_posts, menu, filter, messages, comments_enabled, login, blocked, view_count},
+            );
+            let page = match post.id.filter(|_| blog.config.features.visits) {
+                Some(id) => blog.store.with_post_views(id, increment, render)?,
+                None => render(None)?,
+            };
+            (new_guest.map(axum::Extension), Html(page)).into_response()
+        } else {
+            let failed = password.is_some() || submission.is_some();
+            let status = if failed {
+                StatusCode::FORBIDDEN
+            } else {
+                StatusCode::OK
+            };
+            let page = blog.theme().render(
+                "unlock.html",
+                context! {site_title, section, post => post.entry, failed, menu, filter},
+            )?;
+            (status, Html(page)).into_response()
+        };
+        if unlisted.is_some() || post.entry.protected {
+            response.headers_mut().insert("x-robots-tag", HeaderValue::from_static("noindex, nofollow"));
+        }
+        Ok(response)
+    })
+    .await
+}
+
+// B23, B25. 저장한 작성 정보는 응답 내부에서 guest_activity로만 전달한다.
+fn write_result(result: Outcome) -> Result<Option<Guest>, (StatusCode, &'static str)> {
+    let error = match result {
+        Outcome::Saved(guest) => return Ok(guest),
+        Outcome::InvalidParent => (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "답글을 달 수 없는 댓글입니다. 새로고침 후 원래 댓글을 확인해 주세요.",
+        ),
+        Outcome::GuestChanged => (
+            StatusCode::CONFLICT,
+            "익명 작성 시간이 만료되었거나 작성자가 바뀌었습니다. 등록되지 않았습니다. 이전 화면으로 돌아가 내용을 복사한 뒤 새로고침해 주세요.",
+        ),
+        Outcome::Invalid => (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "닉네임은 최대 30자, 내용은 1~1000자로 입력하세요. 삭제 비밀번호에는 공백만 사용할 수 없습니다.",
+        ),
+        Outcome::Forbidden => (
+            StatusCode::FORBIDDEN,
+            "작성자 계정 또는 삭제 비밀번호를 확인하세요.",
+        ),
+        Outcome::Blocked => (
+            StatusCode::FORBIDDEN,
+            "이 계정은 댓글과 방명록을 작성하거나 수정할 수 없습니다.",
+        ),
+    };
+    Err(error)
+}
+
+async fn guestbook(State(blog): App, headers: HeaderMap) -> Response {
+    with_posts(blog, move |blog, _| {
+        let author = blog.accounts.author(&headers);
+        let guest = blog.accounts.guest(&headers);
+        let page = blog.theme().render(
+            "guestbook.html",
+            context! {
+                site_title => blog.config.site_title, section => "guestbook",
+                seo => blog.meta(GUESTBOOK, "방명록", &format!("{} 방문자 방명록", blog.config.site_title), None),
+                login => blog.accounts.view(author.as_ref(), guest.as_ref(), GUESTBOOK),
+                blocked => blog.store.is_blocked(author.as_ref())?,
+                messages => blog.store.messages(Some(GUESTBOOK), author.as_ref(), guest.as_ref())?
+            },
+        )?;
+        Ok(Html(page).into_response())
+    })
+    .await
+}
+
+async fn sign(
+    State(blog): App,
+    headers: HeaderMap,
+    peer: Option<axum::Extension<ConnectInfo<SocketAddr>>>,
+    Form(input): Form<Submission>,
+) -> Response {
+    if let Some(error) = blog.check_submission(peer, &input) {
+        return error;
+    }
+    with_posts(blog, move |blog, _| {
+        let _permit = if !input.delete_password.is_empty() {
+            let Ok(permit) = blog.checks.try_acquire() else {
+                return Ok(StatusCode::TOO_MANY_REQUESTS.into_response());
+            };
+            Some(permit)
+        } else {
+            None
+        };
+        let result = blog.store.apply(
+            GUESTBOOK,
+            &input,
+            blog.accounts.author(&headers).as_ref(),
+            blog.accounts.guest(&headers).as_ref(),
+        )?;
+        match write_result(result) {
+            Ok(guest) => Ok((guest.map(axum::Extension), Redirect::to(GUESTBOOK)).into_response()),
+            Err(error) => Ok(error.into_response()),
+        }
+    })
+    .await
+}
+
+// B12
+async fn projects(State(blog): App) -> Response {
+    with_posts(blog, |blog, posts| {
+        let projects: Vec<_> = posts
+            .projects()
+            .into_iter()
+            .map(|p| {
+                context! {
+                    entry => p.entry, body => p.read(posts,None,None).map(|d| d.html)
+                }
+            })
+            .collect();
+        let page = blog.theme().render(
+            "projects.html",
+            context! {
+                site_title => blog.config.site_title, section => "projects", projects,
+                seo => blog.meta("/projects/", "프로젝트", &format!("{}의 개인 프로젝트 소개", blog.config.site_title), None)
+            },
+        )?;
+        Ok(Html(page).into_response())
+    })
+    .await
+}
+
+// B11. 실제 연결 상대의 주소만 사용하고 HTML GET 성공 응답만 집계한다.
+async fn count_view(State(blog): App, req: Request, next: Next) -> Response {
+    let peer = req
+        .extensions()
+        .get::<ConnectInfo<SocketAddr>>()
+        .map(|c| c.0.ip());
+    let get = req.method() == Method::GET;
+    let response = next.run(req).await;
+    if get
+        && response.status() == StatusCode::OK
+        && response
+            .headers()
+            .get(header::CONTENT_TYPE)
+            .is_some_and(|v| v.as_bytes().starts_with(b"text/html"))
+        && let Some(ip) = peer
+    {
+        let recorded = tokio::task::spawn_blocking(move || blog.store.record(ip)).await;
+        if !matches!(recorded, Ok(Ok(()))) {
+            eprintln!("방문 통계 저장 실패");
+        }
+    }
+    response
+}
+
+async fn local_only(State(blog): App, req: Request, next: Next) -> Response {
+    let Some(port) = blog.config.management_port else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let host = format!("127.0.0.1:{port}");
+    let origin = format!("http://{host}");
+    if req
+        .headers()
+        .get(header::HOST)
+        .is_none_or(|v| v != host.as_str())
+        || (req.method() == Method::POST
+            && req
+                .headers()
+                .get(header::ORIGIN)
+                .is_none_or(|v| v != origin.as_str()))
+    {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    // 브라우저가 같은 출처의 삭제 폼을 제출할 때 Origin을 보낼 수 있도록 한다.
+    let mut response = next.run(req).await;
+    response.headers_mut().insert(
+        header::REFERRER_POLICY,
+        HeaderValue::from_static("same-origin"),
+    );
+    response
+}
+
+async fn dashboard(State(blog): App) -> Response {
+    with_posts(blog, |blog, posts| {
+        let features = blog.config.features;
+        let topics: std::collections::HashMap<_, _> = posts.admin_entries().collect();
+        let mut messages = Vec::new();
+        for message in blog.store.messages(None, None, None)? {
+            let (topic, hidden, private) = if message.topic == GUESTBOOK {
+                ("방명록", false, false)
+            } else {
+                let locked = message.topic.strip_prefix(LOCKED);
+                match topics.get(locked.unwrap_or(&message.topic)) {
+                    Some((entry, private)) => (entry.title.as_str(), entry.protected || locked.is_some(), *private),
+                    None => ("삭제되었거나 열 수 없는 글", true, false),
+                }
+            };
+            messages.push(context! {
+                topic, private, id => message.id, created => message.created,
+                subject => message.admin_subject.as_deref(),
+                content => (!hidden).then_some(&message)
+            });
+        }
+        let regions = if features.visits {
+            blog.store.regions()?
+        } else {
+            Vec::new()
+        };
+        let views: i64 = regions.iter().map(|r| r.views).sum();
+        let mut post_views = Vec::new();
+        if features.visits {
+            let counts = blog.store.post_counts()?;
+            for (id, (entry, private)) in topics {
+                post_views.push((entry, private, counts.get(&id).copied().unwrap_or(0)));
+            }
+            post_views.sort_by(|a, b| b.2.cmp(&a.2).then_with(|| a.0.url.cmp(&b.0.url)));
+        }
+        let mut env = minijinja::Environment::new();
+        env.add_template("management.html", include_str!("management.html"))?;
+        let page = env.get_template("management.html")?.render(context! {
+            site_title => blog.config.site_title, features, regions, views, post_views, messages, accounts => blog.store.accounts()?,
+            geo_enabled => blog.config.geoip_db.is_some()
+        })?;
+        Ok(Html(page).into_response())
+    })
+    .await
+}
+
+// B24. local_only를 통과한 로컬 관리 라우터에서만 처리한다.
+async fn moderate_account(State(blog): App, Form(input): Form<Moderation>) -> Response {
+    with_posts(blog, move |blog, _| {
+        if !blog.store.moderate(input)? {
+            return Ok((
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "전체 삭제 확인이 필요합니다.",
+            )
+                .into_response());
+        }
+        Ok(Redirect::to("/#accounts").into_response())
+    })
+    .await
+}
+
+async fn delete_message(State(blog): App, Path(id): Path<i64>) -> Response {
+    with_posts(blog, move |blog, _| {
+        blog.store.delete(id)?;
+        Ok(Redirect::to("/#messages").into_response())
+    })
+    .await
+}

@@ -1,0 +1,3069 @@
+use super::*;
+use axum::{
+    Router,
+    body::{Body, to_bytes},
+    http::{Request, header},
+};
+use std::{path::Path, sync::OnceLock};
+use tempfile::TempDir;
+use tower::ServiceExt;
+
+fn write(root: &Path, file: &str, meta: &str, body: &str) {
+    let path = root.join(file);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(path, format!("---\r\n{meta}\r\n---\r\n{body}")).unwrap();
+}
+
+fn app(root: &Path, theme_dir: &Path) -> Router {
+    app_with_shared_hash(root, theme_dir, None)
+}
+
+fn app_with_shared_hash(
+    root: &Path,
+    theme_dir: &Path,
+    post_password_hash: Option<String>,
+) -> Router {
+    let config = Config {
+        content_dir: root.to_owned(),
+        site_title: "A & B".into(),
+        base_url: "https://example.org".into(),
+        listen: String::new(),
+        theme: String::new(),
+        post_password_hash,
+        hot_reload: false,
+        database: None,
+        geoip_db: None,
+        management_port: None,
+        features: storage::Features::default(),
+    };
+    web::routers(config, theme::Theme::load(theme_dir).unwrap())
+        .unwrap()
+        .0
+}
+
+fn fixture() -> (TempDir, Router) {
+    let dir = tempfile::tempdir().unwrap();
+    let router = app(dir.path(), Path::new("themes/default"));
+    (dir, router)
+}
+
+fn hash() -> &'static str {
+    static HASH: OnceLock<String> = OnceLock::new();
+    HASH.get_or_init(|| auth::hash_password("P@ssw0rd").unwrap())
+}
+
+async fn request(app: &Router, url: &str, password: Option<&str>, status: u16) -> String {
+    let builder = Request::builder().uri(url);
+    let request = match password {
+        None => builder.body(Body::empty()),
+        Some(pw) => builder
+            .method("POST")
+            .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+            .body(Body::from(format!("password={pw}"))),
+    };
+    let response = app.clone().oneshot(request.unwrap()).await.unwrap();
+    assert_eq!(response.status().as_u16(), status, "{url}");
+    assert_eq!(
+        response.headers()[header::CACHE_CONTROL],
+        "private, no-store"
+    );
+    assert!(!response.headers().contains_key(header::SET_COOKIE));
+    let body = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
+    String::from_utf8(body.to_vec()).unwrap()
+}
+
+fn absent(page: &str, forbidden: &[&str]) {
+    for token in forbidden {
+        assert!(
+            !page.contains(token),
+            "unexpected content in response: {token}"
+        );
+    }
+}
+
+// B43. 편집기에서 이미 만든 ID는 초안 열람과 파일 이동 후에도 유지한다.
+#[tokio::test]
+async fn innk_editor_workspace() {
+    let (dir, router) = fixture();
+    let root = dir.path();
+    let id = uuid::Uuid::new_v4();
+    let meta = format!(
+        "id: {id}\ntitle: \"Editor: first\"\ndate: 2026-12-13\nvisibility: draft\ntags: [\"Rust\",\"서버\"]"
+    );
+    write(root, "draft.md", &meta, "EditorBody");
+    let draft = root.join("draft.md");
+    let original = fs::read_to_string(&draft).unwrap();
+    request(&router, "/blog/draft/", None, 404).await;
+    assert_eq!(fs::read_to_string(&draft).unwrap(), original);
+    let folder = root.join("notes");
+    fs::create_dir(&folder).unwrap();
+    let moved = folder.join("guide.md");
+    fs::rename(draft, &moved).unwrap();
+    let published = original.replace("visibility: draft", "visibility: \"public\"");
+    fs::write(&moved, &published).unwrap();
+    let page = request(&router, "/blog/notes/guide/", None, 200).await;
+    assert!(page.contains("Editor: first") && page.contains("EditorBody"));
+    let catalog = posts::Catalog::load(root).unwrap();
+    assert_eq!(catalog.get("blog/notes/guide/").unwrap().id, Some(id));
+    assert_eq!(fs::read_to_string(moved).unwrap(), published);
+    let feed = request(&router, "/rss.xml", None, 200).await;
+    let xml = quick_xml::escape::unescape(&feed).unwrap();
+    assert!(xml.contains("<link>https://example.org/blog/notes/guide/</link>"));
+}
+
+// B01–B44: 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
+#[tokio::test]
+async fn documentation_preview() {
+    let mut config = Config::load("docs/preview.toml").unwrap();
+    config.database = None;
+    config.geoip_db = None;
+    assert_eq!(config.content_dir, Path::new("docs/implementation"));
+    let docs = tempfile::tempdir().unwrap();
+    fn copy_docs(from: &Path, to: &Path) {
+        fs::create_dir_all(to).unwrap();
+        for entry in fs::read_dir(from).unwrap() {
+            let entry = entry.unwrap();
+            let dest = to.join(entry.file_name());
+            if entry.file_type().unwrap().is_dir() {
+                copy_docs(&entry.path(), &dest);
+            } else if entry.file_type().unwrap().is_file() {
+                fs::copy(entry.path(), dest).unwrap();
+            }
+        }
+    }
+    copy_docs(&config.content_dir, docs.path());
+    config.content_dir = docs.path().to_owned();
+    let theme = theme::Theme::load(&Path::new("themes").join(&config.theme)).unwrap();
+    let app = web::routers(config, theme).unwrap().0;
+    let mut blog = String::new();
+    let mut url = String::from("/blog/");
+    for number in 1.. {
+        let html = request(&app, &url, None, 200).await;
+        blog.push_str(&html);
+        let Some((_, next)) = html.split_once("rel=\"next\" href=\"") else {
+            break;
+        };
+        url = quick_xml::escape::unescape(next.split_once('"').unwrap().0)
+            .unwrap()
+            .into_owned();
+        assert_eq!(url, format!("/blog/?page={}", number + 1));
+    }
+    let feed = request(&app, "/rss.xml", None, 200).await;
+    let features = include_str!("../docs/features.md");
+    let mut count = 0;
+    for row in features.lines().filter(|line| line.starts_with("| [B")) {
+        let id = row.split_once('[').unwrap().1.split_once(']').unwrap().0;
+        let slug = id.to_ascii_lowercase();
+        assert!(row.contains(&format!("(implementation/{slug}.md)")));
+        let page = request(&app, &format!("/blog/{slug}/"), None, 200).await;
+        for html in [&blog, &feed, &page] {
+            assert!(html.contains(&format!("{id} ·")), "missing {id}");
+        }
+        count += 1;
+    }
+    assert!(count >= 44);
+    let locked = "/blog/examples/locked/";
+    for page in [
+        blog,
+        feed,
+        request(&app, locked, None, 200).await,
+        request(&app, locked, Some("incorrect"), 403).await,
+    ] {
+        assert!(page.contains("비밀번호로 보호된 글"));
+        absent(
+            &page,
+            &[
+                "비밀번호 확인을 통과했습니다",
+                "비공개 예시의",
+                "$argon2id$",
+            ],
+        );
+    }
+    let article = request(&app, locked, Some("P@ssw0rd"), 200).await;
+    assert!(article.contains("비밀번호 확인을 통과했습니다"));
+    assert!(
+        request(&app, "/blog/examples/private/", None, 200)
+            .await
+            .contains("비공개 예시의 숨은 본문")
+    );
+    for path in ["/blog/examples/locked.md", "/preview.toml"] {
+        request(&app, path, None, 404).await;
+    }
+}
+
+// B31, B32, B33. 코드 원문과 이미지가 허용된 본문에만 들어간다.
+#[tokio::test]
+async fn article_tools() {
+    let (dir, router) = fixture();
+    let body = "```rust\nfn main() { let a = 42; }\n```\n\n```python\nprint('ok')\n```\n\n```java\nclass App {}\n```\n\n```unknown\n<script>never</script>\n```\n\n![pic](p.png)";
+    write(
+        dir.path(),
+        "assets/index.md",
+        "title: Code\nvisibility: public",
+        body,
+    );
+    fs::write(dir.path().join("assets/p.png"), b"test").unwrap();
+    let html = request(&router, "/blog/assets/", None, 200).await;
+    for token in [
+        "syn-rust",
+        "syn-python",
+        "syn-java",
+        "&lt;script&gt;",
+        "data:image/png;base64,dGVzdA==",
+        "src=\"/article.js\"",
+    ] {
+        assert!(html.contains(token), "{token}");
+    }
+    absent(&html, &["<script>never", "style=\"color:"]);
+    let js = request(&router, "/article.js", None, 200).await;
+    assert!(js.contains("clipboard.writeText") && js.contains("showModal()"));
+    write(
+        dir.path(),
+        "assets/index.md",
+        &format!("title: Code\nvisibility: public\npassword_hash: {}", hash()),
+        body,
+    );
+    let lock = request(&router, "/blog/assets/", None, 200).await;
+    absent(&lock, &["/article.js", "syn-rust", "dGVzdA==", "never"]);
+    let opened = request(&router, "/blog/assets/", Some("P@ssw0rd"), 200).await;
+    assert!(opened.contains("syn-rust") && opened.contains("/article.js"));
+}
+
+// B34, B35. 비공개 글과 보호 글은 공유 정보와 사이트맵에서 항상 제외한다.
+#[tokio::test]
+async fn discovery_and_sharing() {
+    let (dir, router) = fixture();
+    let root = dir.path();
+    write(
+        root,
+        "public.md",
+        "title: 'A & B'\nvisibility: public\ndescription: 'Brief <tips>'\nog_image: https://example.org/image.png",
+        "Body",
+    );
+    write(
+        root,
+        "summary.md",
+        "title: Summary\nvisibility: public\nog_image: 'data:text/plain,No'",
+        "First **sentence**. [Omit](private.md)\n\nSecond.",
+    );
+    write(
+        root,
+        "projects/tool.md",
+        "title: Tool\nvisibility: public",
+        "ToolBody",
+    );
+    for (name, state) in [
+        ("private", "private"),
+        ("draft", "draft"),
+        ("lock", "public"),
+    ] {
+        let password = if name == "lock" {
+            format!("\npassword_hash: {}", hash())
+        } else {
+            String::new()
+        };
+        write(
+            root,
+            &format!("{name}.md"),
+            &format!(
+                "title: {name}\nvisibility: {state}\ndescription: HiddenDesc\nog_image: https://example.org/HiddenImage{password}"
+            ),
+            "HiddenBody",
+        );
+    }
+    let robots = request(&router, "/robots.txt", None, 200).await;
+    assert!(robots.contains("Sitemap: https://example.org/sitemap.xml"));
+    let map = request(&router, "/sitemap.xml", None, 200).await;
+    let mut xml = quick_xml::Reader::from_str(&map);
+    while !matches!(xml.read_event().unwrap(), quick_xml::events::Event::Eof) {}
+    assert!(map.contains("https://example.org/blog/public/") && map.contains("/projects/tool/"));
+    absent(&map, &["private", "draft", "/blog/lock/", "Hidden"]);
+    for path in ["/", "/blog/", "/rss.xml", "/blog/lock/", "/blog/private/"] {
+        let html = request(&router, path, None, 200).await;
+        absent(&html, &["HiddenDesc", "HiddenImage", hash()]);
+    }
+    for (url, password) in [
+        ("/blog/lock/", None),
+        ("/blog/lock/", Some("P@ssw0rd")),
+        ("/blog/private/", None),
+        ("/blog/?q=body", None),
+    ] {
+        let html = request(&router, url, password, 200).await;
+        assert!(html.contains("noindex, nofollow"));
+        absent(&html, &["og:", "canonical", "HiddenDesc", "HiddenImage"]);
+    }
+    let html = request(&router, "/blog/public/", None, 200).await;
+    assert!(html.contains("A &amp; B") && html.contains("Brief &lt;tips&gt;"));
+    let decoded = quick_xml::escape::unescape(&html).unwrap();
+    for token in [
+        "rel=\"canonical\" href=\"https://example.org/blog/public/\"",
+        "property=\"og:image\" content=\"https://example.org/image.png\"",
+        "property=\"og:type\" content=\"article\"",
+    ] {
+        assert!(decoded.contains(token), "{token}");
+    }
+    let html = request(&router, "/blog/summary/", None, 200).await;
+    assert!(html.contains("content=\"First sentence.\"") && html.contains("share.png"));
+    absent(&html, &["Omit", "data:text/plain"]);
+    let png = router
+        .oneshot(Request::get("/share.png").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(png.headers()[header::CONTENT_TYPE], "image/png");
+    assert!(
+        to_bytes(png.into_body(), 1024 * 1024)
+            .await
+            .unwrap()
+            .starts_with(b"\x89PNG")
+    );
+}
+
+// B08
+#[tokio::test]
+async fn written_date() {
+    let (dir, app) = fixture();
+    let root = dir.path();
+    write(root, "a.md", "title: Undated\nvisibility: public", "body");
+    write(
+        root,
+        "b.md",
+        "title: LeapDay\nvisibility: public\ndate: 2024-02-29",
+        "body",
+    );
+    write(
+        root,
+        "c.md",
+        "title: InvalidDay\nvisibility: public\ndate: 2025-02-29",
+        "body",
+    );
+    write(
+        root,
+        "d.md",
+        "title: Hidden\nvisibility: private\ndate: 2024-03-02",
+        "body",
+    );
+    write(
+        root,
+        "e.md",
+        &format!(
+            "title: Locked\nvisibility: public\ndate: 2024-03-01\npassword_hash: {}",
+            hash()
+        ),
+        "private text",
+    );
+
+    let list = request(&app, "/", None, 200).await;
+    assert!(list.find("Locked").unwrap() < list.find("LeapDay").unwrap());
+    assert!(list.find("LeapDay").unwrap() < list.find("Undated").unwrap());
+    assert_eq!(list.matches("작성일").count(), 2);
+    absent(&list, &["2024-03-02", "InvalidDay"]);
+    absent(
+        &request(&app, "/blog/a/", None, 200).await,
+        &["<time", "작성일"],
+    );
+    for (url, date) in [("/blog/b/", "2024-02-29"), ("/blog/e/", "2024-03-01")] {
+        let page = request(&app, url, None, 200).await;
+        for html in [&list, &page] {
+            assert!(html.contains(&format!("datetime=\"{date}\">작성일")));
+            assert!(html.contains(&format!(">{date}</span>")));
+            absent(html, &["private text"]);
+        }
+    }
+    let rss = request(&app, "/rss.xml", None, 200).await;
+    assert_eq!(rss.matches("<pubDate>").count(), 2);
+    assert!(rss.contains("Thu, 29 Feb 2024 00:00:00 +0000"));
+    assert!(rss.contains("Fri, 01 Mar 2024 00:00:00 +0000"));
+}
+
+fn copy_theme() -> TempDir {
+    let theme = tempfile::tempdir().unwrap();
+    for file in fs::read_dir("themes/default").unwrap() {
+        let file = file.unwrap();
+        fs::copy(file.path(), theme.path().join(file.file_name())).unwrap();
+    }
+    theme
+}
+
+// B17
+#[tokio::test]
+async fn hot_reload() {
+    use tokio::time::{Duration, timeout};
+    async fn wait_for_change(app: &Router, url: &str) -> String {
+        timeout(Duration::from_secs(5), async {
+            loop {
+                let req = Request::get(url).body(Body::empty()).unwrap();
+                let res = app.clone().oneshot(req).await.unwrap();
+                if res.status() == 204 {
+                    tokio::time::sleep(Duration::from_millis(50)).await;
+                    continue;
+                }
+                assert_eq!(res.status(), 200);
+                return String::from_utf8(to_bytes(res.into_body(), 256).await.unwrap().to_vec())
+                    .unwrap();
+            }
+        })
+        .await
+        .expect("변경 감지 시간 초과")
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let theme = copy_theme();
+    let disabled = app(dir.path(), theme.path());
+    for path in ["/_reload", "/_reload.js"] {
+        request(&disabled, path, None, 404).await;
+    }
+    absent(&request(&disabled, "/", None, 200).await, &["/_reload.js"]);
+
+    let mut config = Config::load("docs/preview.toml").unwrap();
+    config.content_dir = dir.path().into();
+    config.features = storage::Features::default();
+    config.database = None;
+    config.hot_reload = true;
+    config.listen = "0.0.0.0:8081".into();
+    assert!(
+        reload::start(
+            &config,
+            theme::Theme::load(theme.path()).unwrap(),
+            Default::default()
+        )
+        .is_err()
+    );
+    config.listen = "127.0.0.1:8081".into();
+    let (app, _) = web::routers(config, theme::Theme::load(theme.path()).unwrap()).unwrap();
+    let page = request(&app, "/", None, 200).await;
+    assert!(page.contains("/_reload.js"));
+    let attribute = |key| page.split_once(key).unwrap().1.split('"').next().unwrap();
+    let version = attribute("data-page=\"");
+    let style = attribute("data-style=\"");
+    let url = format!("/_reload?page={version}&style={style}");
+    request(&app, "/_reload.js", None, 200).await;
+    // B06, B17. 여러 탭에서 같은 버전으로 확인해도 변경을 기다리며 연결을 붙들지 않는다.
+    timeout(Duration::from_secs(1), async {
+        for _ in 0..6 {
+            assert!(request(&app, &url, None, 204).await.is_empty());
+        }
+    })
+    .await
+    .expect("변화가 없는 핫리로드 요청은 즉시 끝나야 합니다");
+    fs::write(theme.path().join("style.css"), "body { color: olive }").unwrap();
+    let new_style = wait_for_change(&app, &url).await;
+    assert_ne!(new_style, style);
+    uuid::Uuid::parse_str(&new_style).unwrap();
+    assert!(
+        request(&app, "/style.css", None, 200)
+            .await
+            .contains("olive")
+    );
+    let url = format!("/_reload?page={version}&style={new_style}");
+    fs::write(theme.path().join("home.html"), "<body>Updated</body>").unwrap();
+    assert_eq!(wait_for_change(&app, &url).await, "page");
+    let home = request(&app, "/", None, 200).await;
+    assert!(home.contains("Updated"));
+    let version = home
+        .split_once("data-page=\"")
+        .unwrap()
+        .1
+        .split('"')
+        .next()
+        .unwrap();
+    let url = format!("/_reload?page={version}&style={new_style}");
+    write(
+        dir.path(),
+        "secret.md",
+        &format!(
+            "title: Locked\nvisibility: public\npassword_hash: {}",
+            hash()
+        ),
+        "PrivateBody",
+    );
+    assert_eq!(wait_for_change(&app, &url).await, "page");
+    let opened = request(&app, "/blog/secret/", Some("P@ssw0rd"), 200).await;
+    assert!(opened.contains("PrivateBody"));
+    absent(&opened, &["/_reload.js"]);
+    absent(
+        &request(&app, "/rss.xml", None, 200).await,
+        &["/_reload.js", "PrivateBody"],
+    );
+}
+
+// B14
+#[tokio::test]
+async fn category_folding() {
+    let dir = tempfile::tempdir().unwrap();
+    for file in ["dev/rust/io/guide.md", "device/hardware/chip.md"] {
+        write(
+            dir.path(),
+            file,
+            "title: Example\nvisibility: public",
+            "body",
+        );
+    }
+    let theme = copy_theme();
+    let settings = theme.path().join("theme.toml");
+    for (options, controls, open) in [
+        ("", 3, 3),
+        ("category_default_open = false", 3, 0),
+        (
+            "category_collapsible = false\ncategory_default_open = false",
+            0,
+            0,
+        ),
+        ("category_depth = 2", 2, 2),
+        ("category_depth = 1", 0, 0),
+    ] {
+        fs::write(&settings, options).unwrap();
+        let router = app(dir.path(), theme.path());
+        let html = request(&router, "/blog/", None, 200).await;
+        assert_eq!(html.matches("<summary ").count(), controls, "{options}");
+        assert_eq!(html.matches("<details open>").count(), open, "{options}");
+        if options.contains("category_collapsible = false") {
+            assert!(html.contains("<span>io</span>"));
+        }
+    }
+    fs::write(settings, "category_default_open = false").unwrap();
+    let router = app(dir.path(), theme.path());
+    for (url, open) in [
+        ("/blog/?category=dev%2Frust%2Fio", 2),
+        ("/blog/dev/rust/io/guide/", 2),
+        ("/blog/?category=device", 1),
+        ("/blog/device/hardware/chip/", 1),
+    ] {
+        let html = request(&router, url, None, 200).await;
+        assert_eq!(html.matches("<details open>").count(), open, "{url}");
+        assert_eq!(html.matches("<details").count(), 3);
+        let nav = html
+            .split_once("<aside>")
+            .unwrap()
+            .1
+            .split_once("</aside>")
+            .unwrap()
+            .0;
+        assert_eq!(nav.matches("aria-current=\"page\"").count(), 1, "{url}");
+    }
+}
+
+// B06
+#[tokio::test]
+async fn category_tree_and_theme_depth() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    write(
+        root,
+        "dev/rust/async/io/index.md",
+        "title: Bundle\nvisibility: public",
+        "body",
+    );
+    write(
+        root,
+        "dev/intro.md",
+        "title: Intro\nvisibility: public",
+        "body",
+    );
+    write(
+        root,
+        "other.md",
+        "title: Moved\nvisibility: public\ncategory: dev/rust/async",
+        "body",
+    );
+    write(
+        root,
+        "device/rust/topic.md",
+        "title: Unrelated\nvisibility: public",
+        "body",
+    );
+    let theme = copy_theme();
+    for (depth, expected) in [(1, 2), (2, 4), (3, 5), (0, 5)] {
+        fs::write(
+            theme.path().join("theme.toml"),
+            format!("category_depth = {depth}"),
+        )
+        .unwrap();
+        let app = app(root, theme.path());
+        let html = request(&app, "/blog/?category=dev", None, 200).await;
+        let nav = html
+            .split_once("<aside>")
+            .unwrap()
+            .1
+            .split_once("</aside>")
+            .unwrap()
+            .0;
+        assert_eq!(nav.matches("?category=").count(), expected);
+        assert!(nav.contains("<span>dev</span><b>3</b>"));
+        assert!(!nav.contains("<span>io</span>"));
+        for title in ["Intro", "Bundle", "Moved"] {
+            assert!(html.contains(title));
+        }
+        absent(&html, &["Unrelated"]);
+        let nested = request(&app, "/blog/?category=dev%2Frust%2Fasync", None, 200).await;
+        assert!(nested.contains("Moved") && nested.contains("Bundle"));
+        absent(&nested, &["Unrelated", "Intro"]);
+        // B06. 이름이 같은 다른 가지와 구별하고 메뉴 깊이까지만 선택한다.
+        let page = request(&app, "/blog/dev/rust/async/io/", None, 200).await;
+        let selected = match depth {
+            1 => "dev",
+            2 => "dev%2Frust",
+            _ => "dev%2Frust%2Fasync",
+        };
+        let menu = page
+            .split_once("<aside>")
+            .unwrap()
+            .1
+            .split_once("</aside>")
+            .unwrap()
+            .0;
+        assert_eq!(menu.matches("aria-current=\"page\"").count(), 1);
+        assert!(
+            menu.contains(&format!("?category={selected}\" aria-current=\"page\"")),
+            "depth {depth}, selected {:?}",
+            menu.lines().find(|line| line.contains("aria-current"))
+        );
+    }
+}
+
+// B29. 필터와 검색을 먼저 적용하고, 메뉴와 RSS는 모든 공개 글로 계산한다.
+#[tokio::test]
+async fn pagination() {
+    let dir = tempfile::tempdir().unwrap();
+    let theme = copy_theme();
+    let settings = theme.path().join("theme.toml");
+    fs::write(&settings, "posts_per_page = 2").unwrap();
+    let router = app(dir.path(), theme.path());
+    let empty = request(&router, "/blog/", None, 200).await;
+    absent(&empty, &["class=\"pagination\""]);
+    for i in 1..=5 {
+        write(
+            dir.path(),
+            &format!("dev/part{i}.md"),
+            &format!(
+                "title: Part{i}\nvisibility: public\ntags: [C++]\nseries: Guide\nseries_order: {i}\ndate: 2026-01-0{i}"
+            ),
+            &format!("Rust & SQLite body{i}"),
+        );
+    }
+    write(
+        dir.path(),
+        "other.md",
+        "title: Other\nvisibility: public",
+        "other",
+    );
+    write(
+        dir.path(),
+        "draft.md",
+        "title: Draft\nvisibility: draft",
+        "hidden",
+    );
+    write(
+        dir.path(),
+        "private.md",
+        "title: Hidden\nvisibility: private",
+        "hidden",
+    );
+    let first = request(&router, "/blog/", None, 200).await;
+    assert_eq!(first.matches("class=\"post-link\"").count(), 2);
+    assert!(first.contains("Part5") && first.contains("Part4") && first.contains("?page=2"));
+    absent(&first, &["rel=\"prev\"", "Part3", "Hidden", "Draft"]);
+    let page = request(&router, "/blog/?tag=C%2B%2B&q=Rust+%26&page=2", None, 200).await;
+    let decoded = quick_xml::escape::unescape(&page).unwrap();
+    assert!(decoded.contains("href=\"/blog/?tag=C%2B%2B&q=Rust+%26&page=3\""));
+    assert!(decoded.contains("href=\"/blog/?tag=C%2B%2B&q=Rust+%26\""));
+    assert!(page.contains("body3") && page.contains("body2"));
+    assert!(page.contains("class=\"count\">5</span>") && page.contains("전체 글</span><b>6</b>"));
+    absent(&page, &["Part1", "body4", "Hidden", "Other"]);
+    let last = request(&router, "/blog/?category=dev&page=3", None, 200).await;
+    assert!(last.contains("Part1") && last.contains("rel=\"prev\""));
+    absent(&last, &["rel=\"next\"", "Other"]);
+    let series = request(&router, "/blog/?series=Guide&page=2", None, 200).await;
+    assert!(series.find("Part3").unwrap() < series.find("Part4").unwrap());
+    assert_eq!(
+        request(&router, "/rss.xml", None, 200)
+            .await
+            .matches("<item>")
+            .count(),
+        6
+    );
+    for page in ["0", "4", "18446744073709551615"] {
+        request(&router, &format!("/blog/?page={page}"), None, 404).await;
+    }
+    request(&router, "/blog/?page=abc", None, 400).await;
+    request(&router, "/blog/?q=other&page=2", None, 404).await;
+    fs::write(&settings, "posts_per_page = 0").unwrap();
+    let all = request(&app(dir.path(), theme.path()), "/blog/", None, 200).await;
+    assert_eq!(all.matches("class=\"post-link\"").count(), 6);
+    absent(&all, &["class=\"pagination\""]);
+    fs::write(settings, "posts_per_page = 1").unwrap();
+    for i in 6..=10 {
+        write(
+            dir.path(),
+            &format!("p{i}.md"),
+            "title: More\nvisibility: public",
+            "body",
+        );
+    }
+    let middle = request(&app(dir.path(), theme.path()), "/blog/?page=6", None, 200).await;
+    assert_eq!(middle.matches("class=\"gap\"").count(), 2);
+    assert!(
+        middle.contains("aria-label=\"1페이지\"") && middle.contains("aria-label=\"11페이지\"")
+    );
+}
+
+// B30. 접힌 태그를 선택해도 링크가 한 번만 나오며 항상 처음 보이는 영역에 남는다.
+#[tokio::test]
+async fn tag_folding() {
+    let dir = tempfile::tempdir().unwrap();
+    let theme = copy_theme();
+    write(
+        dir.path(),
+        "one.md",
+        "title: One\nvisibility: public\ntags: [Alpha, Beta, Gamma, Zulu]",
+        "body",
+    );
+    write(
+        dir.path(),
+        "hidden.md",
+        "title: Hidden\nvisibility: private\ntags: [Secret]",
+        "body",
+    );
+    for limit in [0, 1, 2, 4, 5] {
+        fs::write(
+            theme.path().join("theme.toml"),
+            format!("tag_limit = {limit}"),
+        )
+        .unwrap();
+        let router = app(dir.path(), theme.path());
+        for path in [
+            "/blog/",
+            "/blog/?tag=Zulu",
+            "/blog/?tag=Alpha",
+            "/blog/one/",
+        ] {
+            let page = request(&router, path, None, 200).await;
+            let menu = page
+                .split_once("<aside>")
+                .unwrap()
+                .1
+                .split_once("</aside>")
+                .unwrap()
+                .0;
+            absent(menu, &["Secret"]);
+            for name in ["Alpha", "Beta", "Gamma", "Zulu"] {
+                assert_eq!(menu.matches(&format!("#{name} ")).count(), 1);
+            }
+            if (1..4).contains(&limit) {
+                let (initial, extra) = menu.split_once("<details class=\"tag-more\">").unwrap();
+                assert_eq!(initial.matches("?tag=").count(), limit);
+                assert!(extra.contains(&format!("+ {}개 더보기", 4 - limit)));
+                if let Some((_, name)) = path.split_once("?tag=") {
+                    assert!(initial.contains(&format!("aria-current=\"page\">#{name} ")));
+                }
+            } else {
+                absent(menu, &["tag-more"]);
+            }
+        }
+    }
+}
+
+// B07
+#[tokio::test]
+async fn tag_filter_and_visibility() {
+    let (dir, app) = fixture();
+    let root = dir.path();
+    write(
+        root,
+        "one.md",
+        "title: First\nvisibility: public\ntags: [' C++ ', C++, ' ', 보안, Rust]",
+        "body",
+    );
+    write(
+        root,
+        "two.md",
+        "title: Second\nvisibility: public\ntags: [rust, 보안]",
+        "body",
+    );
+    write(
+        root,
+        "private.md",
+        "title: PrivateTitle\nvisibility: private\ncategory: HiddenCategory\ntags: [HiddenTag, C++]",
+        "hidden",
+    );
+    write(
+        root,
+        "locked.md",
+        &format!(
+            "title: ProtectedTitle\nvisibility: public\npassword_hash: {}\ncategory: LockedCategory\ntags: [LockedTag, C++]",
+            hash()
+        ),
+        "hidden",
+    );
+    let home = request(&app, "/blog/", None, 200).await;
+    assert!(home.contains("#C++ <b>1</b>") && home.contains("#보안 <b>2</b>"));
+    assert_eq!(home.matches("?tag=C%2B%2B").count(), 2);
+    assert!(home.contains("ProtectedTitle"));
+    for path in ["/blog/?tag=C%2B%2B", "/blog/?tag=Rust"] {
+        let page = request(&app, path, None, 200).await;
+        assert!(page.contains("First"));
+        absent(&page, &["Second", "ProtectedTitle"]);
+    }
+    let both = request(&app, "/blog/?tag=%EB%B3%B4%EC%95%88", None, 200).await;
+    assert!(both.contains("First") && both.contains("Second"));
+    for path in [
+        "/",
+        "/blog/one/",
+        "/blog/?tag=Rust",
+        "/rss.xml",
+        "/blog/locked/",
+    ] {
+        absent(
+            &request(&app, path, None, 200).await,
+            &[
+                "HiddenTag",
+                "HiddenCategory",
+                "PrivateTitle",
+                "LockedTag",
+                "LockedCategory",
+            ],
+        );
+    }
+    for path in [
+        "/blog/?category=HiddenCategory",
+        "/blog/?category=LockedCategory",
+        "/blog/?tag=HiddenTag",
+        "/blog/?tag=LockedTag",
+        "/blog/?tag=unknown",
+    ] {
+        request(&app, path, None, 404).await;
+    }
+    absent(
+        &request(&app, "/rss.xml", None, 200).await,
+        &["C++", "보안", "?tag="],
+    );
+}
+
+// B26. 한글, 여러 검색어, 코드, 분류와 빈 결과를 실제 응답으로 검사한다.
+#[tokio::test]
+async fn blog_search() {
+    let (dir, app) = fixture();
+    let root = dir.path();
+    write(
+        root,
+        "dev/rust/글.md",
+        "title: 소유권 정리\nvisibility: public\ntags: [Rust, C++]\nseries: Guide\nseries_order: 2",
+        "한글과 **Markdown** 문법을 함께 씁니다.\n\n```rust\nlet v = Vec::<u8>::new();\n```",
+    );
+    write(
+        root,
+        "dev/second.md",
+        "title: Second\nvisibility: public\nseries: Guide\nseries_order: 1",
+        "Markdown",
+    );
+    write(
+        root,
+        "more.md",
+        "title: Other\nvisibility: public",
+        "Markdown",
+    );
+    for q in [
+        "%EC%86%8C%EC%9C%A0%EA%B6%8C",
+        "C%2B%2B",
+        "RuSt+markDOWN",
+        "vec%3A%3A",
+    ] {
+        let html = request(&app, &format!("/blog/?q={q}"), None, 200).await;
+        assert!(html.contains("소유권 정리") && html.contains("검색 결과"));
+        assert_eq!(html.matches("class=\"post-link\"").count(), 1);
+        absent(&html, &["Second", "Other", "<u8>"]);
+    }
+    let scoped = request(&app, "/blog/?category=dev%2Frust&q=++markdown+", None, 200).await;
+    assert!(scoped.contains("한글과 Markdown 문법") && scoped.contains("value=\"markdown\""));
+    assert!(scoped.contains("name=\"category\""));
+    let clear_link = scoped
+        .split_once("class=\"clear-search\"")
+        .unwrap()
+        .1
+        .split_once('>')
+        .unwrap()
+        .0;
+    assert!(
+        clear_link.ends_with("?category=dev%2Frust\""),
+        "{clear_link}"
+    );
+    absent(&scoped, &["Other", "Second", "**Markdown**"]);
+    let series = request(&app, "/blog/?series=Guide&q=mark", None, 200).await;
+    assert!(series.find("Second").unwrap() < series.find("소유권 정리").unwrap());
+    absent(&series, &["Other"]);
+    let empty = request(&app, "/blog/?tag=Rust&q=other", None, 200).await;
+    assert!(empty.contains("일치하는 글이 없습니다") && empty.contains("name=\"tag\""));
+    request(&app, "/blog/?tag=missing&q=other", None, 404).await;
+    let blank = request(&app, "/blog/?q=++", None, 200).await;
+    assert_eq!(blank.matches("class=\"post-link\"").count(), 3);
+    let special = request(&app, "/blog/?q=%22%3Cscript%3E", None, 200).await;
+    absent(&special, &["<script>"]);
+    request(&app, &format!("/blog/?q={}", "a".repeat(101)), None, 400).await;
+}
+
+// B26. 제목 외에는 보호 글의 존재도 검색 결과로 유추할 수 없어야 한다.
+#[tokio::test]
+async fn search_visibility() {
+    let (dir, app) = fixture();
+    let root = dir.path();
+    write(
+        root,
+        "locked.md",
+        &format!(
+            "title: VisibleLock\nvisibility: public\ntags: [SecretTag]\npassword_hash: {}",
+            hash()
+        ),
+        "SecretBody",
+    );
+    write(
+        root,
+        "hidden.md",
+        "title: SecretTitle\nvisibility: private",
+        "SecretBody",
+    );
+    write(
+        root,
+        "draft.md",
+        "title: SecretDraft\nvisibility: draft",
+        "SecretBody",
+    );
+    write(
+        root,
+        "projects/tool.md",
+        "title: SecretProject\nvisibility: public",
+        "SecretBody",
+    );
+    write(
+        root,
+        "open.md",
+        "title: OpenPage\nvisibility: public",
+        "FindThis [SecretLink](hidden.md) ![image](SecretImage.png)\n\n<!-- SecretComment -->",
+    );
+    for q in ["secret", "VisibleLock+SecretBody", "argon2id"] {
+        let page = request(&app, &format!("/blog/?q={q}"), None, 200).await;
+        assert!(page.contains("일치하는 글이 없습니다"));
+        absent(
+            &page,
+            &[
+                "class=\"post-link\"",
+                "SecretTitle",
+                "SecretDraft",
+                "SecretProject",
+            ],
+        );
+    }
+    let locked = request(&app, "/blog/?q=visible", None, 200).await;
+    assert!(locked.contains("VisibleLock") && locked.contains("보호 글"));
+    absent(&locked, &["Secret", "class=\"excerpt\"", hash()]);
+    let page = request(&app, "/blog/?q=findthis", None, 200).await;
+    assert!(page.contains("OpenPage") && page.contains("FindThis"));
+    absent(&page, &["Secret", "hidden.md"]);
+    write(
+        root,
+        "open.md",
+        "title: OpenPage\nvisibility: private",
+        "FindThis",
+    );
+    assert!(
+        request(&app, "/blog/?q=findthis", None, 200)
+            .await
+            .contains("일치하는 글이 없습니다")
+    );
+}
+
+// B16
+#[test]
+fn post_identity() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let path = root.join("sample.md");
+    let original = "\u{feff}---\r\ntitle: '제목' # 유지\r\nvisibility: public\r\n---\r\n\r\n본문";
+    fs::write(&path, original).unwrap();
+    let ids: Vec<_> = std::thread::scope(|scope| {
+        let handles: Vec<_> = (0..4)
+            .map(|_| {
+                scope.spawn(|| {
+                    posts::Catalog::load(root)
+                        .unwrap()
+                        .get("blog/sample/")
+                        .unwrap()
+                        .id
+                        .unwrap()
+                })
+            })
+            .collect();
+        handles.into_iter().map(|h| h.join().unwrap()).collect()
+    });
+    let id = ids[0];
+    assert!(ids.iter().all(|other| *other == id));
+    assert_eq!(id.get_version_num(), 4);
+    assert_eq!(
+        fs::read_to_string(&path).unwrap(),
+        original.replacen("\r\n", &format!("\r\nid: {id}\r\n"), 1)
+    );
+    for (file, value) in [("bad.md", "wrong"), ("empty.md", ""), ("null.md", "null")] {
+        write(
+            root,
+            file,
+            &format!("id: {value}\ntitle: Bad\nvisibility: public"),
+            "bad",
+        );
+    }
+    let catalog = posts::Catalog::load(root).unwrap();
+    assert_eq!(catalog.entries().len(), 1);
+    write(
+        root,
+        "copy.md",
+        &format!("id: {id}\ntitle: Copy\nvisibility: private"),
+        "private",
+    );
+    assert!(
+        posts::Catalog::load(root)
+            .err()
+            .unwrap()
+            .to_string()
+            .contains("ID 중복")
+    );
+}
+
+// B19, B21
+#[tokio::test]
+async fn images_and_toc() {
+    let (dir, app) = fixture();
+    let root = dir.path();
+    for (file, image, url) in [
+        ("bundle/index.md", "images/a b.png", "/blog/bundle/"),
+        ("single.md", "single.assets/a b.png", "/blog/single/"),
+    ] {
+        let path = root.join(file).parent().unwrap().join(image);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, b"test").unwrap();
+        let md = format!(
+            "## 한글 **제목**\n\n![photo](./{})\n\n### 한글 제목\n\n```\n# code\n```\n\n![denied](../single.assets/a%20b.png)",
+            image.replace(' ', "%20")
+        );
+        write(root, file, "title: Guide\nvisibility: public", &md);
+        let html = request(&app, url, None, 200).await;
+        assert_eq!(html.matches("data:image/png;base64,dGVzdA==").count(), 1);
+        assert!(html.contains("id=\"section-1\"") && html.contains("id=\"section-2\""));
+        assert_eq!(html.matches(">한글 제목</a>").count(), 2);
+        absent(&html, &["section-3", "denied"]);
+    }
+    write(
+        root,
+        "bundle/index.md",
+        &format!(
+            "title: Locked\nvisibility: public\npassword_hash: {}",
+            hash()
+        ),
+        "## PrivateHeading\n\n![photo](images/a%20b.png){max-width=420px}",
+    );
+    let url = "/blog/bundle/";
+    for html in [
+        request(&app, url, None, 200).await,
+        request(&app, url, Some("wrong"), 403).await,
+        request(&app, "/rss.xml", None, 200).await,
+    ] {
+        absent(&html, &["PrivateHeading", "dGVzdA==", "data-max-width"]);
+    }
+    let unlocked = request(&app, url, Some("P@ssw0rd"), 200).await;
+    assert!(unlocked.contains("PrivateHeading") && unlocked.contains("dGVzdA=="));
+    assert!(unlocked.contains("data-max-width=\"420px\""));
+    request(&app, "/blog/bundle/images/a%20b.png", None, 404).await;
+}
+
+// B39. 같은 이미지의 각 사용처에만 크기를 적용하고 허용한 값만 내보낸다.
+#[tokio::test]
+async fn image_widths() {
+    let (dir, app) = fixture();
+    write(
+        dir.path(),
+        "sizes/index.md",
+        "title: Sizes\nvisibility: public",
+        r#"
+![A & B](test.png "A & B"){width=75% max-width=480px}
+
+[![linked](test.png){max-width=50%}](https://example.org/)
+
+![plain](test.png)
+
+![remote](https://example.org/test.png?q=1&n=2){width=320}
+
+![ignored](test.png){width=0 max-width=101%}
+
+![ignored](test.png){width="50%; color:red" max-width=-1px style=bad onclick=bad}
+
+![denied](../test.png){width=66%}
+
+`![sample](test.png){width=25%}`
+"#,
+    );
+    fs::write(dir.path().join("sizes/test.png"), b"test").unwrap();
+    let page = request(&app, "/blog/sizes/", None, 200).await;
+    assert!(
+        page.contains(
+            r#"alt="A &amp; B" title="A &amp; B" data-width="75%" data-max-width="480px""#
+        )
+    );
+    assert!(page.contains(r#"alt="linked" data-max-width="50%" /></a>"#));
+    assert!(page.contains(r#"alt="plain" />"#));
+    assert!(page.contains(
+        r#"src="https://example.org/test.png?q=1&amp;n=2" alt="remote" data-width="320px""#
+    ));
+    assert_eq!(page.matches(r#"alt="ignored" />"#).count(), 2);
+    assert!(page.contains("![sample](test.png){width=25%}"));
+    absent(
+        &page,
+        &[
+            "denied",
+            "onclick=",
+            "style=bad",
+            "color:red",
+            "width=75%",
+            "width=66%",
+        ],
+    );
+    let search = request(&app, "/blog/?q=480px", None, 200).await;
+    absent(&search, &["class=\"post-link\""]);
+}
+
+// B20
+#[tokio::test]
+async fn series_order_and_visibility() {
+    let (dir, app) = fixture();
+    for (file, title, order, fields) in [
+        ("a/one.md", "Second", 2, "visibility: public".to_owned()),
+        ("b/two.md", "First", 1, "visibility: public".to_owned()),
+        ("hidden.md", "Hidden", 3, "visibility: private".to_owned()),
+        (
+            "locked.md",
+            "Locked",
+            4,
+            format!("visibility: public\npassword_hash: {}", hash()),
+        ),
+    ] {
+        write(
+            dir.path(),
+            file,
+            &format!("title: {title}\nseries: Guide\nseries_order: {order}\n{fields}"),
+            "body",
+        );
+    }
+    let list = request(&app, "/blog/?series=Guide", None, 200).await;
+    assert!(list.find("First").unwrap() < list.find("Second").unwrap());
+    let page = request(&app, "/blog/a/one/", None, 200).await;
+    assert!(page.contains("First") && page.contains("Second"));
+    for html in [list, page] {
+        absent(&html, &["Hidden", "Locked"]);
+    }
+    request(&app, "/blog/?series=Unknown", None, 404).await;
+    request(&app, "/blog/?series=Guide&category=a", None, 404).await;
+}
+
+// B15
+#[tokio::test]
+async fn blog_post_urls() {
+    let (dir, app) = fixture();
+    let meta = "title: Guide\nvisibility: public";
+    write(
+        dir.path(),
+        "dev/rust/index.md",
+        meta,
+        "[old](/dev/rust/#old) [new](/blog/dev/rust/#new)",
+    );
+    write(
+        dir.path(),
+        "draft.md",
+        "title: Draft\nvisibility: draft",
+        "hidden",
+    );
+    let page = request(&app, "/blog/dev/rust/", None, 200).await;
+    for target in ["/blog/dev/rust/#old", "/blog/dev/rust/#new"] {
+        assert!(page.contains(target));
+    }
+    let catalog = posts::Catalog::load(dir.path()).unwrap();
+    let entry = &catalog.get("blog/dev/rust/").unwrap().entry;
+    assert_eq!(entry.url, "/blog/dev/rust/");
+    assert_eq!(entry.category.len(), 1);
+    assert_eq!(entry.category[0].value, "dev");
+    let feed = request(&app, "/rss.xml", None, 200).await;
+    let xml = quick_xml::escape::unescape(&feed).unwrap();
+    assert!(xml.contains("<link>https://example.org/blog/dev/rust/</link>"));
+    assert!(xml.contains("<guid>https://example.org/blog/dev/rust/</guid>"));
+    let old = Request::get("/dev/rust/").body(Body::empty()).unwrap();
+    let redirect = app.clone().oneshot(old).await.unwrap();
+    assert_eq!(redirect.status(), 308);
+    assert_eq!(redirect.headers()[header::LOCATION], "/blog/dev/rust/");
+    request(&app, "/dev/rust/", Some("unused"), 404).await;
+    for url in ["/draft/", "/blog/draft/", "/blog/blog/dev/rust/"] {
+        request(&app, url, None, 404).await;
+    }
+}
+
+// B01
+#[tokio::test]
+async fn markdown_and_links() {
+    let (dir, app) = fixture();
+    let root = dir.path();
+    write(
+        root,
+        "한 글/index.md",
+        "title: '<Title>'\nvisibility: public\ndate: 2026-06-07",
+        "**Hello** [next](../next.md) [PRIVATE_LABEL](../hush.md)\n\n<script>alert(1)</script>",
+    );
+    write(
+        root,
+        "next.md",
+        "title: Next\nvisibility: public\ndate: 2025-12-12",
+        "second",
+    );
+    write(
+        root,
+        "hush.md",
+        "title: Hush\nvisibility: private",
+        "private",
+    );
+    let list = request(&app, "/", None, 200).await;
+    assert!(list.find("&lt;Title&gt;").unwrap() < list.find("Next").unwrap());
+    assert!(list.contains("%ED%95%9C%20%EA%B8%80"));
+    let html = request(&app, "/blog/%ED%95%9C%20%EA%B8%80/", None, 200).await;
+    assert!(html.contains("<strong>Hello</strong>"));
+    assert!(html.contains("href=\"/blog/next/\""));
+    absent(
+        &html,
+        &[
+            "PRIVATE_LABEL",
+            "hush",
+            "<script>",
+            "<Title>",
+            "visibility:",
+        ],
+    );
+}
+
+// B02
+#[tokio::test]
+async fn separate_theme() {
+    let dir = tempfile::tempdir().unwrap();
+    let theme = tempfile::tempdir().unwrap();
+    write(
+        dir.path(),
+        "entry.md",
+        "title: One\nvisibility: public",
+        "text",
+    );
+    write(
+        dir.path(),
+        "locked.md",
+        &format!("title: Two\nvisibility: public\npassword_hash: {}", hash()),
+        "HIDDEN",
+    );
+    for (name, text) in [
+        ("home.html", "test home"),
+        (
+            "index.html",
+            "test list {% for p in posts %}{{ p.title }}{% endfor %}",
+        ),
+        ("post.html", "article {{ body|safe }}"),
+        (
+            "unlock.html",
+            "lock {{ post.title }} {% if body is defined or post.password_hash is defined or post.markdown is defined %}LEAK{% endif %}",
+        ),
+        ("style.css", "body { color: purple }"),
+        ("private.txt", "never publish"),
+    ] {
+        fs::write(theme.path().join(name), text).unwrap();
+    }
+    let app = app(dir.path(), theme.path());
+    assert_eq!(request(&app, "/", None, 200).await, "test home");
+    assert_eq!(request(&app, "/blog/", None, 200).await, "test list OneTwo");
+    assert_eq!(
+        request(&app, "/blog/entry/", None, 200).await.trim(),
+        "article <p>text</p>"
+    );
+    assert_eq!(
+        request(&app, "/blog/locked/", None, 200).await.trim(),
+        "lock Two"
+    );
+    assert!(
+        request(&app, "/style.css", None, 200)
+            .await
+            .contains("purple")
+    );
+    request(&app, "/private.txt", None, 404).await;
+}
+
+// B03, B22
+#[tokio::test]
+async fn private_by_direct_link_only() {
+    let (dir, app) = fixture();
+    let root = dir.path();
+    for (name, meta) in [
+        ("unpublished", "visibility: draft"),
+        ("missing", ""),
+        ("old", "visibility: local"),
+        ("draft", "visibility: public\ndraft: true"),
+        ("unlisted", "visibility: public\nlist: false"),
+        ("legacy", "visibility: public\ndraft: false\nlist: true"),
+        ("tags", "visibility: public\ntags: invalid"),
+        ("summary", "visibility: public\nsummary: test"),
+        ("menu", "visibility: public\nmenu: true"),
+        ("weight", "visibility: public\nweight: 1"),
+        ("typo", "visibility: public\npassword_has: wrong"),
+        ("bad", "visibility: public\npassword_hash: wrong"),
+        ("empty", "visibility: public\npassword_hash:"),
+        ("null", "visibility: public\npassword_hash: null"),
+        ("dup", "visibility: private\nvisibility: public"),
+        ("typo2", "visibility: pubic"),
+    ] {
+        write(
+            root,
+            &format!("{name}.md"),
+            &format!("title: HiddenTitle\n{meta}"),
+            "HiddenBody",
+        );
+        request(&app, &format!("/blog/{name}/"), None, 404).await;
+    }
+    write(
+        root,
+        "vault/index.md",
+        &format!(
+            "title: HiddenTitle\nvisibility: private\npassword_hash: {}",
+            hash()
+        ),
+        "HiddenBody",
+    );
+    write(
+        root,
+        "hidden.md",
+        "title: HiddenTitle\nvisibility: private",
+        "HiddenBody",
+    );
+    let direct = request(&app, "/blog/hidden/", None, 200).await;
+    assert!(direct.contains("HiddenBody") && direct.contains("<article>"));
+    absent(
+        &request(&app, "/blog/vault/", None, 200).await,
+        &["HiddenBody"],
+    );
+    absent(
+        &request(&app, "/blog/vault/", Some("wrong"), 403).await,
+        &["HiddenBody"],
+    );
+    assert!(
+        request(&app, "/blog/vault/", Some("P@ssw0rd"), 200)
+            .await
+            .contains("HiddenBody")
+    );
+    for url in [
+        "/vault/",
+        "/blog/vault/index.md",
+        "/blog/vault/pic.png",
+        "/content/vault/index.md",
+        "/hidden/",
+    ] {
+        for password in [None, Some("P@ssw0rd")] {
+            let page = request(&app, url, password, 404).await;
+            assert!(page.is_empty());
+        }
+    }
+    for url in ["/", "/blog/", "/rss.xml"] {
+        absent(
+            &request(&app, url, None, 200).await,
+            &["HiddenTitle", "HiddenBody", "vault", hash()],
+        );
+    }
+}
+
+// B40. 변경이 없을 때만 메뉴와 검색용 텍스트를 포함한 목록을 재사용한다.
+#[test]
+fn catalog_cache() {
+    use std::sync::Arc;
+    let root = tempfile::tempdir().unwrap();
+    let dir = root.path();
+    let cache = reload::CatalogCache::default();
+    let meta = format!(
+        "id: {}\ntitle: Cache\nvisibility: public",
+        uuid::Uuid::new_v4()
+    );
+    write(dir, "post.md", &meta, "before");
+    let initial = cache.current(dir).unwrap();
+    assert!(Arc::ptr_eq(&initial, &cache.current(dir).unwrap()));
+    assert_eq!(initial.search(&mut initial.entries(), "before").len(), 1);
+    write(dir, "post.md", &meta, "changed body");
+    let updated = cache.current(dir).unwrap();
+    assert!(!Arc::ptr_eq(&initial, &updated));
+    assert!(updated.search(&mut updated.entries(), "before").is_empty());
+    assert_eq!(updated.search(&mut updated.entries(), "changed").len(), 1);
+    write(dir, "duplicate.md", &meta, "conflict");
+    assert!(cache.current(dir).is_err());
+    fs::remove_file(dir.join("duplicate.md")).unwrap();
+    fs::rename(dir.join("post.md"), dir.join("moved.md")).unwrap();
+    let moved = cache.current(dir).unwrap();
+    assert!(moved.get("blog/post/").is_none());
+    assert!(moved.get("blog/moved/").is_some());
+    fs::remove_file(dir.join("moved.md")).unwrap();
+    assert!(cache.current(dir).unwrap().entries().is_empty());
+    assert!(cache.current(&dir.join("missing")).is_err());
+}
+
+// B41. 운영 예시 검사에서 ID, 디렉터리, DB를 생성하지 않는다.
+#[test]
+fn deployment_check() {
+    let root = tempfile::tempdir().unwrap();
+    let dir = root.path();
+    let mut config = Config::load("deploy/config.production.example.toml").unwrap();
+    config.content_dir = dir.to_owned();
+    config.database = Some(dir.join("data/test.sqlite3"));
+    config.features.comments = false;
+    config.features.guestbook = false;
+    write(dir, "post.md", "title: Check\nvisibility: public", "body");
+    let original = fs::read(dir.join("post.md")).unwrap();
+    assert_eq!(config.check(true).unwrap(), 1);
+    assert_eq!(fs::read(dir.join("post.md")).unwrap(), original);
+    assert!(!dir.join("data").exists());
+    config.hot_reload = true;
+    assert!(config.check(true).is_err());
+    assert_eq!(config.check(false).unwrap(), 1);
+    config.hot_reload = false;
+    config.base_url = "http://127.0.0.1".into();
+    assert!(config.check(true).is_err());
+    config.management_port = Some(8080);
+    assert!(config.check(false).is_err());
+    config.management_port = None;
+    write(dir, "bad.md", "title: Check\nvisibility: unknown", "body");
+    assert!(
+        config
+            .check(false)
+            .unwrap_err()
+            .to_string()
+            .contains("bad.md")
+    );
+    assert!(!dir.join("data").exists());
+}
+
+// B03, B40
+#[tokio::test]
+async fn publication_changes_on_next_request() {
+    let (dir, app) = fixture();
+    let root = dir.path();
+    write(root, "a.md", "title: One\nvisibility: public", "CONTENT");
+    assert!(
+        request(&app, "/blog/a/", None, 200)
+            .await
+            .contains("CONTENT")
+    );
+    write(
+        root,
+        "a.md",
+        &format!("title: One\nvisibility: public\npassword_hash: {}", hash()),
+        "CONTENT",
+    );
+    absent(&request(&app, "/blog/a/", None, 200).await, &["CONTENT"]);
+    write(root, "a.md", "title: One\nvisibility: private", "CONTENT");
+    assert!(
+        request(&app, "/blog/a/", None, 200)
+            .await
+            .contains("CONTENT")
+    );
+    for url in ["/", "/blog/", "/rss.xml"] {
+        absent(&request(&app, url, None, 200).await, &["One", "CONTENT"]);
+    }
+}
+
+// B04
+#[tokio::test]
+async fn password_only_opens_one_response() {
+    let (dir, app) = fixture();
+    write(
+        dir.path(),
+        "safe/index.md",
+        &format!(
+            "title: LockedTitle\nvisibility: public\npassword_hash: {}",
+            hash()
+        ),
+        "**SECRET_BODY**\n\n![photo](pic.png)\n\nSECRET_END",
+    );
+    fs::write(dir.path().join("safe/pic.png"), b"test").unwrap();
+    let secrets = ["SECRET_BODY", "SECRET_END", hash(), "dGVzdA==", "pic.png"];
+    for url in [
+        "/",
+        "/blog/",
+        "/blog/safe/",
+        "/blog/safe/?password=P@ssw0rd",
+        "/rss.xml",
+    ] {
+        let page = request(&app, url, None, 200).await;
+        assert!(page.contains("LockedTitle"));
+        absent(&page, &secrets);
+    }
+    for url in [
+        "/blog/safe/index.md",
+        "/blog/safe/pic.png",
+        "/blog/safe/",
+        "/content/safe/index.md",
+        "/static/safe/pic.png",
+    ] {
+        let status = if url == "/blog/safe/" { 403 } else { 404 };
+        absent(&request(&app, url, Some("wrong"), status).await, &secrets);
+    }
+    request(&app, "/blog/safe/pic.png", None, 404).await;
+    let page = request(&app, "/blog/safe/", Some("P@ssw0rd"), 200).await;
+    assert!(page.contains("<strong>SECRET_BODY</strong>"));
+    assert!(page.contains("data:image/png;base64,dGVzdA=="));
+    assert!(page.contains("SECRET_END"));
+    absent(&page, &[hash(), "P@ssw0rd"]);
+    absent(&request(&app, "/blog/safe/", None, 200).await, &secrets);
+    absent(&request(&app, "/rss.xml", None, 200).await, &secrets);
+}
+
+// B42. 서로 다른 비밀번호를 사용해 공통·개별 검증이 섞이지 않는지 확인한다.
+#[tokio::test]
+async fn shared_post_password() {
+    let root = tempfile::tempdir().unwrap();
+    let dir = root.path();
+    let theme = Path::new("themes/default");
+    let shared = auth::hash_password("shared-test").unwrap();
+    write(
+        dir,
+        "a/index.md",
+        "title: SharedTitle\nvisibility: public\nprotected: true\ntags: [HiddenTag]",
+        "OnlySharedBody\n\n![pic](image.png)",
+    );
+    fs::write(dir.join("a/image.png"), b"test").unwrap();
+    write(
+        dir,
+        "b.md",
+        "title: PrivateShared\nvisibility: private\nprotected: true",
+        "PrivateContent",
+    );
+    write(
+        dir,
+        "projects/demo.md",
+        "title: SharedProject\nvisibility: public\nprotected: true",
+        "ProjectContent",
+    );
+    write(
+        dir,
+        "custom.md",
+        &format!(
+            "title: Individual\nvisibility: public\nprotected: true\npassword_hash: {}",
+            hash()
+        ),
+        "OnlyIndividualBody",
+    );
+    write(
+        dir,
+        "plain.md",
+        "title: Plain\nvisibility: public\nprotected: false",
+        "PlainBody",
+    );
+    let app = app_with_shared_hash(dir, theme, Some(shared.clone()));
+    let secrets = [
+        "OnlySharedBody",
+        "PrivateShared",
+        "PrivateContent",
+        "ProjectContent",
+        "OnlyIndividualBody",
+        "HiddenTag",
+        "dGVzdA==",
+        &shared,
+        hash(),
+    ];
+    for url in [
+        "/",
+        "/blog/",
+        "/blog/?q=OnlyShared",
+        "/rss.xml",
+        "/sitemap.xml",
+        "/projects/",
+        "/blog/a/",
+    ] {
+        absent(&request(&app, url, None, 200).await, &secrets);
+    }
+    assert!(
+        request(&app, "/blog/plain/", None, 200)
+            .await
+            .contains("PlainBody")
+    );
+    for (url, content) in [
+        ("/blog/a/", "OnlySharedBody"),
+        ("/blog/b/", "PrivateContent"),
+        ("/projects/demo/", "ProjectContent"),
+    ] {
+        let opened = request(&app, url, Some("shared-test"), 200).await;
+        assert!(opened.contains(content));
+        absent(&opened, &[&shared, hash(), "shared-test"]);
+        if url == "/blog/a/" {
+            assert!(opened.contains("data:image/png;base64,dGVzdA=="));
+        }
+        absent(&request(&app, url, None, 200).await, &[content, "dGVzdA=="]);
+    }
+    absent(
+        &request(&app, "/blog/a/", Some("P@ssw0rd"), 403).await,
+        &secrets,
+    );
+    absent(
+        &request(&app, "/blog/custom/", Some("shared-test"), 403).await,
+        &secrets,
+    );
+    assert!(
+        request(&app, "/blog/custom/", Some("P@ssw0rd"), 200)
+            .await
+            .contains("OnlyIndividualBody")
+    );
+    let rotated = app_with_shared_hash(dir, theme, Some(hash().to_owned()));
+    absent(
+        &request(&rotated, "/blog/a/", Some("shared-test"), 403).await,
+        &secrets,
+    );
+    assert!(
+        request(&rotated, "/blog/a/", Some("P@ssw0rd"), 200)
+            .await
+            .contains("OnlySharedBody")
+    );
+}
+
+// B42. 공통 해시 누락, 잘못된 설정, YAML 오류가 보호 해제로 이어지지 않는다.
+#[tokio::test]
+async fn shared_password_config() {
+    let (root, router) = fixture();
+    let dir = root.path();
+    write(
+        dir,
+        "shared.md",
+        "title: Locked\nvisibility: public\nprotected: true",
+        "MissingHashBody",
+    );
+    for (pw, status) in [(None, 200), (Some("P@ssw0rd"), 403)] {
+        absent(
+            &request(&router, "/blog/shared/", pw, status).await,
+            &["MissingHashBody"],
+        );
+    }
+    let file = dir.join("test.toml");
+    let base = "site_title='Test'\nlisten='127.0.0.1:8101'\nbase_url='http://127.0.0.1:8101'\ntheme='default'\ncontent_dir='content'\n";
+    let load = |value: &str| {
+        fs::write(&file, format!("{base}{value}")).unwrap();
+        Config::load(file.to_str().unwrap()).map(|mut config| {
+            config.content_dir = dir.into();
+            config
+        })
+    };
+    assert!(
+        load("")
+            .unwrap()
+            .check(false)
+            .unwrap_err()
+            .to_string()
+            .contains("post_password_hash")
+    );
+    for value in ["", "invalid", "$argon2id$v=19$m=19456,t=2,p=1"] {
+        assert!(load(&format!("post_password_hash = '{value}'")).is_err());
+    }
+    assert_eq!(
+        load(&format!("post_password_hash = '{}'", hash()))
+            .unwrap()
+            .check(false)
+            .unwrap(),
+        1
+    );
+    let configured =
+        app_with_shared_hash(dir, Path::new("themes/default"), Some(hash().to_owned()));
+    for flags in [
+        "protected: null",
+        "protected: typo",
+        "protected: true\npassword_hash: invalid",
+    ] {
+        write(
+            dir,
+            "bad.md",
+            &format!("title: Bad\nvisibility: public\n{flags}"),
+            "BadContent",
+        );
+        request(&configured, "/blog/bad/", Some("P@ssw0rd"), 404).await;
+    }
+}
+
+// B05
+#[tokio::test]
+async fn rss_and_only_requested_routes() {
+    let (dir, app) = fixture();
+    write(
+        dir.path(),
+        "hello.md",
+        "title: 'A < B & C'\ndate: 2026-01-01\nvisibility: public",
+        "POST",
+    );
+    write(
+        dir.path(),
+        "safe.md",
+        &format!(
+            "title: Locked\nvisibility: public\npassword_hash: {}",
+            hash()
+        ),
+        "PROTECTED",
+    );
+    write(
+        dir.path(),
+        "private.md",
+        "title: HIDDEN\nvisibility: private",
+        "SECRET",
+    );
+    let xml = request(&app, "/rss.xml", None, 200).await;
+    let mut reader = quick_xml::Reader::from_str(&xml);
+    while !matches!(reader.read_event().unwrap(), quick_xml::events::Event::Eof) {}
+    assert_eq!(xml.matches("<item>").count(), 2);
+    assert!(xml.contains("A &lt; B &amp; C"));
+    assert!(xml.contains("<title>Locked</title>"));
+    assert!(xml.contains("Thu, 01 Jan 2026 00:00:00 +0000"));
+    absent(
+        &xml,
+        &["POST", "PROTECTED", "HIDDEN", "SECRET", "private", hash()],
+    );
+    for path in [
+        "/admin",
+        "/admin/",
+        "/admin/api/points",
+        "/admin/assets/admin.js",
+        "/page/1",
+        "/tags/demo",
+        "/archive",
+        "/tags",
+        "/posts",
+        "/graph.json",
+        "/feed.json",
+        "/search",
+        "/comments/hello",
+        "/_livereload",
+        "/_livereload.js",
+        "/config.toml",
+        "/content/hello.md",
+        "/static/theme.js",
+    ] {
+        request(&app, path, None, 404).await;
+    }
+    for path in [
+        "/admin/block",
+        "/admin/unblock",
+        "/admin/comments/approve",
+        "/admin/comments/delete",
+        "/comments/hello",
+    ] {
+        request(&app, path, Some(""), 404).await;
+    }
+}
+
+mod community {
+    use super::*;
+    use axum::extract::ConnectInfo;
+    use std::net::SocketAddr;
+
+    fn site(root: &Path) -> (Router, Router) {
+        site_with_accounts(root, login::Accounts::new("http://127.0.0.1:8080"))
+    }
+
+    fn site_with_accounts(
+        root: &Path,
+        accounts: std::sync::Arc<login::Accounts>,
+    ) -> (Router, Router) {
+        let mut config = Config::load("config.example.toml").unwrap();
+        config.content_dir = root.into();
+        config.database = Some(root.join("test.sqlite3"));
+        config.geoip_db = None;
+        config.management_port = Some(8090);
+        config.features = storage::Features {
+            comments: true,
+            guestbook: true,
+            visits: true,
+        };
+        web::routers_with_accounts(
+            config,
+            theme::Theme::load(Path::new("themes/default")).unwrap(),
+            accounts,
+        )
+        .unwrap()
+    }
+
+    async fn call(app: &Router, url: &str, form: Option<&str>, status: u16) -> String {
+        as_user(app, url, form, status, "").await
+    }
+
+    async fn as_user(
+        app: &Router,
+        url: &str,
+        form: Option<&str>,
+        status: u16,
+        cookie: &str,
+    ) -> String {
+        let res = response_as(app, url, form, status, cookie).await;
+        String::from_utf8(
+            to_bytes(res.into_body(), 1024 * 1024)
+                .await
+                .unwrap()
+                .to_vec(),
+        )
+        .unwrap()
+    }
+
+    async fn response_as(
+        app: &Router,
+        url: &str,
+        form: Option<&str>,
+        status: u16,
+        cookie: &str,
+    ) -> axum::response::Response {
+        let builder = Request::builder()
+            .uri(url)
+            .header("cookie", cookie)
+            .header("host", "127.0.0.1:8090")
+            .extension(ConnectInfo(
+                "127.0.0.1:22222".parse::<SocketAddr>().unwrap(),
+            ));
+        let req = match form {
+            Some(data) => builder
+                .method("POST")
+                .header("origin", "http://127.0.0.1:8090")
+                .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+                .body(Body::from(data.to_string())),
+            None => builder.body(Body::empty()),
+        }
+        .unwrap();
+        let res = app.clone().oneshot(req).await.unwrap();
+        assert_eq!(res.status().as_u16(), status, "{url}");
+        res
+    }
+
+    // B25. 댓글과 방명록은 같은 익명 작성 정보를 쓰되 삭제와 글 열람은 별도로 확인한다.
+    #[tokio::test]
+    async fn guest_writing() {
+        let root = tempfile::tempdir().unwrap();
+        write(
+            root.path(),
+            "note.md",
+            "title: Note\nvisibility: public",
+            "article",
+        );
+        write(
+            root.path(),
+            "lock.md",
+            &format!(
+                "title: Lock\nvisibility: private\npassword_hash: {}",
+                hash()
+            ),
+            "LockedBody",
+        );
+        let (app, _) = site(root.path());
+        let comment = "/comments/blog/note/";
+        let lock = "/comments/blog/lock/";
+        let book = "/guestbook/";
+        for (data, status) in [
+            ("message=OnlyName&name=Solo", 303),
+            ("message=+&delete_password=erase", 422),
+        ] {
+            let res = response_as(&app, book, Some(data), status, "").await;
+            assert!(!res.headers().contains_key(header::SET_COOKIE));
+        }
+        let first = "name=Reader&message=First&delete_password=erase";
+        let res = response_as(&app, comment, Some(first), 303, "").await;
+        let header = res.headers()[header::SET_COOKIE].to_str().unwrap();
+        assert!(header.starts_with("blog_8080_guest="));
+        assert!(
+            header.contains("Max-Age=1800")
+                && header.contains("HttpOnly")
+                && header.contains("SameSite=Lax")
+        );
+        absent(header, &["Reader", "erase", "argon2"]);
+        let cookie = header.split(';').next().unwrap();
+        for url in ["/", "/projects/", "/blog/", "/blog/note/", book] {
+            let res = response_as(&app, url, None, 200, cookie).await;
+            assert_eq!(res.headers()[header::SET_COOKIE], header);
+        }
+        for (url, status) in [("/style.css", 200), ("/rss.xml", 200), ("/missing/", 404)] {
+            let res = response_as(&app, url, None, status, cookie).await;
+            assert!(!res.headers().contains_key(header::SET_COOKIE));
+        }
+        let html = as_user(&app, book, None, 200, cookie).await;
+        assert!(html.contains("기억 해제") && html.contains("Reader"));
+        absent(
+            &html,
+            &[
+                "id=\"writer\"",
+                "id=\"delete-password\"",
+                "erase",
+                "argon2",
+                cookie,
+            ],
+        );
+        assert!(call(&app, book, None, 200).await.contains("id=\"writer\""));
+        let data = "message=Second&guest_name=Reader";
+        as_user(&app, book, Some(data), 303, cookie).await;
+        let html = call(&app, book, None, 200).await;
+        assert!(html.contains("Reader") && html.contains("Second"));
+        call(&app, book, Some("action=delete&id=3"), 403).await;
+        as_user(&app, book, Some("action=delete&id=3"), 303, cookie).await;
+        let failed = as_user(&app, lock, Some(data), 403, cookie).await;
+        absent(&failed, &["LockedBody", "Reader"]);
+        let res = response_as(
+            &app,
+            "/auth/logout",
+            Some("next=%2Fguestbook%2F"),
+            303,
+            cookie,
+        )
+        .await;
+        assert!(
+            res.headers().get_all(header::SET_COOKIE).iter().any(|v| v
+                .to_str()
+                .unwrap()
+                .contains("_guest=")
+                && v.to_str().unwrap().contains("Max-Age=0"))
+        );
+        as_user(&app, book, Some(data), 409, cookie).await;
+        as_user(&app, book, Some(data), 409, "").await;
+        absent(&call(&app, book, None, 200).await, &["Second"]);
+
+        let res = response_as(
+            &app,
+            lock,
+            Some("message=Third&delete_password=again&password=P@ssw0rd"),
+            200,
+            "",
+        )
+        .await;
+        assert!(res.headers().contains_key(header::SET_COOKIE));
+        let html = String::from_utf8(
+            to_bytes(res.into_body(), 1024 * 1024)
+                .await
+                .unwrap()
+                .to_vec(),
+        )
+        .unwrap();
+        assert!(
+            html.contains("기억 해제")
+                && html.contains("Third")
+                && html.contains("comment-password")
+        );
+        absent(
+            &html,
+            &[
+                "again",
+                "P@ssw0rd",
+                "argon2",
+                "id=\"writer\"",
+                "name=\"delete_password\"",
+            ],
+        );
+    }
+
+    // B36. 방명록과 댓글은 같은 요청 한도를 사용하고 삭제는 계속 허용한다.
+    #[tokio::test]
+    async fn message_spam_limit() {
+        let root = tempfile::tempdir().unwrap();
+        write(
+            root.path(),
+            "one.md",
+            "title: One\nvisibility: public",
+            "body",
+        );
+        let accounts = login::Accounts::new("http://127.0.0.1:8080");
+        let cookie = accounts.test_cookie(login::Author {
+            name: "Writer".into(),
+            provider: "GitHub",
+            subject: "writer".into(),
+        });
+        let (app, _) = site_with_accounts(root.path(), accounts);
+        let book = "/guestbook/";
+        let comments = "/comments/blog/one/";
+        for url in [book, comments] {
+            call(&app, url, Some("website=bot&message=RejectMe"), 400).await;
+        }
+        for i in 0..12 {
+            let url = if i % 2 == 0 { book } else { comments };
+            as_user(
+                &app,
+                url,
+                Some(&format!("message=Message{i}")),
+                303,
+                &cookie,
+            )
+            .await;
+        }
+        for url in [comments, book] {
+            let res = response_as(&app, url, Some("message=RejectMe"), 429, "").await;
+            assert_eq!(res.headers()[header::RETRY_AFTER], "60");
+        }
+        as_user(&app, book, Some("action=delete&id=1"), 303, &cookie).await;
+        for url in [book, "/blog/one/"] {
+            absent(&call(&app, url, None, 200).await, &["RejectMe", "Message0"]);
+        }
+    }
+
+    // B37. 원댓글과 같은 글 및 공개 범위에만 한 단계로 연결한다.
+    #[tokio::test]
+    async fn comment_replies() {
+        let root = tempfile::tempdir().unwrap();
+        let accounts = login::Accounts::new("http://127.0.0.1:8080");
+        let cookie = accounts.test_cookie(login::Author {
+            name: "Writer".into(),
+            provider: "GitHub",
+            subject: "writer".into(),
+        });
+        let (app, admin) = site_with_accounts(root.path(), accounts);
+        write(
+            root.path(),
+            "one.md",
+            "title: One\nvisibility: public",
+            "body",
+        );
+        write(
+            root.path(),
+            "two.md",
+            "title: Two\nvisibility: public",
+            "body",
+        );
+        write(
+            root.path(),
+            "lock.md",
+            &format!("title: Lock\nvisibility: public\npassword_hash: {}", hash()),
+            "SecretBody",
+        );
+        let target = "/comments/blog/one/";
+        call(&app, target, Some("message=Parent"), 303).await;
+        call(&app, target, Some("message=Later"), 303).await;
+        let reply = "parent_id=1&message=Child";
+        let res = response_as(&app, target, Some(reply), 303, &cookie).await;
+        assert_eq!(res.headers()[header::LOCATION], "/blog/one/#message-1");
+        let page = as_user(&app, "/blog/one/", None, 200, &cookie).await;
+        assert!(
+            page.find("Later").unwrap() < page.find("Parent").unwrap()
+                && page.find("Parent").unwrap() < page.find("Child").unwrap()
+        );
+        assert_eq!(page.matches("답글 쓰기").count(), 2);
+        assert!(page.contains("class=\"reply\"") && page.contains("수정 저장"));
+        call(&app, "/guestbook/", Some(reply), 422).await;
+        call(&app, "/comments/blog/two/", Some(reply), 422).await;
+        call(&app, target, Some("parent_id=3&message=Deep"), 422).await;
+        call(&app, target, Some("action=delete&id=3"), 403).await;
+        as_user(
+            &app,
+            target,
+            Some("action=edit&id=3&message=Edited"),
+            303,
+            &cookie,
+        )
+        .await;
+        call(&admin, "/delete/1", Some(""), 303).await;
+        let page = call(&app, "/blog/one/", None, 200).await;
+        assert!(page.contains("삭제된 댓글의 답글") && page.contains("Edited"));
+        call(&app, target, Some(reply), 422).await;
+        as_user(&app, target, Some("action=delete&id=3"), 303, &cookie).await;
+        let lock = "/comments/blog/lock/";
+        call(
+            &app,
+            lock,
+            Some("message=SecretParent&password=P@ssw0rd"),
+            200,
+        )
+        .await;
+        call(&app, lock, Some("parent_id=4&message=SecretChild"), 403).await;
+        let page = call(
+            &app,
+            lock,
+            Some("parent_id=4&message=SecretChild&password=P@ssw0rd"),
+            200,
+        )
+        .await;
+        assert!(page.contains("SecretChild") && page.contains("class=\"reply\""));
+        for html in [
+            call(&app, "/blog/lock/", None, 200).await,
+            call(&admin, "/", None, 200).await,
+        ] {
+            absent(&html, &["SecretChild", "SecretParent"]);
+        }
+    }
+
+    // B28. 목록 순서와 같은 양옆 글만 본문과 댓글 사이에 연결한다.
+    #[tokio::test]
+    async fn series_navigation() {
+        let root = tempfile::tempdir().unwrap();
+        for (file, title, fields) in [
+            ("a/start.md", "Start", "series: Guide\nseries_order: 1"),
+            ("b/middle.md", "Middle", "series: Guide\nseries_order: 3"),
+            ("c/end.md", "End", "series: Guide"),
+            ("solo.md", "Solo", "series: Solo"),
+            ("plain.md", "Plain", ""),
+        ] {
+            write(
+                root.path(),
+                file,
+                &format!("title: {title}\nvisibility: public\n{fields}"),
+                "body",
+            );
+        }
+        write(
+            root.path(),
+            "hidden.md",
+            "title: HiddenPart\nvisibility: private\nseries: Guide\nseries_order: 2",
+            "hidden",
+        );
+        write(
+            root.path(),
+            "lock.md",
+            &format!(
+                "title: LockedPart\nvisibility: public\nseries: Guide\nseries_order: 4\npassword_hash: {}",
+                hash()
+            ),
+            "locked",
+        );
+        let (app, _) = site(root.path());
+        for (path, prev, next) in [
+            ("a/start", None, Some("Middle")),
+            ("b/middle", Some("Start"), Some("End")),
+            ("c/end", Some("Middle"), None),
+        ] {
+            let html = call(&app, &format!("/blog/{path}/"), None, 200).await;
+            absent(&html, &["← 전체 글", "HiddenPart", "LockedPart"]);
+            let after = html.split_once("</article>").unwrap().1;
+            let nav = after.split_once("<section id=\"comments\">").unwrap().0;
+            assert!(nav.contains("class=\"series-nav\""));
+            for (rel, title) in [("prev", prev), ("next", next)] {
+                let link = nav.split_once(&format!("rel=\"{rel}\""));
+                assert_eq!(link.is_some(), title.is_some());
+                if let Some(title) = title {
+                    assert!(
+                        link.unwrap()
+                            .1
+                            .split_once("</a>")
+                            .unwrap()
+                            .0
+                            .contains(title)
+                    );
+                }
+            }
+        }
+        for path in ["solo", "plain", "hidden", "lock"] {
+            let html = call(&app, &format!("/blog/{path}/"), None, 200).await;
+            absent(&html, &["series-nav", "← 전체 글", "← 글 목록"]);
+        }
+    }
+
+    // B27. 다른 브라우저가 같은 닉네임과 비밀번호를 지정해도 삭제 권한은 공유되지 않는다.
+    #[tokio::test]
+    async fn remembered_deletion() {
+        let root = tempfile::tempdir().unwrap();
+        write(
+            root.path(),
+            "note.md",
+            "title: Note\nvisibility: public",
+            "body",
+        );
+        write(
+            root.path(),
+            "lock.md",
+            &format!("title: Lock\nvisibility: public\npassword_hash: {}", hash()),
+            "LockedBody",
+        );
+        let (app, _) = site(root.path());
+        let comment = "/comments/blog/note/";
+        let book = "/guestbook/";
+        let lock = "/comments/blog/lock/";
+        let mut cookies = Vec::new();
+        for message in ["Mine", "Other"] {
+            let form = format!("message={message}&name=Reader&delete_password=erase");
+            let res = response_as(&app, comment, Some(&form), 303, "").await;
+            cookies.push(
+                res.headers()[header::SET_COOKIE]
+                    .to_str()
+                    .unwrap()
+                    .split(';')
+                    .next()
+                    .unwrap()
+                    .to_owned(),
+            );
+        }
+        let mine = &cookies[0];
+        let html = as_user(&app, "/blog/note/", None, 200, mine).await;
+        assert_eq!(html.matches("삭제 확인").count(), 2);
+        assert_eq!(html.matches("name=\"delete_password\"").count(), 1);
+        absent(&html, &["수정 저장", "erase", "argon2", mine]);
+        as_user(&app, comment, Some("action=delete&id=1"), 403, &cookies[1]).await;
+        as_user(&app, comment, Some("action=delete&id=2"), 403, mine).await;
+        as_user(&app, book, Some("action=delete&id=1"), 403, mine).await;
+        as_user(
+            &app,
+            comment,
+            Some("action=edit&id=1&message=Oops"),
+            403,
+            mine,
+        )
+        .await;
+        as_user(
+            &app,
+            comment,
+            Some("action=delete&id=1&delete_password=wrong"),
+            403,
+            mine,
+        )
+        .await;
+        as_user(&app, comment, Some("action=delete&id=1"), 303, mine).await;
+        let html = call(&app, "/blog/note/", None, 200).await;
+        assert!(html.contains("Other") && !html.contains("Mine"));
+
+        let html = as_user(
+            &app,
+            lock,
+            Some("message=Protected&password=P@ssw0rd"),
+            200,
+            mine,
+        )
+        .await;
+        assert!(html.contains("삭제 확인") && html.contains("글 비밀번호"));
+        absent(&html, &["name=\"delete_password\"", "argon2"]);
+        as_user(&app, lock, Some("action=delete&id=3"), 403, mine).await;
+        let html = as_user(
+            &app,
+            lock,
+            Some("action=delete&id=3&password=P@ssw0rd"),
+            200,
+            mine,
+        )
+        .await;
+        absent(&html, &["Protected", "삭제 확인"]);
+
+        as_user(&app, book, Some("message=BeforeLogout"), 303, mine).await;
+        as_user(
+            &app,
+            "/auth/logout",
+            Some("next=%2Fguestbook%2F"),
+            303,
+            mine,
+        )
+        .await;
+        as_user(&app, book, Some("action=delete&id=4"), 403, mine).await;
+        let html = as_user(&app, book, None, 200, mine).await;
+        assert!(html.contains("BeforeLogout") && html.contains("autocomplete=\"off\" required"));
+        as_user(
+            &app,
+            book,
+            Some("action=delete&id=4&delete_password=erase"),
+            303,
+            mine,
+        )
+        .await;
+    }
+
+    // B23
+    #[tokio::test]
+    async fn anonymous_deletion() {
+        let root = tempfile::tempdir().unwrap();
+        let (app, admin) = site(root.path());
+        write(
+            root.path(),
+            "note.md",
+            "title: Note\nvisibility: public",
+            "article",
+        );
+        write(
+            root.path(),
+            "lock.md",
+            &format!(
+                "title: Lock\nvisibility: private\npassword_hash: {}",
+                hash()
+            ),
+            "LockedBody",
+        );
+        let comment = "/comments/blog/note/";
+        let lock = "/comments/blog/lock/";
+        call(&app, comment, Some("message=KeepMe"), 303).await;
+        call(
+            &app,
+            comment,
+            Some("message=Anon&delete_password=erase1"),
+            303,
+        )
+        .await;
+        call(
+            &app,
+            "/guestbook/",
+            Some("message=Guest&name=Name&delete_password=erase2"),
+            303,
+        )
+        .await;
+        call(
+            &app,
+            lock,
+            Some("message=ProtectedComment&delete_password=erase3&password=P@ssw0rd"),
+            200,
+        )
+        .await;
+        let html = call(&app, "/blog/note/", None, 200).await;
+        assert_eq!(html.matches("삭제 확인").count(), 1);
+        absent(&html, &["erase1", "$argon2", "수정 저장"]);
+        let management = call(&admin, "/", None, 200).await;
+        absent(
+            &management,
+            &["erase1", "erase2", "erase3", "$argon2", "ProtectedComment"],
+        );
+        let db = rusqlite::Connection::open(root.path().join("test.sqlite3")).unwrap();
+        let stored: String = db
+            .query_row("SELECT delete_hash FROM messages WHERE id=2", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert!(stored.starts_with("$argon2id$"));
+        for form in [
+            "action=delete&id=1&delete_password=test",
+            "action=delete&id=2",
+            "action=delete&id=2&delete_password=wrong",
+            "action=edit&id=2&delete_password=erase1&message=Changed",
+            "action=delete&id=3&delete_password=erase2",
+        ] {
+            call(&app, comment, Some(form), 403).await;
+        }
+        call(
+            &app,
+            comment,
+            Some("action=delete&id=2&delete_password=erase1"),
+            303,
+        )
+        .await;
+        call(
+            &app,
+            "/guestbook/",
+            Some("action=delete&id=3&delete_password=erase2"),
+            303,
+        )
+        .await;
+        for form in [
+            "action=delete&id=4&delete_password=erase3",
+            "action=delete&id=4&password=P@ssw0rd&delete_password=bad",
+        ] {
+            let res = call(&app, lock, Some(form), 403).await;
+            absent(&res, &["ProtectedComment", "LockedBody"]);
+        }
+        let page = call(
+            &app,
+            lock,
+            Some("action=delete&id=4&password=P@ssw0rd&delete_password=erase3"),
+            200,
+        )
+        .await;
+        assert!(page.contains("LockedBody"));
+        absent(&page, &["ProtectedComment"]);
+        let remaining: String = db
+            .query_row("SELECT group_concat(message) FROM messages", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert_eq!(remaining, "KeepMe");
+    }
+
+    // B23, B24
+    #[tokio::test]
+    async fn author_and_admin_permissions() {
+        let root = tempfile::tempdir().unwrap();
+        let accounts = login::Accounts::new("http://127.0.0.1:8080");
+        let user = |provider, subject: &str| {
+            accounts.test_cookie(login::Author {
+                provider,
+                subject: subject.to_owned(),
+                name: "SameName".into(),
+            })
+        };
+        let a = user("GitHub", "acct-1");
+        let other = user("GitHub", "acct-2");
+        let google = user("Google", "acct-1");
+        let (app, admin) = site_with_accounts(root.path(), accounts.clone());
+        write(
+            root.path(),
+            "note.md",
+            "title: Note\nvisibility: public",
+            "article",
+        );
+        write(
+            root.path(),
+            "other.md",
+            "title: Private\nvisibility: private",
+            "private",
+        );
+        let target = "/comments/blog/note/";
+        let page = "/blog/note/";
+        let book = "/guestbook/";
+        as_user(
+            &app,
+            target,
+            Some("message=Initial&name=WrongName&delete_password=ignored"),
+            303,
+            &a,
+        )
+        .await;
+        let mine = as_user(&app, page, None, 200, &a).await;
+        assert!(mine.contains("수정 저장") && mine.contains("삭제 확인"));
+        absent(&mine, &["acct-1", "WrongName", "ignored"]);
+        for visitor in [&other[..], &google[..], ""] {
+            let html = as_user(&app, page, None, 200, visitor).await;
+            absent(&html, &["수정 저장", "삭제 확인", "acct-1"]);
+            as_user(
+                &app,
+                target,
+                Some("action=edit&id=1&message=Forged"),
+                403,
+                visitor,
+            )
+            .await;
+            as_user(&app, target, Some("action=delete&id=1"), 403, visitor).await;
+        }
+        call(
+            &app,
+            target,
+            Some("action=delete&id=1&delete_password=ignored"),
+            403,
+        )
+        .await;
+        as_user(&app, book, Some("action=delete&id=1"), 403, &a).await;
+        as_user(
+            &app,
+            target,
+            Some("action=edit&id=1&message=Updated"),
+            303,
+            &a,
+        )
+        .await;
+        as_user(&app, book, Some("message=BookEntry"), 303, &a).await;
+        as_user(
+            &app,
+            book,
+            Some("action=edit&id=2&message=BookEdited"),
+            303,
+            &a,
+        )
+        .await;
+        as_user(
+            &app,
+            "/comments/blog/other/",
+            Some("message=PrivateEntry"),
+            303,
+            &a,
+        )
+        .await;
+        as_user(&app, target, Some("message=Another"), 303, &other).await;
+        as_user(&app, target, Some("message=OtherProvider"), 303, &google).await;
+        call(
+            &app,
+            target,
+            Some("name=SameName&message=AnonymousEntry"),
+            303,
+        )
+        .await;
+        let dashboard = call(&admin, "/", None, 200).await;
+        assert!(
+            dashboard.contains("Updated")
+                && dashboard.contains("PrivateEntry")
+                && dashboard.contains("BookEdited")
+        );
+        assert!(dashboard.contains("계정 ID acct-1") && dashboard.contains("비공개"));
+        let block = "provider=GitHub&subject=acct-1&operation=block";
+        // 공개 서버에는 관리 경로가 없어서 일반 글의 POST 폼 검사에서 거부된다.
+        call(&app, "/accounts", Some(block), 422).await;
+        assert!(!call(&admin, "/", None, 200).await.contains("차단 해제"));
+        call(&admin, "/accounts", Some(block), 303).await;
+        drop((app, admin));
+        let (app, admin) = site_with_accounts(root.path(), accounts.clone());
+        let again = user("GitHub", "acct-1");
+        for path in [target, book] {
+            as_user(&app, path, Some("message=Blocked"), 403, &again).await;
+        }
+        as_user(
+            &app,
+            target,
+            Some("action=edit&id=1&message=Blocked"),
+            403,
+            &again,
+        )
+        .await;
+        as_user(&app, target, Some("action=delete&id=1"), 303, &again).await;
+        as_user(&app, target, Some("message=Allowed"), 303, &google).await;
+        let purge = "provider=GitHub&subject=acct-1&operation=purge";
+        call(&admin, "/accounts", Some(purge), 422).await;
+        assert!(call(&app, book, None, 200).await.contains("BookEdited"));
+        call(
+            &admin,
+            "/accounts",
+            Some(&format!("{purge}&confirm=yes")),
+            303,
+        )
+        .await;
+        let dashboard = call(&admin, "/", None, 200).await;
+        absent(&dashboard, &["PrivateEntry", "BookEdited", "Updated"]);
+        for s in ["Another", "OtherProvider", "AnonymousEntry", "차단 해제"] {
+            assert!(dashboard.contains(s));
+        }
+        as_user(&app, book, Some("message=Blocked"), 403, &again).await;
+        call(
+            &admin,
+            "/accounts",
+            Some("provider=GitHub&subject=acct-1&operation=unblock"),
+            303,
+        )
+        .await;
+        as_user(&app, book, Some("message=AllowedAgain"), 303, &again).await;
+        assert!(call(&app, book, None, 200).await.contains("AllowedAgain"));
+    }
+
+    // B18
+    #[tokio::test]
+    async fn anonymous_messages() {
+        let root = tempfile::tempdir().unwrap();
+        write(
+            root.path(),
+            "note.md",
+            "title: Note\nvisibility: public",
+            "body",
+        );
+        let (app, _) = site(root.path());
+        for (target, page) in [
+            ("/comments/blog/note/", "/blog/note/"),
+            ("/guestbook/", "/guestbook/"),
+        ] {
+            call(
+                &app,
+                target,
+                Some("message=AnonymousTest&provider=GitHub&subject=123"),
+                303,
+            )
+            .await;
+            call(&app, target, Some("name=+&message=BlankName"), 303).await;
+            call(&app, target, Some("name=Kim&message=NamedTest"), 303).await;
+            let html = call(&app, page, None, 200).await;
+            assert_eq!(html.matches("<strong>익명</strong>").count(), 2);
+            assert!(html.contains("<strong>Kim</strong>"));
+            absent(&html, &["class=\"verified\""]);
+        }
+    }
+
+    // B16
+    #[tokio::test]
+    async fn comments_follow_post_id() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path();
+        let meta = "title: Original\nvisibility: public";
+        write(dir, "old.md", meta, "body");
+        let (public, _) = site(dir);
+        call(
+            &public,
+            "/comments/blog/old/",
+            Some("name=Kim&message=FirstComment"),
+            303,
+        )
+        .await;
+        fs::create_dir(dir.join("dev")).unwrap();
+        fs::rename(dir.join("old.md"), dir.join("dev/new.md")).unwrap();
+        write(dir, "old.md", meta, "same content");
+        let (public, admin) = site(dir);
+        let moved = call(&public, "/blog/dev/new/", None, 200).await;
+        assert!(moved.contains("FirstComment"));
+        let catalog = posts::Catalog::load(dir).unwrap();
+        let id = catalog.get("blog/dev/new/").unwrap().id.unwrap();
+        assert_ne!(catalog.get("blog/old/").unwrap().id, Some(id));
+        for path in ["/blog/old/", "/blog/", "/rss.xml"] {
+            absent(
+                &call(&public, path, None, 200).await,
+                &["FirstComment", &id.to_string()],
+            );
+        }
+        absent(&moved, &[&id.to_string()]);
+        assert!(call(&admin, "/", None, 200).await.contains("FirstComment"));
+        fs::remove_file(dir.join("dev/new.md")).unwrap();
+        absent(&call(&admin, "/", None, 200).await, &["FirstComment"]);
+    }
+
+    // B16
+    #[tokio::test]
+    async fn legacy_comment_migration() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path();
+        let db = dir.join("test.sqlite3");
+        let store = storage::Store::open(Some(&db), None).unwrap();
+        for (topic, message) in [
+            ("/one/", "OldComment"),
+            ("locked:/two/", "LockedComment"),
+            ("/gone/", "Orphan"),
+            (storage::GUESTBOOK, "GuestEntry"),
+        ] {
+            store
+                .apply(
+                    topic,
+                    &storage::Submission {
+                        name: "A".into(),
+                        message: message.into(),
+                        ..Default::default()
+                    },
+                    None,
+                    None,
+                )
+                .unwrap();
+        }
+        drop(store);
+        write(dir, "one.md", "title: One\nvisibility: public", "one");
+        write(
+            dir,
+            "two.md",
+            &format!("title: Two\nvisibility: public\npassword_hash: {}", hash()),
+            "two",
+        );
+        let (public, admin) = site(dir);
+        assert!(
+            call(&public, "/blog/one/", None, 200)
+                .await
+                .contains("OldComment")
+        );
+        absent(
+            &call(&public, "/blog/two/", None, 200).await,
+            &["LockedComment"],
+        );
+        assert!(
+            call(&public, "/blog/two/", Some("password=P@ssw0rd"), 200)
+                .await
+                .contains("LockedComment")
+        );
+        absent(
+            &call(&admin, "/", None, 200).await,
+            &["LockedComment", "Orphan"],
+        );
+        assert!(
+            call(&public, "/guestbook/", None, 200)
+                .await
+                .contains("GuestEntry")
+        );
+        write(dir, "gone.md", "title: New\nvisibility: public", "new");
+        let (public, _) = site(dir);
+        absent(&call(&public, "/blog/gone/", None, 200).await, &["Orphan"]);
+    }
+
+    // B09
+    #[tokio::test]
+    async fn comment_permissions() {
+        let root = tempfile::tempdir().unwrap();
+        let (public, admin) = site(root.path());
+        let id = uuid::Uuid::new_v4();
+        write(
+            root.path(),
+            "a.md",
+            &format!("id: {id}\ntitle: Blog\nvisibility: public"),
+            "body",
+        );
+        let msg = "name=Alice&message=Message42";
+        call(&public, "/comments/blog/a/", Some(msg), 303).await;
+        assert!(
+            call(&public, "/blog/a/", None, 200)
+                .await
+                .contains("Message42")
+        );
+        assert!(call(&admin, "/", None, 200).await.contains("Message42"));
+        absent(
+            &call(&public, "/guestbook/", None, 200).await,
+            &["Message42"],
+        );
+        write(
+            root.path(),
+            "a.md",
+            &format!(
+                "id: {id}\ntitle: Blog\nvisibility: public\npassword_hash: {}",
+                hash()
+            ),
+            "body",
+        );
+        for site in ["/blog/a/", "/rss.xml", "/"] {
+            absent(&call(&public, site, None, 200).await, &["Message42"]);
+        }
+        call(&public, "/comments/blog/a/", Some(msg), 403).await;
+        let wrong = call(
+            &public,
+            "/comments/blog/a/",
+            Some("name=Alice&message=Rejected&password=wrong"),
+            403,
+        )
+        .await;
+        absent(&wrong, &["Message42", "Rejected"]);
+        let ok = call(
+            &public,
+            "/comments/blog/a/",
+            Some("name=Kim&message=Accepted&password=P@ssw0rd"),
+            200,
+        )
+        .await;
+        assert!(ok.contains("Accepted"));
+        absent(&ok, &["Message42", "Rejected", "P@ssw0rd", hash()]);
+        absent(
+            &call(&admin, "/", None, 200).await,
+            &["Message42", "Accepted"],
+        );
+        write(
+            root.path(),
+            "a.md",
+            &format!("id: {id}\ntitle: Blog\nvisibility: public"),
+            "body",
+        );
+        let reopened = call(&public, "/blog/a/", None, 200).await;
+        assert!(reopened.contains("Message42"));
+        absent(&reopened, &["Accepted"]);
+        absent(&call(&admin, "/", None, 200).await, &["Accepted"]);
+        write(
+            root.path(),
+            "a.md",
+            &format!("id: {id}\ntitle: HiddenTitle\nvisibility: private"),
+            "body",
+        );
+        call(&public, "/comments/blog/a/", Some(msg), 303).await;
+        call(&public, "/blog/a/", None, 200).await;
+        let page = call(&admin, "/", None, 200).await;
+        assert!(
+            page.contains("Message42") && page.contains("HiddenTitle") && page.contains("비공개")
+        );
+        absent(&page, &["Accepted"]);
+    }
+
+    // B10
+    #[tokio::test]
+    async fn guestbook_and_moderation() {
+        let root = tempfile::tempdir().unwrap();
+        let (public, admin) = site(root.path());
+        call(&public, "/guestbook/", Some("name=Bob&message=+"), 422).await;
+        call(
+            &public,
+            "/guestbook/",
+            Some(&format!("name=Bob&message={}", "x".repeat(1001))),
+            422,
+        )
+        .await;
+        for _ in 0..2 {
+            call(
+                &public,
+                "/guestbook/",
+                Some("name=Bob&message=%3Cb%3Enote%3C%2Fb%3E"),
+                303,
+            )
+            .await;
+        }
+        drop((public, admin));
+        let (public, admin) = site(root.path());
+        for (app, url) in [(&public, "/guestbook/"), (&admin, "/")] {
+            let page = call(app, url, None, 200).await;
+            assert_eq!(page.matches("&lt;b&gt;note").count(), 1);
+            absent(&page, &["<b>note"]);
+        }
+        call(&public, "/delete/1", Some("password="), 404).await;
+        let bad = Request::post("/delete/1")
+            .header("host", "127.0.0.1:8090")
+            .header("origin", "http://127.0.0.1:8080")
+            .body(Body::empty())
+            .unwrap();
+        assert_eq!(admin.clone().oneshot(bad).await.unwrap().status(), 403);
+        assert!(
+            call(&public, "/guestbook/", None, 200)
+                .await
+                .contains("Bob")
+        );
+        call(&admin, "/delete/1", Some(""), 303).await;
+        absent(&call(&public, "/guestbook/", None, 200).await, &["Bob"]);
+    }
+
+    // B38. 같은 주소를 새 글이 사용해도 기존 조회 수는 글 ID를 따라간다.
+    #[tokio::test]
+    async fn post_views_follow_id() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path();
+        let meta = "title: Original\nvisibility: public";
+        write(dir, "old.md", meta, "body");
+        let (public, admin) = site(dir);
+        for path in ["/", "/blog/", "/blog/?q=Original"] {
+            assert!(call(&public, path, None, 200).await.contains("조회 0회"));
+        }
+        call(&public, "/old/", None, 308).await;
+        let head = Request::head("/blog/old/").body(Body::empty()).unwrap();
+        assert_eq!(public.clone().oneshot(head).await.unwrap().status(), 200);
+        for n in 1..=2 {
+            assert!(
+                call(&public, "/blog/old/", None, 200)
+                    .await
+                    .contains(&format!("조회 {n}회"))
+            );
+        }
+        assert!(
+            call(&public, "/blog/", None, 200)
+                .await
+                .contains("조회 2회")
+        );
+        drop((public, admin));
+        fs::create_dir(dir.join("dev")).unwrap();
+        fs::rename(dir.join("old.md"), dir.join("dev/new.md")).unwrap();
+        write(
+            dir,
+            "old.md",
+            "title: Replacement\nvisibility: public",
+            "body",
+        );
+        let (public, admin) = site(dir);
+        assert!(
+            call(&public, "/blog/dev/new/", None, 200)
+                .await
+                .contains("조회 3회")
+        );
+        assert!(
+            call(&public, "/blog/old/", None, 200)
+                .await
+                .contains("조회 1회")
+        );
+        let board = call(&admin, "/", None, 200).await;
+        assert!(board.find("Original").unwrap() < board.find("Replacement").unwrap());
+        assert!(board.contains("<td>3</td>"));
+        fs::remove_file(dir.join("dev/new.md")).unwrap();
+        absent(&call(&admin, "/", None, 200).await, &["Original"]);
+    }
+
+    // B38. 보호 글은 본문을 연 경우에만 집계한다.
+    #[tokio::test]
+    async fn post_views_visibility() {
+        let (root, disabled) = fixture();
+        let dir = root.path();
+        write(
+            dir,
+            "lock.md",
+            &format!(
+                "title: Locked\nvisibility: public\npassword_hash: {}",
+                hash()
+            ),
+            "SecretText",
+        );
+        write(
+            dir,
+            "hidden.md",
+            "title: PrivateText\nvisibility: private",
+            "hidden",
+        );
+        write(
+            dir,
+            "projects/demo.md",
+            "title: ProjectPage\nvisibility: public",
+            "demo",
+        );
+        write(
+            dir,
+            "draft.md",
+            "title: DraftText\nvisibility: draft",
+            "draft",
+        );
+        absent(
+            &request(&disabled, "/blog/hidden/", None, 200).await,
+            &["post-views"],
+        );
+        let (public, admin) = site(dir);
+        let url = "/blog/lock/";
+        for page in [
+            call(&public, url, None, 200).await,
+            call(&public, url, Some("password=wrong"), 403).await,
+        ] {
+            absent(&page, &["SecretText", "post-views"]);
+        }
+        let opened = call(&public, url, Some("password=P@ssw0rd"), 200).await;
+        assert!(opened.contains("SecretText") && opened.contains("조회 1회"));
+        let reply = call(
+            &public,
+            "/comments/blog/lock/",
+            Some("password=P@ssw0rd&message=Test"),
+            200,
+        )
+        .await;
+        assert!(reply.contains("조회 1회"));
+        assert!(
+            call(&public, "/blog/hidden/", None, 200)
+                .await
+                .contains("조회 1회")
+        );
+        call(&public, "/blog/draft/", None, 404).await;
+        for path in [
+            "/",
+            "/blog/",
+            "/blog/?q=Locked",
+            "/projects/demo/",
+            "/rss.xml",
+            url,
+        ] {
+            absent(
+                &call(&public, path, None, 200).await,
+                &["PrivateText", "SecretText", "post-views", "DraftText"],
+            );
+        }
+        let board = call(&admin, "/", None, 200).await;
+        assert!(board.contains("PrivateText") && board.contains("Locked"));
+        assert_eq!(board.matches("<td>1</td>").count(), 2);
+        absent(&board, &["DraftText", "SecretText", "ProjectPage"]);
+    }
+
+    // B38. 잘못된 테마로 본문 출력이 실패하면 조회 수가 남지 않는다.
+    #[test]
+    fn post_views_rollback() {
+        let store = storage::Store::open(None, None).unwrap();
+        let id = uuid::Uuid::new_v4();
+        let result = store.with_post_views(id, true, |_| anyhow::bail!("render failed"));
+        assert!(result.is_err());
+        assert!(store.post_counts().unwrap().is_empty());
+    }
+
+    // B11
+    #[tokio::test]
+    async fn regional_views() {
+        let root = tempfile::tempdir().unwrap();
+        let (public, admin) = site(root.path());
+        for path in ["/", "/rss.xml", "/style.css", "/projects/", "/guestbook/"] {
+            call(&public, path, None, 200).await;
+        }
+        call(&public, "/no-such-post/", None, 404).await;
+        let page = call(&admin, "/", None, 200).await;
+        assert!(page.contains("내부 네트워크") && page.contains("<b>3</b>"));
+        absent(&page, &["127.0.0.1"]);
+        let db = rusqlite::Connection::open(root.path().join("test.sqlite3")).unwrap();
+        let fields: String = db
+            .query_row(
+                "SELECT group_concat(name) FROM pragma_table_info('region_views')",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(fields, "country,city,views");
+        let mmdb = Path::new("data/city.mmdb");
+        if mmdb.is_file() {
+            let store = storage::Store::open(None, Some(mmdb)).unwrap();
+            store.record("8.8.8.8".parse().unwrap()).unwrap();
+            let regions = store.regions().unwrap();
+            assert_ne!(regions[0].country, "미확인");
+            assert_ne!(regions[0].city, "미확인");
+        }
+    }
+
+    // B13
+    #[tokio::test]
+    async fn section_navigation() {
+        let root = tempfile::tempdir().unwrap();
+        for i in 1..=4 {
+            write(
+                root.path(),
+                &format!("note{i}.md"),
+                &format!("title: Note{i}\nvisibility: public\ndate: 2026-01-0{i}\ntags: [Rust]"),
+                "body",
+            );
+        }
+        write(
+            root.path(),
+            "projects/tool.md",
+            "title: Tool\nvisibility: public",
+            "project",
+        );
+        write(
+            root.path(),
+            "secret.md",
+            &format!(
+                "title: Protected\nvisibility: public\npassword_hash: {}",
+                hash()
+            ),
+            "text",
+        );
+        let (public, _) = site(root.path());
+        for (path, current) in [
+            ("/", "홈"),
+            ("/blog/", "블로그"),
+            ("/blog/?tag=Rust", "블로그"),
+            ("/blog/note1/", "블로그"),
+            ("/blog/secret/", "블로그"),
+            ("/projects/", "프로젝트"),
+            ("/projects/tool/", "프로젝트"),
+            ("/guestbook/", "방명록"),
+        ] {
+            let page = call(&public, path, None, 200).await;
+            let nav = page
+                .split_once("<nav class=\"site-links\"")
+                .unwrap()
+                .1
+                .split_once("</nav>")
+                .unwrap()
+                .0;
+            assert_eq!(nav.matches("<a ").count(), 4);
+            assert!(nav.contains(&format!("aria-current=\"page\">{current}</a>")));
+            assert_eq!(page.contains("<aside>"), current == "블로그", "{path}");
+            if current == "블로그" {
+                let (sidebar, rest) = page.split_once("</aside>").unwrap();
+                let (_, after_tags) = sidebar.split_once("class=\"tag-list\"").unwrap();
+                assert!(after_tags.contains("href=\"/rss.xml\" class=\"rss\""));
+                absent(rest, &["선택 해제", "class=\"rss\""]);
+            }
+            assert_eq!(
+                page.contains("카테고리와 태그"),
+                current == "블로그",
+                "{path}"
+            );
+            if path == "/" {
+                assert_eq!(page.matches("class=\"post-link\"").count(), 3);
+                assert!(page.contains("Note4") && !page.contains("Note1"));
+            } else if path == "/blog/" {
+                assert_eq!(page.matches("class=\"post-link\"").count(), 5);
+            }
+        }
+        let old = Request::get("/?tag=C%2B%2B").body(Body::empty()).unwrap();
+        let redirect = public.oneshot(old).await.unwrap();
+        assert_eq!(redirect.status(), 308);
+        assert_eq!(redirect.headers()[header::LOCATION], "/blog/?tag=C%2B%2B");
+    }
+
+    // B12
+    #[tokio::test]
+    async fn project_visibility() {
+        let root = tempfile::tempdir().unwrap();
+        let (public, _) = site(root.path());
+        write(
+            root.path(),
+            "projects/tool.md",
+            "title: MyTool\nvisibility: public\ntags: [ToolTag]",
+            "**MyDescription**",
+        );
+        write(
+            root.path(),
+            "projects/hide.md",
+            "title: MyHidden\nvisibility: private",
+            "Invisible",
+        );
+        write(
+            root.path(),
+            "projects/lock.md",
+            &format!(
+                "title: MyLocked\nvisibility: public\npassword_hash: {}",
+                hash()
+            ),
+            "LockedText",
+        );
+        let page = call(&public, "/projects/", None, 200).await;
+        assert!(
+            page.contains("MyTool")
+                && page.contains("<strong>MyDescription</strong>")
+                && page.contains("MyLocked")
+        );
+        absent(&page, &["MyHidden", "Invisible", "LockedText", hash()]);
+        for path in ["/", "/blog/", "/rss.xml"] {
+            absent(
+                &call(&public, path, None, 200).await,
+                &["MyTool", "ToolTag", "MyLocked", "MyHidden"],
+            );
+        }
+        assert!(
+            call(&public, "/projects/hide/", None, 200)
+                .await
+                .contains("Invisible")
+        );
+        call(
+            &public,
+            "/comments/projects/tool/",
+            Some("name=a&message=test"),
+            404,
+        )
+        .await;
+        let read = call(&public, "/projects/lock/", Some("password=P@ssw0rd"), 200).await;
+        assert!(read.contains("LockedText"));
+    }
+}

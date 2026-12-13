@@ -1,0 +1,12 @@
+# 카테고리 메뉴에 보여 줄 단계 수. 1은 최상위만, 0은 전체입니다.
+category_depth = 3
+
+# 하위 폴더를 접을 수 있게 합니다. false이면 항상 펼쳐집니다.
+category_collapsible = true
+# 처음 펼침은 true, 접힘은 false입니다. 현재 경로는 열어 둡니다.
+category_default_open = true
+
+# 목록 한 페이지에 표시할 글 수. 0이면 한 페이지에 모두 표시합니다.
+posts_per_page = 10
+# 사이드바에 처음 보여 줄 태그 수. 0이면 접지 않습니다.
+tag_limit = 8

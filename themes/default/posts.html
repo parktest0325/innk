@@ -1,0 +1,16 @@
+{% import "labels.html" as labels %}
+<ul class="posts">
+  {% for post in posts %}
+  <li>
+    {{ labels.category(post) }}
+    {% if post.series %}<a class="series-link" href="{{ post.series.url }}">시리즈 · {{ post.series.name }}{% if post.series_order %} · {{ post.series_order }}편{% endif %}</a>{% endif %}
+    <h2><a class="post-link" href="{{ post.url }}">{{ post.title }}</a>
+    {% if post.protected %}<small><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="7" width="10" height="8" rx="2"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>보호 글</small>{% endif %}</h2>
+    {% if excerpts is defined and post.url in excerpts %}<p class="excerpt">{{ excerpts[post.url] }}</p>{% endif %}
+    {{ labels.tags(post) }}
+    {{ labels.stats(post, view_counts[post.url] if view_counts is defined and post.url in view_counts else none) }}
+  </li>
+  {% else %}
+  <li class="empty">아직 공개된 글이 없습니다.</li>
+  {% endfor %}
+</ul>

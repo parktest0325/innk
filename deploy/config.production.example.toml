@@ -1,0 +1,17 @@
+# B41. 같은 컴퓨터에서 HTTPS 프록시를 사용할 때의 예시입니다.
+# 실제 사용 시 config.toml로 복사하고 사이트 이름과 주소를 바꾸세요.
+listen = "127.0.0.1:8080"
+site_title = "My Blog"
+base_url = "https://blog.example.org"
+content_dir = "content"
+theme = "default"
+hot_reload = false
+# protected: true를 쓰는 경우 innk hash-password --shared 출력 한 줄을 여기에 추가합니다.
+# post_password_hash = "<운영용 Argon2id 해시>"
+database = "data/blog.sqlite3"
+management_port = 8090
+
+[features]
+comments = true
+guestbook = true
+visits = true

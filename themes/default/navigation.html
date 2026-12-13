@@ -1,0 +1,70 @@
+{# B06, B07. category_depth는 이 테마의 theme.toml에서 설정한다. #}
+{% macro tag_link(tag, active=false) %}
+  <a href="{{ tag.label.url }}"{% if active %} aria-current="page"{% endif %}>#{{ tag.label.name }} <b>{{ tag.count }}</b></a>
+{% endmacro %}
+<nav id="navigation" aria-label="글 탐색">
+  <h2>카테고리</h2>
+  <a class="section-link" href="/blog/"{% if not filter.category and not filter.tag and not filter.series and post is not defined %} aria-current="page"{% endif %}>
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 2h6v6H2zM12 2h6v6h-6zM2 12h6v6H2zM12 12h6v6h-6z"/></svg>
+    <span>전체 글</span><b>{{ menu.total }}</b>
+  </a>
+  {# B14. 선택한 카테고리나 현재 글의 경로는 기본 접힘 설정에서도 보인다. #}
+  {% set current = filter.category or '' %}
+  {% if post is defined and post.category %}
+    {% set current = (post.category|last).value %}
+  {% endif %}
+  <ul class="tree">
+    {% for name, node in menu.categories|items recursive %}
+    {% set children_visible = node.children and (category_depth == 0 or loop.depth < category_depth) %}
+    {% set collapsible = category_collapsible and children_visible %}
+    {# B06, B14. 글의 전체 분류 경로에서 메뉴 깊이 안에 보이는 마지막 항목을 선택한다. #}
+    {% set on_path = current == node.label.value or current is startingwith(node.label.value ~ '/') %}
+    {% set selected = current == node.label.value or (on_path and loop.depth == category_depth) %}
+    <li{% if collapsible %} class="branch"{% endif %}>
+      <a class="section-link" href="{{ node.label.url }}"{% if selected %} aria-current="page"{% endif %}>
+        {% if loop.depth == 1 and not collapsible %}<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z"/></svg>{% endif %}
+        <span>{{ name }}</span><b>{{ node.count }}</b>
+      </a>
+      {% if collapsible %}
+        <details{% if category_default_open or on_path %} open{% endif %}>
+          <summary aria-label="{{ name }} 하위 카테고리">
+            <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>
+          </summary>
+          <ul>{{ loop(node.children|items) }}</ul>
+        </details>
+      {% elif children_visible %}
+        <ul>{{ loop(node.children|items) }}</ul>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% if menu.tags %}
+    {# B30. 접힌 태그를 골라도 해당 태그는 보이는 영역에 유지한다. #}
+    {% set compact = tag_limit > 0 and menu.tags|length > tag_limit %}
+    {% set pin = compact and filter.tag %}
+    {% set limit = tag_limit - 1 if pin else tag_limit %}
+    <h2 class="tag-head">태그</h2>
+    <div class="tag-list">
+      {% if pin %}{{ tag_link(menu.tags[filter.tag], true) }}{% endif %}
+      {% for name, tag in menu.tags|items if not pin or name != filter.tag %}
+        {% if not compact or loop.index <= limit %}{{ tag_link(tag, filter.tag == name) }}{% endif %}
+      {% endfor %}
+    </div>
+    {% if compact %}
+    <details class="tag-more">
+      <summary><span>+ {{ menu.tags|length - tag_limit }}개 더보기</span><span>− 접기</span></summary>
+      <div class="tag-list">
+        {% for name, tag in menu.tags|items if not pin or name != filter.tag %}
+          {% if loop.index > limit %}{{ tag_link(tag) }}{% endif %}
+        {% endfor %}
+      </div>
+    </details>
+    {% endif %}
+  {% endif %}
+  <a href="/rss.xml" class="rss">
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <circle cx="3" cy="13" r="1.7" fill="currentColor"/>
+      <path d="M2 7a7 7 0 0 1 7 7M2 2a12 12 0 0 1 12 12" fill="none" stroke="currentColor" stroke-width="2"/>
+    </svg>RSS 구독
+  </a>
+</nav>

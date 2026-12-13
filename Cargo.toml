@@ -1,0 +1,31 @@
+[package]
+name = "innk"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1"
+argon2 = "0.6"
+axum = { version = "0.8", default-features = false, features = ["form", "http1", "query", "tokio"] }
+base64 = "0.22"
+chrono = { version = "0.4", default-features = false, features = ["std", "serde"] }
+comrak = { version = "0.55", default-features = false, features = ["attributes"] }
+minijinja = "2"
+maxminddb = "0.32"
+percent-encoding = "2"
+rpassword = "7"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+sha2 = "0.10"
+rusqlite = { version = "0.40", features = ["bundled"] }
+syntect = { version = "5.3", default-features = false, features = ["default-syntaxes", "html", "regex-fancy"] }
+serde = { version = "1", features = ["derive"] }
+serde_yaml_ng = "0.10"
+tempfile = "3"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "sync", "time"] }
+toml = "1"
+url = "2"
+uuid = { version = "1", features = ["v4", "serde"] }
+
+[dev-dependencies]
+quick-xml = "0.42"
+tower = { version = "0.5", features = ["util"] }

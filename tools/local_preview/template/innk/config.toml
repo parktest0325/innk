@@ -1,0 +1,15 @@
+# B44. 테스트 사이트 전용입니다. 공유 비밀번호는 P@ssw0rd 입니다.
+listen = "127.0.0.1:8082"
+base_url = "http://127.0.0.1:8082"
+site_title = "innk 테스트 블로그"
+content_dir = "content"
+theme = "default"
+hot_reload = true
+database = "data/blog.sqlite3"
+management_port = 8092
+post_password_hash = "$argon2id$v=19$m=19456,t=2,p=1$PD97QhT0/X6NCKBEVUYavQ$GXOYSg9ojyauhQAOhSf/oHXU+Ce+Mxf4ntvT9gUf9Ro"
+
+[features]
+comments = true
+guestbook = true
+visits = true

@@ -1,0 +1,28 @@
+* {box-sizing:border-box}
+body {margin:auto; width:min(92%,820px); color:#192338; background:#f6f8fc; font:16px/1.65 system-ui,sans-serif; overflow-wrap:anywhere}
+header,article {display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1.25rem 0}
+header strong {font-size:1.3rem}
+header span, a {color:#2d54d2}
+section {padding:clamp(1rem,4vw,2rem); margin-bottom:1.5rem; border:1px solid #dce4f3; border-radius:14px; background:white}
+h1,h2 {margin:0; font-size:1.4rem}
+#post-views summary {cursor:pointer; font-size:1.4rem; font-weight:700}
+#post-views :is(th,td):last-child {white-space:nowrap; font-variant-numeric:tabular-nums}
+p {font-size:.9rem; color:#57667c; margin:.5rem 0}
+.total {margin:1.5rem 0; color:#335de7; display:flex; align-items:baseline; gap:.4rem}
+.total b {font-size:2rem}
+table {width:100%; border-collapse:collapse; text-align:left}
+th {background:#f1f5fd}
+th,td {padding:.7rem .5rem}
+td,article {border-bottom:1px solid #e3e8f0}
+th:last-child,td:last-child {text-align:right}
+article form {flex:none}
+.message {white-space:pre-wrap}
+button {border:1px solid #ffc9c5; color:#a32d23; background:#fff5f4; padding:.45rem .9rem; border-radius:6px; cursor:pointer}
+.account {flex-wrap:wrap}
+.account span,.flag {font-size:.83rem; border-radius:.35rem; background:#eef3ff; color:#2849b4; padding:.16rem .45rem}
+.flag {color:#993525; background:#fff1eb}
+.actions {display:flex; gap:1rem; align-items:center; flex-wrap:wrap; font-size:.9rem}
+.actions details[open] {flex-basis:100%; padding:1rem; background:#fff9f8; border-radius:.55rem}
+.actions summary {color:#a32d23; cursor:pointer}
+.actions label {display:block; margin:.65rem 0}
+.restore {background:#f1f5ff; border-color:#cfdbf7; color:#2849b4}

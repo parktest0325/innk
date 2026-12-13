@@ -1,0 +1,25 @@
+# innk check --config config.example.toml 로 파일 변경 없이 검사합니다.
+# 운영 예시는 deploy/config.production.example.toml 에 있습니다.
+# B44. Hugo와 같이 띄우는 로컬 테스트는 tools/local_preview/template/innk/config.toml을 사용합니다.
+listen = "127.0.0.1:8080"
+site_title = "My Blog"
+base_url = "http://127.0.0.1:8080" # RSS, 사이트맵, 대표 주소, 공유 카드에 사용할 실제 사이트 주소
+# B43. im-not-notion도 서버 실행 폴더를 기준으로 이 글 폴더를 엽니다.
+content_dir = "content"
+theme = "default"                   # 페이지당 글 수와 태그 표시 수는 themes/default/theme.toml에서 설정
+hot_reload = false                  # 로컬 개발 시 true로 설정
+# 공통 보호 글을 쓰면 innk hash-password --shared 출력 한 줄을 이 위치에 넣으세요.
+# post_password_hash = "<Argon2id 해시>"
+
+database = "data/blog.sqlite3"
+management_port = 8090 # 관리 페이지는 127.0.0.1 전용
+# geoip_db = "data/city.mmdb"
+# 익명 작성·삭제 정보는 마지막 활동부터 30분간 유지됩니다. docs/implementation/b25.md, b27.md 참고
+# Google·GitHub 로그인은 서버 환경 변수로 설정합니다. docs/implementation/b18.md 참고
+# BLOG_GOOGLE_CLIENT_ID, BLOG_GOOGLE_CLIENT_SECRET
+# BLOG_GITHUB_CLIENT_ID, BLOG_GITHUB_CLIENT_SECRET
+
+[features]
+comments = true
+guestbook = true
+visits = true # 지역별 방문 통계와 글별 조회 수 집계 및 표시

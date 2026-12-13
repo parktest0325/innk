@@ -1,0 +1,255 @@
+# 블로그 기능 목록
+
+[사용법](../README.md) · [서버 진입점](../src/main.rs) · [전체 HTTP 경로](../src/web.rs) · [요청 및 응답 테스트](../src/tests.rs)
+
+[구현 문서 미리보기 방법](../README.md#구현-문서를-블로그로-열기) · [이전 서버 기능 검토](legacy-review.md)
+
+앞으로 진행할 작업은 [Hugo·innk 호환 계획](plan/README.md)에서 관리합니다. 아래 표에는 구현이 끝난 기능을 기록합니다.
+
+| ID | 기능별 구현 설명 | 구현 | 검증할 테스트 |
+| --- | --- | --- | --- |
+| [B01](#b01) | [Markdown 저장소와 목록·본문](implementation/b01.md) | [Catalog](../src/posts.rs), [render](../src/markdown.rs), [index와 article](../src/web.rs) | [markdown_and_links](../src/tests.rs) |
+| [B02](#b02) | [테마 분리](implementation/b02.md) | [Theme](../src/theme.rs), [기본 테마](../themes/default), [설정](../config.example.toml) | [separate_theme](../src/tests.rs) |
+| [B03](#b03) | [공개·비공개 판정](implementation/b03.md) | [Visibility와 parse](../src/posts.rs), [article](../src/web.rs) | [private_by_direct_link_only](../src/tests.rs), [publication_changes_on_next_request](../src/tests.rs) |
+| [B04](#b04) | [글별 비밀번호](implementation/b04.md) | [Protection](../src/auth.rs), [Post::read](../src/posts.rs), [unlock](../src/web.rs), [해시 생성 명령](../src/main.rs) | [password_only_opens_one_response](../src/tests.rs) |
+| [B05](#b05) | [RSS 구독](implementation/b05.md) | [rss](../src/feed.rs), [RSS 템플릿](../src/rss.xml), [경로 등록](../src/web.rs) | [rss_and_only_requested_routes](../src/tests.rs) |
+| [B06](#b06) | [카테고리 메뉴와 테마별 깊이](implementation/b06.md) | [Label::categories와 Menu::new](../src/navigation.rs), [Theme::load](../src/theme.rs), [메뉴](../themes/default/navigation.html) | [category_tree_and_theme_depth](../src/tests.rs) |
+| [B07](#b07) | [태그와 글 필터](implementation/b07.md) | [Label::tags와 Filter::select](../src/navigation.rs), [parse](../src/posts.rs), [태그 링크](../themes/default/labels.html) | [tag_filter_and_visibility](../src/tests.rs) |
+| [B08](#b08) | [글 작성일](implementation/b08.md) | [Metadata와 Catalog::entries](../src/posts.rs), [written](../themes/default/labels.html), [rss](../src/feed.rs) | [written_date](../src/tests.rs) |
+| [B09](#b09) | [글별 댓글](implementation/b09.md) | [comment와 article](../src/web.rs), [Store::apply](../src/storage/messages.rs), [댓글 폼](../themes/default/messages.html) | [comment_permissions](../src/tests.rs) |
+| [B10](#b10) | [방명록과 메시지 관리](implementation/b10.md) | [guestbook, sign, delete_message](../src/web.rs), [방명록](../themes/default/guestbook.html) | [guestbook_and_moderation](../src/tests.rs) |
+| [B11](#b11) | [IP 기반 지역별 조회 수](implementation/b11.md) | [count_view와 dashboard](../src/web.rs), [Store::location과 record](../src/storage.rs), [관리 화면](../src/management.html) | [regional_views](../src/tests.rs) |
+| [B12](#b12) | [개인 프로젝트 소개](implementation/b12.md) | [Catalog::projects](../src/posts.rs), [projects](../src/web.rs), [카드](../themes/default/projects.html) | [project_visibility](../src/tests.rs) |
+| [B13](#b13) | [상단 메뉴와 홈·블로그 분리](implementation/b13.md) | [home, index와 article](../src/web.rs), [공통 메뉴](../themes/default/base.html), [홈](../themes/default/home.html) | [section_navigation](../src/tests.rs) |
+| [B14](#b14) | [긴 글과 카테고리 폴더 접기](implementation/b14.md) | [Theme::load](../src/theme.rs), [카테고리 트리](../themes/default/navigation.html), [스타일](../themes/default/style.css) | [category_folding](../src/tests.rs) |
+| [B15](#b15) | [블로그 글 주소와 파일 경로](implementation/b15.md) | [parse와 Catalog::legacy_post](../src/posts.rs), [article](../src/web.rs), [resolve](../src/markdown.rs) | [blog_post_urls](../src/tests.rs) |
+| [B16](#b16) | [고유 ID 자동 발급과 댓글 연결](implementation/b16.md) | [insert_id와 Catalog::scan](../src/posts.rs), [article과 dashboard](../src/web.rs), [Store::migrate_comments](../src/storage.rs) | [post_identity, comments_follow_post_id, legacy_comment_migration](../src/tests.rs) |
+| [B17](#b17) | [로컬 핫리로드](implementation/b17.md) | [start, inject와 change](../src/reload.rs), [브라우저 갱신](../src/reload.js), [routers](../src/web.rs) | [hot_reload](../src/tests.rs) |
+| [B18](#b18) | [익명·닉네임·계정 작성](implementation/b18.md) | [Accounts와 finish](../src/login.rs), [Store::apply](../src/storage/messages.rs), [작성 폼](../themes/default/messages.html) | [anonymous_messages](../src/tests.rs), [account_login](../src/login.rs) |
+| [B19](#b19) | [글별 이미지 폴더](implementation/b19.md) | [inline_image와 render](../src/markdown.rs), [Post::read](../src/posts.rs) | [images_and_toc](../src/tests.rs) |
+| [B20](#b20) | [시리즈와 읽기 순서](implementation/b20.md) | [parse](../src/posts.rs), [select_series](../src/navigation.rs), [목록](../themes/default/posts.html) | [series_order_and_visibility](../src/tests.rs) |
+| [B21](#b21) | [테마용 목차](implementation/b21.md) | [Headings::enter](../src/markdown.rs), [article](../src/web.rs), [본문](../themes/default/post.html) | [images_and_toc](../src/tests.rs) |
+| [B22](#b22) | [비공개 글 직접 열기](implementation/b22.md) | [Catalog::unlisted](../src/posts.rs), [article](../src/web.rs) | [private_by_direct_link_only](../src/tests.rs) |
+| [B23](#b23) | [작성자 수정·삭제](implementation/b23.md) | [Store::apply와 messages](../src/storage/messages.rs), [article과 sign](../src/web.rs), [작성자 폼](../themes/default/messages.html) | [anonymous_deletion, author_and_admin_permissions](../src/tests.rs) |
+| [B24](#b24) | [계정별 차단·해제와 일괄 삭제](implementation/b24.md) | [dashboard와 moderate_account](../src/web.rs), [Store::accounts와 moderate](../src/storage/messages.rs), [관리 화면](../src/management.html) | [author_and_admin_permissions, comment_permissions](../src/tests.rs) |
+| [B25](#b25) | [익명 작성 정보 기억과 30분 만료](implementation/b25.md) | [guest_activity와 Accounts](../src/login.rs), [article과 sign](../src/web.rs), [Store::apply](../src/storage/messages.rs), [작성 폼](../themes/default/messages.html) | [guest_writing](../src/tests.rs), [guest_timeout과 account_login](../src/login.rs) |
+| [B26](#b26) | [블로그 글 검색](implementation/b26.md) | [index](../src/web.rs), [Filter](../src/navigation.rs), [Catalog::search](../src/posts.rs), [search_text](../src/markdown.rs), [검색창](../themes/default/base.html), [결과](../themes/default/index.html), [본문 발췌](../themes/default/posts.html) | [blog_search, search_visibility](../src/tests.rs) |
+| [B27](#b27) | [기억한 삭제 비밀번호로 삭제](implementation/b27.md) | [Store::messages와 apply](../src/storage/messages.rs), [article과 guestbook](../src/web.rs), [삭제 확인 폼](../themes/default/messages.html) | [remembered_deletion, guest_writing](../src/tests.rs) |
+| [B28](#b28) | [시리즈 이전 글·다음 글 이동](implementation/b28.md) | [article](../src/web.rs), [select_series](../src/navigation.rs), [본문 하단](../themes/default/post.html), [현재 분류](../themes/default/navigation.html), [스타일](../themes/default/style.css) | [series_navigation, category_tree_and_theme_depth](../src/tests.rs) |
+| [B29](#b29) | [글 목록 페이지 나누기](implementation/b29.md) | [index](../src/web.rs), [Filter::paginate와 page_url](../src/navigation.rs), [Theme::load](../src/theme.rs), [목록](../themes/default/index.html) | [pagination, documentation_preview](../src/tests.rs) |
+| [B30](#b30) | [사이드바 태그 접기](implementation/b30.md) | [Theme::load](../src/theme.rs), [Menu::new](../src/navigation.rs), [태그 메뉴](../themes/default/navigation.html), [스타일](../themes/default/style.css) | [tag_folding](../src/tests.rs) |
+| [B31](#b31) | [코드 구문 강조](implementation/b31.md) | [render](../src/markdown.rs), [Highlighter::write_highlighted](../src/markdown/highlight.rs), [색상](../themes/default/style.css) | [article_tools](../src/tests.rs) |
+| [B32](#b32) | [코드 복사](implementation/b32.md) | [Theme::load](../src/theme.rs), [article_js](../src/web.rs), [복사 버튼](../themes/default/article.js) | [article_tools](../src/tests.rs) |
+| [B33](#b33) | [본문 이미지 확대](implementation/b33.md) | [render](../src/markdown.rs), [이미지 대화상자](../themes/default/article.js), [스타일](../themes/default/style.css) | [article_tools](../src/tests.rs) |
+| [B34](#b34) | [검색엔진 메타데이터와 사이트맵](implementation/b34.md) | [Blog::meta, robots, sitemap](../src/web.rs), [요약](../src/markdown.rs), [메타 태그](../themes/default/base.html) | [discovery_and_sharing](../src/tests.rs) |
+| [B35](#b35) | [Open Graph 미리보기](implementation/b35.md) | [parse](../src/posts.rs), [Blog::meta와 share_image](../src/web.rs), [공유 태그](../themes/default/base.html) | [discovery_and_sharing](../src/tests.rs) |
+| [B36](#b36) | [댓글·방명록 도배 제한](implementation/b36.md) | [Blog::check_submission](../src/web.rs), [Limiter::allow](../src/spam.rs), [작성 폼](../themes/default/messages.html) | [message_spam_limit](../src/tests.rs), [spam_window](../src/spam.rs) |
+| [B37](#b37) | [댓글에 답글 달기](implementation/b37.md) | [Store::open](../src/storage.rs), [Store::apply와 messages](../src/storage/messages.rs), [답글 폼](../themes/default/messages.html) | [comment_replies](../src/tests.rs) |
+| [B38](#b38) | [글별 조회 수 집계](implementation/b38.md) | [article과 dashboard](../src/web.rs), [Store::with_post_views](../src/storage.rs), [Catalog::public_views](../src/posts.rs), [표시](../themes/default/labels.html), [관리](../src/management.html) | [post_views_follow_id, post_views_visibility, post_views_rollback](../src/tests.rs) |
+| [B39](#b39) | [이미지 너비와 최대 너비](implementation/b39.md) | [image_width와 ArticleHtml](../src/markdown.rs), [이미지 스타일](../themes/default/style.css), [브라우저 호환 처리](../themes/default/article.js) | [image_widths, images_and_toc](../src/tests.rs) |
+| [B40](#b40) | [글 목록·메뉴·검색 캐시와 성능 측정](implementation/b40.md) | [CatalogCache::current](../src/reload.rs), [with_posts](../src/web.rs), [Catalog::menu와 search](../src/posts.rs) | [catalog_cache, publication_changes_on_next_request](../src/tests.rs), [측정 도구](../tools/benchmark.py) |
+| [B41](#b41) | [배포 전 검사와 릴리스 묶음](implementation/b41.md) | [Config::check](../src/main.rs), [Catalog::check](../src/posts.rs), [Theme::check_pages](../src/theme.rs), [패키징](../tools/package.py), [운영 예시](../deploy/config.production.example.toml) | [deployment_check](../src/tests.rs) |
+| [B42](#b42) | [공통·개별 보호 비밀번호](implementation/b42.md) | [Config::load와 hash-password](../src/main.rs), [parse와 Catalog::check](../src/posts.rs), [Protection::allows](../src/auth.rs), [article](../src/web.rs) | [shared_post_password, shared_password_config](../src/tests.rs) |
+| [B43](#b43) | [im-not-notion 서버별 편집](implementation/b43.md) | [작업 명령 workspace_open_server](../../inn/im-not-notion/src-tauri/src/commands/workspace_command.rs), [서버 연결 open_server](../../inn/im-not-notion/src-tauri/src/services/workspace_service.rs), [Workspace::create·save](../../inn/im-not-notion/src-tauri/src/workspace/mod.rs), [이미지 삽입 imageChange](../../inn/im-not-notion/src/workspace/frontmatter.ts), [Catalog::scan·parse](../src/posts.rs) | [innk_editor_workspace](../src/tests.rs), [두 엔진 렌더링](../tools/check_workspace.py), [편집기 테스트](../../inn/im-not-notion/src-tauri/tests/workspace.rs), [SFTP](../../inn/im-not-notion/tests/loopback_sftp.py), [머리말 보존](../../inn/im-not-notion/tests/frontmatter.test.mjs) |
+| [B44](#b44) | [Hugo·innk 로컬 테스트 환경](implementation/b44.md) | [package와 sources](../tools/local_preview/package.py), [Start-PreviewProcess와 Stop-PreviewProcess](../tools/local_preview/template/servers.ps1), [Manifest::open](../../inn/im-not-notion/src-tauri/src/local_preview.rs), [테스트 서버 화면](../../inn/im-not-notion/src/workspace/Launcher.svelte) | [실행·재시작·공개 범위](../tools/local_preview/check.py), [테스트 설정과 사이트 분리](../../inn/im-not-notion/src-tauri/src/local_preview.rs), [문서 검사](../src/tests.rs) |
+
+## B01
+
+`GET /blog/`은 날짜 내림차순 목록입니다. 같은 날짜라면 주소순입니다. `GET /blog/글경로/`는 글 하나를 엽니다. 서버는 요청마다 `content_dir`의 파일 정보를 확인하고 변경이 있으면 [목록을 다시 만듭니다](#b40). 같은 주소의 공개 글이 둘이면 중복 오류를 반환합니다.
+
+본문은 Comrak으로 변환하며 표, 취소선, 체크리스트와 자동 링크를 지원합니다. 원문 HTML은 실행하지 않습니다. 사이트 안의 글 링크는 공개 목록에서 찾습니다. 같은 폴더의 이미지도 본문 접근이 허용된 뒤 읽습니다. 작성자가 공개 본문에 직접 적은 텍스트나 외부 링크는 그대로 공개되므로 주의하세요.
+
+## B02
+
+`themes/<theme>/` 아래의 MiniJinja HTML 템플릿, CSS, 선택 사항인 [theme.toml](../themes/default/theme.toml)을 교체합니다. 화면마다 `site_title`과 `section`을 받습니다. 블로그에서는 `menu`와 `filter`도 사용합니다. 글 정보에는 `title`, `url`, `date`, `protected`, `category`, `tags`가 들어 있습니다.
+
+| 파일 | 전달 값 및 역할 |
+| --- | --- |
+| [home.html](../themes/default/home.html) | 홈에 최근 글 세 편 표시. 블로그와 [posts.html](../themes/default/posts.html) 공유 |
+| [index.html](../themes/default/index.html) | `posts`에 현재 페이지의 글, `heading`에 선택 이름, `pagination`에 건수와 이동 링크 전달 |
+| [navigation.html](../themes/default/navigation.html) | `menu.total`, `menu.categories`, `menu.tags`와 현재 `filter`로 메뉴 출력 |
+| [labels.html](../themes/default/labels.html) | 목록과 본문에 공통으로 쓰는 카테고리 경로와 태그 링크 |
+| [unlock.html](../themes/default/unlock.html) | `post`와 실패 여부 `failed`. `post.url`로 `password`를 POST하는 폼 |
+| [post.html](../themes/default/post.html) | `post`, 읽기 허용된 HTML `body`, `toc`, `series_posts`, `login`과 댓글. 본문에만 `safe` 적용 |
+| [base.html](../themes/default/base.html) | 공통 상단 메뉴와 블로그 전용 사이드바, RSS 자동 발견 태그 |
+| [style.css](../themes/default/style.css) | `GET /style.css`에서 제공하는 스타일시트 |
+| [article.js](../themes/default/article.js) | `GET /article.js`에서 제공하는 코드 복사와 이미지 확대 스크립트 |
+| [share.png](../themes/default/share.png) | `GET /share.png`에서 제공하는 공유 카드의 기본 이미지 |
+
+템플릿은 서버가 읽습니다. HTML 파일이나 콘텐츠 디렉터리를 웹 경로로 연결하지 않습니다. 테마에는 공개 기능의 활성화 여부를 `features`로 전달합니다. 비밀번호, 해시, DB 경로와 지역별 방문 통계는 전달하지 않습니다. 비공개 글은 해당 상세 화면에만 전달합니다.
+
+## B03
+
+`visibility: public`인 글만 목록과 RSS에 넣습니다. `private`은 [직접 주소](#b22)로만 열립니다. `draft` 또는 표시 속성을 생략한 글은 직접 접속해도 404입니다. 변경 사항은 다음 요청부터 반영됩니다.
+
+## B04
+
+`hash-password` 명령으로 만든 Argon2id 해시를 `password_hash`에 넣습니다. 개별 해시가 없으면 [공통 보호 설정](#b42)을 따릅니다. 빈 값과 해시 형식 오류는 일반 글로 처리하지 않습니다.
+
+보호 글의 GET은 입력 폼을 반환합니다. 같은 주소로 보낸 POST에서 비밀번호가 틀리면 403과 입력 폼을, 맞으면 본문을 반환합니다. 동시에 두 건까지 검증하고 초과 요청에는 429를 반환합니다. 열람 상태를 쿠키로 저장하지 않습니다. 응답은 `Cache-Control: private, no-store`를 사용합니다.
+
+## B05
+
+`GET /rss.xml`은 RSS 2.0입니다. 항목마다 제목, 절대 주소, 주소 기반 식별자와 날짜가 있다면 발행일을 제공합니다. 날짜는 UTC 자정으로 기록합니다. 공개된 보호 글도 포함합니다. 요약, 본문, 태그, 첨부파일과 해시는 포함하지 않습니다. 별도 JSON 목록은 없습니다.
+
+## B06
+
+`GET /blog/?category=개발/Rust`는 해당 분류와 하위 분류를 포함합니다. 폴더에서 유도한 기본 경로를 글의 `category`로 변경할 수 있습니다. 테마의 `category_depth`는 메뉴에 표시할 최대 깊이입니다. 0이면 전체입니다. 글을 열면 현재 분류 경로에서 보이는 가장 깊은 항목을 선택 색상으로 표시합니다.
+
+## B07
+
+`GET /blog/?tag=Rust`는 대소문자까지 일치하는 태그를 가진 글을 보여줍니다. 분류 선택은 한 번에 하나만 허용합니다. 공개 결과가 없는 필터는 404입니다. 비공개 글과 보호 글은 카테고리와 태그 집계에서 제외합니다.
+
+## B08
+
+`date: YYYY-MM-DD`를 작성일로 사용합니다. 목록, 본문, 보호 글 입력 화면에서 같은 날짜를 표시합니다. 날짜를 생략하면 날짜 표기와 RSS 발행일을 생략합니다.
+
+## B09
+
+`POST /comments/blog/{글 경로}/`에서 글별 댓글을 받고 [고유 ID](#b16)로 연결합니다. 공개와 보호 상태의 댓글은 별도로 보관하며 글 읽기 허용 이후에만 조회하고 등록합니다.
+
+## B10
+
+`GET /guestbook/`과 `POST /guestbook/`에서 공개 방명록을 처리합니다. 댓글과 방명록은 로컬 관리 포트에서 삭제할 수 있습니다.
+
+## B11
+
+연결 상대 IP로 추정한 국가와 도시별로 HTML 조회 수를 집계합니다. IP 원문은 저장하지 않습니다. 로컬 관리 화면의 `GET /`에서 확인합니다.
+
+## B12
+
+`GET /projects/`에서 콘텐츠 폴더의 `projects/` 아래 공개 문서를 프로젝트로 소개합니다. 일반 글과 RSS에서는 제외합니다.
+
+## B13
+
+홈, 블로그, 프로젝트, 방명록 순으로 상단 메뉴를 표시합니다. 블로그 목록과 글 화면에서만 [사이드바](../themes/default/navigation.html)를 보여주며, 카테고리와 태그 아래에 RSS 구독 링크를 둡니다. [기본 스타일](../themes/default/style.css)은 스크롤바 자리를 유지해 메뉴의 가로 이동을 막습니다.
+
+## B14
+
+`/blog/`와 글 화면에서 폴더 이름은 목록 링크이고 화살표는 하위 메뉴를 접고 펼칩니다. 테마의 `category_collapsible`과 `category_default_open`은 각각 접기 사용과 초기 펼침을 제어합니다. 둘 다 기본값은 `true`입니다. 기본 접힘에서도 현재 경로는 열립니다. 긴 메뉴는 본문과 별도로 스크롤됩니다.
+
+## B15
+
+일반 글과 보호 글의 주소는 `/blog/글경로/`입니다. 프로젝트는 `/projects/`를 유지합니다. 공개 상태인 글의 이전 주소로 들어오면 새 주소로 308 응답을 보냅니다. 파일을 옮기면 주소도 바뀝니다.
+
+## B16
+
+서버가 처음 읽는 블로그 글에 `id`가 없으면 UUID v4를 Markdown에 기록합니다. 파일을 옮기거나 이름을 바꿔도 같은 ID의 댓글이 유지됩니다. 기존 경로 기반 댓글은 최초 실행 시 한 번 이전합니다. 프로젝트와 방명록에는 적용하지 않습니다.
+
+## B17
+
+루프백 서버에서 `hot_reload = true`로 설정하면 현재 테마와 콘텐츠 폴더의 변경을 감지합니다. `GET /_reload.js`와 `GET /_reload`는 이때만 활성화됩니다. 화면에 보이는 탭만 버전을 확인하고 서버는 즉시 응답합니다. 여러 탭에서 카테고리를 이동할 때도 변경 확인 요청이 연결을 오래 점유하지 않습니다. CSS는 화면을 유지하며 교체하고 Markdown, 이미지, HTML과 테마 설정을 바꾸면 페이지를 다시 엽니다. 입력 중에는 갱신을 미루고 비밀번호 제출 응답과 관리 화면은 제외합니다.
+
+## B18
+
+댓글과 방명록은 닉네임을 생략하면 익명으로 등록합니다. 환경 변수로 설정된 Google·GitHub의 `/auth/{provider}/login`과 `/auth/{provider}/callback`에서 로그인하고 `POST /auth/logout`으로 로그아웃합니다.
+
+## B19
+
+`index.md` 옆이나 `images/` 아래에 이미지를 넣습니다. 단일 파일은 `글이름.assets/`를 사용합니다. 열람을 허용한 본문에만 로컬 이미지를 포함합니다.
+
+## B20
+
+`GET /blog/?series=이름`에서 공개 일반 글을 `series_order`와 작성일 순서로 읽습니다. 카테고리와 독립적으로 묶이며 상세 화면에도 같은 순서로 표시합니다.
+
+## B21
+
+열람 가능한 글의 제목마다 고유한 앵커를 만들고 테마에 `toc` 목록으로 제목, 단계와 ID를 전달합니다. 기본 위치는 본문 위입니다.
+
+## B22
+
+비공개 글은 목록, 메뉴, 태그, 시리즈, RSS와 링크 변환에서 제외합니다. 정확한 `/blog/글경로/`로 접근하면 일반 글과 같은 템플릿을 사용합니다. 비밀번호가 있으면 같은 주소에서 검증합니다.
+
+## B23
+
+`POST /comments/blog/{글 경로}/`와 `POST /guestbook/`에서 작성자 계정으로 수정·삭제합니다. 익명·닉네임 사용자는 작성 시 설정한 삭제 비밀번호를 직접 입력하거나 [기억한 정보](#b27)로 삭제할 수 있습니다. 보호 글은 글 비밀번호도 확인합니다.
+
+## B24
+
+관리 포트에서 `POST /delete/{id}`로 등록된 댓글과 방명록을 개별 삭제합니다. `POST /accounts`는 공급자와 계정 ID를 기준으로 차단, 해제 또는 전체 삭제를 처리합니다. 일괄 삭제는 확인이 필요합니다. 차단 시 신규 작성과 수정을 막고 본인 삭제를 허용합니다.
+
+## B25
+
+`POST /comments/blog/{글 경로}/` 또는 `POST /guestbook/`에서 삭제 비밀번호를 설정하면 같은 브라우저에서 다음 등록에 이름과 삭제 비밀번호를 재사용합니다. 페이지 이동이나 작성에 성공할 때마다 30분씩 갱신합니다. `POST /auth/logout`의 **기억 해제**로 종료할 수 있습니다.
+
+## B26
+
+`GET /blog/?q=검색어`는 공개 글의 제목·태그·본문에서 검색어를 모두 포함한 글을 찾습니다. 공개 보호 글은 제목만 검색합니다. 비공개 글, 초안과 프로젝트는 제외합니다. 카테고리·태그·시리즈 중 하나를 먼저 선택해 범위를 좁힐 수 있습니다.
+
+## B27
+
+같은 익명 세션에서 등록한 댓글과 방명록은 `POST /comments/blog/{글 경로}/`와 `POST /guestbook/`에서 삭제 비밀번호를 다시 입력하지 않고 삭제할 수 있습니다. 만료되거나 기억을 해제하면 다시 입력합니다. 보호 글 비밀번호 확인과 계정의 수정 권한은 유지합니다.
+
+## B28
+
+`GET /blog/{글 경로}/`의 본문과 댓글 사이에 같은 시리즈의 이전 글과 다음 글을 표시합니다. 이동할 수 있는 방향만 표시하며, 시리즈가 없거나 한 편뿐이면 생략합니다. 글 하단과 보호 글 입력 화면의 전체 목록 링크를 제거했습니다.
+
+## B29
+
+`GET /blog/?page=2`에서 두 번째 페이지를 엽니다. 분류와 검색을 적용한 뒤 기본 테마는 한 페이지에 글 10개를 표시합니다. [테마 설정](../themes/default/theme.toml)의 `posts_per_page`가 0이면 한 페이지에 모두 표시합니다.
+
+## B30
+
+블로그 목록과 글 화면에서 기본 테마는 사이드바에 태그 8개를 먼저 표시합니다. 더보기와 접기로 나머지를 열고 닫으며 선택한 태그는 보이는 영역에 둡니다. [테마 설정](../themes/default/theme.toml)의 `tag_limit`이 0이면 접지 않습니다.
+
+## B31
+
+본문을 읽을 때 Markdown 코드 블록에 지정한 언어를 Syntect로 분석합니다. 글자 색상은 테마에서 정의하며 언어가 없거나 분석에 실패하면 원문을 일반 텍스트로 표시합니다.
+
+## B32
+
+`GET /article.js`로 기본 테마의 코드 복사 버튼을 추가합니다. 클립보드를 사용할 수 없으면 코드 영역을 선택합니다.
+
+## B33
+
+기본 테마에서 본문 이미지를 클릭하거나 Enter 또는 Space를 누르면 대화상자에 크게 표시합니다. 원본 링크가 있는 이미지는 이동 동작을 유지합니다.
+
+## B34
+
+공개 페이지에 대표 주소와 설명을 넣습니다. `GET /robots.txt`에서 `GET /sitemap.xml`을 안내합니다. 비공개 글, 초안과 보호 글은 사이트맵에서 제외합니다.
+
+## B35
+
+공개 페이지의 제목, 주소, 설명과 이미지 정보를 Open Graph 태그로 제공합니다. 글의 `og_image` 값이 없거나 유효하지 않으면 테마의 `/share.png`를 사용합니다.
+
+## B36
+
+`POST /comments/blog/{글 경로}/`와 `POST /guestbook/`의 작성과 수정 요청을 같은 연결 IP 기준 60초에 12회로 제한합니다. 자동 등록 확인 필드에 값이 있으면 거절합니다.
+
+## B37
+
+`POST /comments/blog/{글 경로}/`에서 `parent_id`로 같은 글의 원댓글에 답글을 등록합니다. 한 단계까지 허용합니다. 원댓글이 삭제되면 답글은 남겨 두고 삭제 사실을 표시합니다.
+
+## B38
+
+`visits = true`일 때 `/blog/{글 경로}/`에서 본문을 열 때마다 글 ID별로 1회 집계합니다. 보호 글은 비밀번호 확인에 성공한 경우에만 집계하고 표시합니다. 홈과 목록에는 공개 일반 글의 조회 수만 표시합니다. 로컬 관리 화면의 `/#post-views`에서 비공개·보호 글을 포함한 집계를 확인할 수 있습니다.
+
+## B39
+
+`/blog/{글 경로}/` 본문에서 `![그림](images/pic.png){width=80% max-width=480px}`처럼 이미지마다 너비와 최대 너비를 지정합니다. 기본 테마는 원본 비율을 유지하며 본문 폭을 넘지 않도록 합니다.
+
+## B40
+
+`/blog/`, 글 상세, 검색, RSS 등에서 콘텐츠 변경을 검사한 후 동일한 글 목록과 메뉴, 검색용 텍스트를 재사용합니다. `python tools/benchmark.py`로 독립된 임시 저장소에서 성능을 측정합니다.
+
+## B41
+
+`innk check [--production] [--config 경로]`로 설정, 테마와 글을 변경 없이 검사합니다. `python tools/package.py`는 현재 OS용 실행 파일, 기본 테마와 예시 설정을 ZIP으로 묶습니다.
+
+## B42
+
+`innk hash-password --shared`로 생성한 `post_password_hash`를 서버 설정에 넣습니다. `protected: true`인 글과 프로젝트는 공통 비밀번호를 확인합니다. `password_hash`가 있으면 개별 비밀번호만 사용합니다. 공통 해시가 없을 때도 공통 보호 글은 잠겨 있습니다. `POST /blog/{글 경로}/`와 `POST /projects/{프로젝트 경로}/`에서 검증합니다.
+
+## B43
+
+연결한 서버의 설정이 글 형식을 결정합니다. innk는 `content_dir`의 Markdown을 읽고 일반 글의 UUID를 유지합니다. 편집기는 로컬 또는 SFTP에서 글과 이미지를 관리합니다. 서버 목록은 PC에, 사이트 설정은 서버 홈에 저장합니다. 공개 HTTP 편집 경로는 없습니다. [서버별 파일 규약](plan/profiles.md)에 입력 예시가 있습니다.
+
+## B44
+
+Windows에서 `start.cmd`를 실행하면 [Hugo](http://127.0.0.1:1313/)와 [innk](http://127.0.0.1:8082/)가 준비된 뒤 `INN.local.exe`가 [테스트 서버 목록](../tools/local_preview/template/INN.local.json)을 엽니다. [사용 방법](../tools/local_preview/template/README.md)에서 글 위치, 테스트용 비밀번호와 종료 방법을 확인할 수 있습니다. `stop.cmd`는 테스트 서버만 종료합니다.
+
+## 변경 기록 방법
+
+기능을 추가할 때 다음 번호를 부여하고 `implementation/b번호.md`에 입력, 처리 과정, 실패 시 동작과 확인 방법을 적습니다. 이 파일을 미리보기 서버에서 읽을 수 있도록 제목과 `visibility: public`을 지정합니다. 기능 목록과 구현 문서는 `cargo test --locked documentation_preview`로 확인합니다.
+
+같은 변경에 목록 행, 동작 설명, 구현 링크와 테스트를 포함합니다. 해당 모듈과 테스트에 같은 ID를 적습니다. 동작이 바뀌면 기존 ID의 문서와 테스트를 함께 수정합니다. 사용법이 바뀌면 README의 예제도 갱신합니다.
