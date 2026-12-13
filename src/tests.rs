@@ -177,6 +177,7 @@ async fn documentation_preview() {
         ("/blog/b51/", "openReplacePanel"),
         ("/blog/b52/", "fenceLayout"),
         ("/blog/b52/", "dispatchWithFences"),
+        ("/blog/b52/", "foldedOffset"),
         ("/blog/b52/", "check_code_fences"),
     ] {
         assert!(request(&app, path, None, 200).await.contains(marker));
