@@ -37,6 +37,8 @@ python tools/local_preview/check.py
 
 로컬에서는 같은 메뉴에서 **로컬 폴더**를 골라 이 프로젝트 폴더를 등록합니다. 문서 블로그는 **사이트 → 설정 파일**에 `docs/preview.toml`을 지정하세요. 설정이 없는 폴더는 일반 Markdown으로 엽니다. [편집과 저장](docs/implementation/b43.md) · [연결과 자동 로그인](docs/implementation/b45.md) · [검색과 태그](docs/implementation/b46.md) · [드래그앤드롭](docs/implementation/b47.md) · [서버별 설정 예시](docs/plan/profiles.md)
 
+탭 오른쪽의 [사이트 보기](docs/implementation/b48.md)는 현재 글 주소를 엽니다. 글이 없을 때만 홈으로 이동합니다. [연필 아이콘](docs/implementation/b49.md)이나 본문 더블 클릭으로 편집을 시작하면 그 자리에 이미지·글 속성·저장 아이콘이 나타납니다. 저장 상태는 하단에서 확인합니다.
+
 ## 로컬 핫리로드
 
 `config.toml`의 `[features]` 위에 `hot_reload = true`를 넣고 서버를 한 번 재시작하세요. 루프백 주소에서만 사용할 수 있으며 기본값은 `false`입니다. [문서 미리보기](docs/preview.toml)는 켜져 있습니다.

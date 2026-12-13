@@ -55,6 +55,8 @@
 | [B45](#b45) | [편집기 연결 메뉴와 자동 로그인](implementation/b45.md) | [연결 시작 connect](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/WorkspaceHost.svelte), [메뉴 chooseConnection](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/connections.ts), [설정 saveServer](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/SettingsPopup.svelte), [연결 open_server](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/workspace_service.rs), [최근 기록 remember_workspace](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/config_service.rs) | [메뉴 선택](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/connections.test.mjs), [일반·패키지 재실행](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/loopback_sftp.py), [Windows 앱](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_editor.py) |
 | [B46](#b46) | [편집기 본문 검색과 태그 필터](implementation/b46.md) | [검색 doSearch·refreshTagFilter](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/FileControlSection.svelte), [본문과 머리말 Workspace::search](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/search.rs), [태그 경로 filterTree](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/contentTree.ts), [위치 scrollToHighlight](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte) | [로컬 본문·태그](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/workspace.rs), [폴더 필터](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/content-tree.test.mjs), [SFTP](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/sftp.rs), [Windows 앱](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_editor.py) |
 | [B47](#b47) | [편집기 파일 트리와 드래그앤드롭](implementation/b47.md) | [공통 트리 createContentTree](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/contentTree.ts), [끌기 onNodePointerDown](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/treeDrag.ts), [이름 변경 handleEdit](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/TreeNode.svelte), [폴더 move_directory·remove_entry](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/entries.rs), [탭 renameOpenTabs](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/stores.ts) | [탭·이동](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/content-tree.test.mjs), [폴더·첨부](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/workspace.rs), [SFTP](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/sftp.rs), [Windows 앱](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_editor.py) |
+| [B48](#b48) | [편집기에서 현재 글의 사이트 주소 열기](implementation/b48.md) | [사이트 open_server](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/workspace_service.rs), [문서 Workspace::document](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/mod.rs), [주소 page_url](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/profile.rs), [브라우저 openPage](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/topbar/TopBar.svelte) | [주소 규칙](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/workspace.rs), [실제 사이트](../tools/check_workspace.py), [탭·이동·숨김](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_editor.py) |
+| [B49](#b49) | [편집기 탭의 작업 아이콘과 저장 상태](implementation/b49.md) | [작업 위치 TopBar](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/topbar/TopBar.svelte), [편집 enterEditMode·attach·saveContent](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte), [하단 StatusBar](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/component/StatusBar.svelte) | [Windows 앱 check_editor](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_editor.py), [문서 미리보기](../src/tests.rs) |
 
 ## B01
 
@@ -262,6 +264,14 @@ Windows에서 `start.cmd`를 실행하면 [Hugo](http://127.0.0.1:1313/)와 [inn
 ## B47
 
 같은 파일 트리에서 글·폴더를 만들고 여러 단계로 펼치거나 접습니다. 드래그앤드롭, 우클릭 메뉴와 F2로 옮기거나 이름을 바꾸면 첨부와 열린 탭을 갱신합니다. 삭제는 경로 확인 후 처리합니다. SSH 도구와 Hugo 전용 도구의 사용 여부는 실제 연결이 결정합니다.
+
+## B48
+
+탭 오른쪽 **사이트 보기**는 현재 글의 주소를 엽니다. 글을 옮기거나 탭을 바꾸면 대상도 바뀝니다. 열린 글이 없으면 사이트 홈을 엽니다.
+
+## B49
+
+글을 읽을 때는 탭 오른쪽에 연필 아이콘이 있습니다. 편집할 때는 이미지·글 속성·저장 아이콘이 같은 자리에 나타납니다. 하단 상태바에서 미저장 여부와 마지막 저장 시각을 확인합니다.
 
 ## 변경 기록 방법
 
