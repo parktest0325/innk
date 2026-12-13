@@ -59,6 +59,7 @@
 | [B49](#b49) | [편집기 글 속성과 저장 상태](implementation/b49.md) | [작업 위치 TopBar](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/topbar/TopBar.svelte), [편집 toggleProperties·handlePreviewDblClick·handlePaste·saveContent](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte), [하단 StatusBar](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/component/StatusBar.svelte) | [Windows 앱 check_editor](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_editor.py), [문서 미리보기](../src/tests.rs) |
 | [B50](#b50) | [INN 편집기의 VS Code 스타일 테마](implementation/b50.md) | [테마 cycleTheme·darkTheme](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/theme.ts), [화면 색상](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/styles.css), [사이드바 selectView](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/Sidebar.svelte), [탭 alignTabs](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/topbar/TabBar.svelte), [편집 markdownExtensions](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/markdownEditor.ts), [커서 updateCursor](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte) | [Windows 앱 check_theme·check_editor](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_editor.py), [문서 미리보기](../src/tests.rs) |
 | [B51](#b51) | [현재 글 찾기와 바꾸기](implementation/b51.md) | [패널 등록 createFindPanel·openReplacePanel](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/markdownEditor.ts), [검색과 선택 change·refresh](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/FindPanel.svelte), [이미지 검색 buildImageDecorations](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte) | [Windows 앱 check_find_and_images](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_editor.py), [문서 미리보기](../src/tests.rs) |
+| [B52](#b52) | [커서가 있는 코드 블록 편집](implementation/b52.md) | [구분자와 위치 보정 codeFences·fenceLayout·dispatchWithFences](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/codeFences.ts), [등록 markdownExtensions](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/markdownEditor.ts), [읽기·편집 toPreviewBlocks·createEditorView](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte) | [구분자와 선택](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/frontmatter.test.mjs), [Windows 앱 check_code_fences](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_editor.py), [문서 미리보기](../src/tests.rs) |
 
 ## B01
 
@@ -282,6 +283,10 @@ INN 편집기의 왼쪽 아이콘 막대에서 탐색기, 검색, 서버 도구,
 ## B51
 
 본문을 편집할 때 `Ctrl+F`로 현재 글을 찾고 `Ctrl+H`로 바꾸기를 엽니다. 일치하는 위치와 전체 개수를 확인하며 대소문자, 단어 단위, 정규식 조건을 바꿀 수 있습니다. `Esc`로 찾기 창을 닫으면 편집을 계속할 수 있습니다.
+
+## B52
+
+INN에서 코드를 두 번 클릭하거나 편집 중에 커서를 옮기면 해당 코드 블록의 구분자와 언어 이름만 나타납니다. 다른 블록은 코드만 표시합니다. 원문 줄 번호를 유지하고 편집을 시작한 줄이 화면에서 밀리지 않도록 스크롤을 조절합니다.
 
 ## 변경 기록 방법
 

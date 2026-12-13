@@ -41,6 +41,8 @@ python tools/local_preview/check.py
 
 [INN 편집기 테마](docs/implementation/b50.md)는 왼쪽 아래 모니터·해·달 아이콘으로 시스템, 밝게, 어둡게를 전환합니다. 파일 아이콘은 탐색기, 돋보기는 연결한 폴더 전체 검색입니다. [현재 글 찾기와 바꾸기](docs/implementation/b51.md)는 편집 중 `Ctrl+F`와 `Ctrl+H`로 엽니다. 이 설정은 방문자용 블로그에 적용되지 않습니다.
 
+[코드 블록 편집](docs/implementation/b52.md) 중에는 커서가 있는 블록의 구분자와 언어 이름만 보입니다. 다른 블록은 코드만 보여 줍니다. 읽기 화면에서는 코드를 두 번 클릭해 바로 편집할 수 있습니다.
+
 ## 로컬 핫리로드
 
 `config.toml`의 `[features]` 위에 `hot_reload = true`를 넣고 서버를 한 번 재시작하세요. 루프백 주소에서만 사용할 수 있으며 기본값은 `false`입니다. [문서 미리보기](docs/preview.toml)는 켜져 있습니다.
