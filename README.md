@@ -33,9 +33,9 @@ python tools/local_preview/check.py
 
 이미 빌드한 두 릴리스를 사용하려면 첫 명령에 `--built`를 붙입니다. 생성한 `target/inn-local-windows-amd64.zip`에는 실행에 필요한 두 테마와 예제가 포함됩니다. 기존 폴더는 덮어쓰지 않습니다.
 
-[관리 앱](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/docs/guide/WORKSPACES.md)에서 서버 설정을 열고 SSH 서버를 등록합니다. **사이트** 탭에서 `innk`를 선택하고 실행 폴더(예를 들어 `/srv/innk`)와 설정 경로를 저장하세요. 접속할 때마다 서버 설정에서 글 규칙을 읽습니다. 기존 Hugo 등록은 그대로 사용할 수 있습니다.
+[관리 앱](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/docs/guide/WORKSPACES.md) 왼쪽 위에서 **연결 메뉴 → 연결 추가 → SSH 서버**를 엽니다. **사이트** 탭에서 `innk`를 선택하고 실행 폴더(예를 들어 `/srv/innk`)와 설정 경로를 저장하세요. 앱을 다시 실행하면 마지막으로 연결한 항목을 자동으로 엽니다. 기존 Hugo 등록도 사용할 수 있습니다.
 
-로컬 테스트는 서버 선택 화면에서 이 프로젝트 폴더를 열면 됩니다. 문서 블로그를 편집하려면 다른 설정 파일로 `docs/preview.toml`을 지정하세요. [편집과 저장 동작](docs/implementation/b43.md) · [서버별 설정 예시](docs/plan/profiles.md)
+로컬에서는 같은 메뉴에서 **로컬 폴더**를 골라 이 프로젝트 폴더를 등록합니다. 문서 블로그는 **사이트 → 설정 파일**에 `docs/preview.toml`을 지정하세요. 설정이 없는 폴더는 일반 Markdown으로 엽니다. [편집과 저장](docs/implementation/b43.md) · [연결과 자동 로그인](docs/implementation/b45.md) · [검색과 태그](docs/implementation/b46.md) · [드래그앤드롭](docs/implementation/b47.md) · [서버별 설정 예시](docs/plan/profiles.md)
 
 ## 로컬 핫리로드
 

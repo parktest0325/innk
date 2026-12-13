@@ -4,7 +4,7 @@
 
 **목표는 im-not-notion 한 곳에서 Hugo 사이트와 innk 사이트를 각각 열고 글을 관리하는 것이다.** 기존 Hugo 글은 변환 없이 계속 편집한다. innk는 편집 앱이 없어도 Markdown만으로 실행된다. 두 사이트를 자동 동기화하지 않는다.
 
-**서버를 선택하면 그 서버에 연결한 글 규칙이 적용된다.** 시작할 때 마지막 서버로 연결한다. 서버를 등록·변경할 때 사이트 정보를 한 번 저장한다. 첫 화면이나 글 작성 화면에서 형식을 고를 필요가 없다.
+**연결한 사이트가 글 규칙을 결정한다.** 편집기에서 마지막으로 연 서버에 로그인하거나 폴더를 복원한다. 왼쪽 위 메뉴로 SSH 서버와 폴더를 함께 등록하고 관리한다.
 
 ## 무엇을 어디에서 바꾸는가
 
@@ -32,7 +32,7 @@
 ## 바로 확인하기
 
 - [B44 로컬 환경](../implementation/b44.md)은 같은 편집기에서 실제 Hugo와 innk를 테스트할 수 있는 Windows 패키지다. [시작과 종료](../../tools/local_preview/template/README.md) · [패키지 검사](../../tools/local_preview/check.py)
-- [사용 방법](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/docs/guide/WORKSPACES.md)과 [B43 구현 문서](../implementation/b43.md)에 사이트 등록, 글 작성, 저장과 이동 절차가 있다.
+- [사용 방법](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/docs/guide/WORKSPACES.md) · [서버별 글 규칙](../implementation/b43.md) · [연결과 자동 로그인](../implementation/b45.md) · [편집기 검색](../implementation/b46.md) · [공통 파일 트리](../implementation/b47.md)
 - [관리 앱 구현](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/docs/internal/WORKSPACES.md)은 엔진을 추가할 때 필요한 코드와 기존 Hugo의 호환 범위를 설명한다.
 - 블로그 루트에서 `python tools/check_workspace.py`를 실행하면 임시 파일 생성부터 실제 Hugo 출력과 innk HTTP 응답 검사까지 이어진다.
 

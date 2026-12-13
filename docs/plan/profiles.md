@@ -15,7 +15,7 @@
 
 ## 서버에 연결하는 방식
 
-1. PC의 `~/.inn_config.json`은 서버 목록과 마지막으로 사용한 서버 ID를 보관한다. 기존 사용자 설정을 마이그레이션하려고 접속만으로 파일을 다시 쓰지 않는다.
+1. [공통 연결 메뉴](../implementation/b45.md)는 PC의 `~/.inn_config.json`에서 서버와 로컬 폴더 목록, 마지막 성공 ID를 읽는다. 테스트 패키지는 같은 형식으로 `INN.local.client.json`을 사용한다. 로컬 항목의 `local`에는 루트, 선택적 설정 경로·포트와 단축키를 보관한다.
 2. 연결하면 해당 서버의 `~/.inn_server_config.json`에서 `cms_config`를 읽는다. 엔진을 생략한 구형 설정은 Hugo로 유지하고 모르는 엔진은 거부한다.
 3. 기존 Hugo 서버는 같은 편집기에서 `hugo_config`로 기존 섹션과 전용 도구를 연다. innk 서버는 `innk_config.base_path` 기준으로 `config_path`의 TOML을 열고 실제 `content_dir`을 결정한다. 글을 열 때 형식을 선택하지 않는다.
 4. 로컬 미리보기는 지정한 TOML 또는 루트의 설정으로 판별한다. 설정이 없는 일반 폴더는 Markdown으로 연다. 여러 사이트 설정이 있으면 파일을 지정한다.

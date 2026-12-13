@@ -4,7 +4,7 @@
 
 ## 구현한 구조
 
-사이트는 서버마다 한 번 등록한다. [시작 화면](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/Launcher.svelte)은 서버 ID를 넘기고, [Rust 연결 서비스](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/workspace_service.rs)가 그 서버의 설정으로 작업 폴더를 연다. 시작 화면과 새 글 대화상자에는 형식 선택이 없다.
+[편집기](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/WorkspaceHost.svelte)가 마지막 연결 ID를 넘기고, [Rust 연결 서비스](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/workspace_service.rs)가 해당 폴더나 SFTP 서버의 설정으로 작업을 연다. 추가와 변경은 왼쪽 위 메뉴에서 처리한다.
 
 | 작업 | 공통 코드 | 엔진별 차이 |
 | --- | --- | --- |
@@ -18,13 +18,17 @@
 - [x] **CMS-01 · 기존 설정** — [설정 회귀 테스트](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/types/config/cms_config.rs)로 단일 `content_path`, 복수 `content_paths`, 엔진 생략과 미지원 엔진 처리를 확인했다. 변경 전 앱은 Rust 테스트가 없었고 Svelte 검사에서 오류 4개와 경고 5개가 나왔다.
 - [x] **CMS-02 · 파일 처리** — [폴더 테스트](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/workspace.rs)에서 선택한 루트 안의 Markdown만 다루고 기존 파일과 겹치는 새 경로를 거부했다.
 - [x] **CMS-03 · 사이트 규칙** — 등록한 서버의 설정을 적용했다. 로컬은 TOML을 한 번 읽고 판별하며 모호한 설정은 사용자가 파일을 지정하도록 안내한다.
-- [x] **CMS-04 · 앱 진입과 전환** — Windows 앱에서 최근 서버 자동 연결, 서버 전환과 로컬 열기를 확인했다. [작업 ID 검사](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/commands/workspace_command.rs)와 [서버별 섹션 트리](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/hugoTree.ts)로 이전 응답을 구별한다.
+- [x] **CMS-04 · 앱 진입과 전환** — Windows 앱에서 최근 서버 자동 연결, 서버 전환과 로컬 열기를 확인했다. [작업 ID 검사](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/commands/workspace_command.rs)와 [공통 파일 트리](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/contentTree.ts)로 이전 응답을 구별한다.
 - [x] **CMS-05 · 원격 편집** — [임시 SFTP 테스트](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/loopback_sftp.py)에서 두 서버의 같은 상대경로를 열고, 서버 목록 편집과 사이트 저장을 구분했다. 원격 사이트의 추가 필드와 다른 서버의 설정을 보존했다.
 - [x] **CMS-06 · 글 편집** — [폼 테스트](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/frontmatter.test.mjs)로 프로필별 필드, YAML 주석, 사용자 정의 값, CRLF를 확인했다. innk 일반 글에는 UUID를 한 번만 붙인다.
 - [x] **CMS-07 · 충돌** — 파일 변경·삭제 후 저장, 이동, 첨부를 거부한다. SFTP v3의 교체 실패와 원본 복구를 [원격 테스트](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/sftp.rs)에서 확인했다.
 - [x] **CMS-08 · 첨부와 이동** — 단일 글과 묶음 글을 옮겨 이미지와 ID를 확인했다. [임시 글 생성](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/render_sites.rs) 후 [실제 두 엔진의 출력](../../tools/check_workspace.py)을 검사한다.
 
 - [x] **CMS-11 · 로컬 테스트 패키지** — [INN.local.exe의 전용 설정](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/local_preview.rs)과 [시작·종료](../../tools/local_preview/template/servers.ps1)를 추가했다. [B44](../implementation/b44.md)와 [검사](../../tools/local_preview/check.py)에서 서버·글 분리, 포트 충돌과 재시작을 확인했다.
+
+- [x] **CMS-12 · [연결 관리](../implementation/b45.md)**에서 SSH, 로컬 블로그, Markdown 폴더를 같은 메뉴에 등록하고 최근 성공 항목을 복원한다.
+- [x] **CMS-13 · [검색과 태그](../implementation/b46.md)**에서 본문 일치 줄 이동과 OR·AND 필터를 지원한다.
+- [x] **CMS-14 · [파일 트리](../implementation/b47.md)**에서 글과 폴더의 드래그앤드롭, 전체 펼침·접기, 우클릭과 탭 갱신을 공통으로 처리한다.
 
 ## 후속 판단
 
