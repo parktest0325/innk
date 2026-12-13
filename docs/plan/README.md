@@ -32,7 +32,7 @@
 ## 바로 확인하기
 
 - [B44 로컬 환경](../implementation/b44.md)은 같은 편집기에서 실제 Hugo와 innk를 테스트할 수 있는 Windows 패키지다. [시작과 종료](../../tools/local_preview/template/README.md) · [패키지 검사](../../tools/local_preview/check.py)
-- [사용 방법](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/docs/guide/WORKSPACES.md) · [서버별 글 규칙](../implementation/b43.md) · [연결과 자동 로그인](../implementation/b45.md) · [편집기 검색](../implementation/b46.md) · [공통 파일 트리](../implementation/b47.md) · [현재 글 열기](../implementation/b48.md) · [글 속성과 저장 상태](../implementation/b49.md) · [편집기 테마](../implementation/b50.md)
+- [사용 방법](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/docs/guide/WORKSPACES.md) · [서버별 글 규칙](../implementation/b43.md) · [연결과 자동 로그인](../implementation/b45.md) · [편집기 검색](../implementation/b46.md) · [공통 파일 트리](../implementation/b47.md) · [현재 글 열기](../implementation/b48.md) · [글 속성과 저장 상태](../implementation/b49.md) · [편집기 테마](../implementation/b50.md) · [현재 글 찾기와 바꾸기](../implementation/b51.md)
 - [관리 앱 구현](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/docs/internal/WORKSPACES.md)은 엔진을 추가할 때 필요한 코드와 기존 Hugo의 호환 범위를 설명한다.
 - 블로그 루트에서 `python tools/check_workspace.py`를 실행하면 임시 파일 생성부터 실제 Hugo 출력과 innk HTTP 응답 검사까지 이어진다.
 
