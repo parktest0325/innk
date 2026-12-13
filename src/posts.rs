@@ -1,4 +1,7 @@
 //! [B01](../docs/features.md#b01) · [B03](../docs/features.md#b03) · [B04](../docs/features.md#b04) · [B08](../docs/features.md#b08)
+mod listing;
+pub use listing::Page;
+
 use std::{
     collections::BTreeMap,
     fs,
@@ -69,7 +72,7 @@ pub struct Post {
     pub og_image: Option<String>,
     source: PathBuf,
     markdown: String,
-    search: OnceLock<(String, String)>,
+    search: listing::Search,
     protection: Protection,
 }
 
@@ -87,25 +90,13 @@ impl Post {
     }
 }
 
-// B26. 검색된 위치 앞뒤를 원래 대소문자로 표시한다. 한글도 문자 경계에서 자른다.
-fn excerpt(text: &str, offset: usize) -> String {
-    let start = offset.saturating_sub(35);
-    let mut chars = text.chars().skip(start);
-    let mut snippet = String::new();
-    if start > 0 {
-        snippet.push('…');
-    }
-    snippet.extend(chars.by_ref().take(140));
-    if chars.next().is_some() {
-        snippet.push('…');
-    }
-    snippet
-}
-
 #[derive(Default)]
 pub struct Catalog {
     menu: OnceLock<minijinja::Value>,
-    posts: BTreeMap<String, Post>,
+    // B40. 공개 주소와 목록은 같은 벡터에서 글의 위치를 참조한다.
+    posts: Vec<Post>,
+    routes: BTreeMap<String, usize>,
+    order: listing::Order,
     // B22. 직접 주소를 열 때만 조회한다. 목록과 링크 변환에는 사용하지 않는다.
     unlisted: BTreeMap<String, Post>,
     sources: BTreeMap<PathBuf, String>,
@@ -117,6 +108,7 @@ impl Catalog {
     pub fn load(root: &Path) -> Result<Self> {
         let mut catalog = Self::default();
         catalog.scan(root, root, false)?;
+        catalog.order = listing::Order::build(&catalog.posts, &catalog.routes);
         Ok(catalog)
     }
 
@@ -127,7 +119,7 @@ impl Catalog {
         if !has_shared_hash
             && let Some(post) = catalog
                 .posts
-                .values()
+                .iter()
                 .chain(catalog.unlisted.values())
                 .find(|post| matches!(post.protection, Protection::Shared))
         {
@@ -146,79 +138,8 @@ impl Catalog {
         })
     }
 
-    pub fn entries(&self) -> Vec<&Entry> {
-        let mut entries: Vec<_> = self
-            .posts
-            .values()
-            .filter(|p| !p.entry.project)
-            .map(|p| &p.entry)
-            .collect();
-        entries.sort_by_key(|p| std::cmp::Reverse(p.date));
-        entries
-    }
-
-    // B26. 공개 목록의 정렬과 필터를 유지하고 보호 글은 제목만 비교한다.
-    pub fn search<'a>(
-        &'a self,
-        entries: &mut Vec<&Entry>,
-        query: &str,
-    ) -> BTreeMap<&'a str, String> {
-        let mut excerpts = BTreeMap::new();
-        let query = query.to_lowercase();
-        let terms: Vec<_> = query.split_whitespace().collect();
-        if terms.is_empty() {
-            return excerpts;
-        }
-        let by_url: std::collections::HashMap<_, _> = self
-            .posts
-            .values()
-            .map(|post| (post.entry.url.as_str(), post))
-            .collect();
-        entries.retain(|entry| {
-            let title = entry.title.to_lowercase();
-            if entry.protected {
-                return terms.iter().all(|term| title.contains(term));
-            }
-            let tags: Vec<_> = entry.tags.iter().map(|t| t.name.to_lowercase()).collect();
-            let needed: Vec<_> = terms
-                .iter()
-                .copied()
-                .filter(|&term| !title.contains(term) && !tags.iter().any(|tag| tag.contains(term)))
-                .collect();
-            if needed.is_empty() {
-                return true;
-            }
-            let post = by_url[entry.url.as_str()];
-            let (text, folded) = post.search.get_or_init(|| {
-                let text = markdown::search_text(&post.markdown, &post.source, self);
-                let folded = text.to_lowercase();
-                (text, folded)
-            });
-            let mut first = folded.len();
-            for term in needed {
-                let Some(pos) = folded.find(term) else {
-                    return false;
-                };
-                first = first.min(pos);
-            }
-            excerpts.insert(
-                post.entry.url.as_str(),
-                excerpt(text, folded[..first].chars().count()),
-            );
-            true
-        });
-        excerpts
-    }
-
-    // B12. 프로젝트 소개는 일반 글 목록, 분류 및 RSS에서 분리한다.
-    pub fn projects(&self) -> Vec<&Post> {
-        let mut projects: Vec<_> = self.posts.values().filter(|p| p.entry.project).collect();
-        projects.sort_by_key(|p| std::cmp::Reverse(p.entry.date));
-        projects
-    }
-
     pub fn get(&self, path: &str) -> Option<&Post> {
-        self.posts.get(path)
+        self.routes.get(path).map(|&idx| &self.posts[idx])
     }
 
     pub fn unlisted(&self, path: &str) -> Option<&Post> {
@@ -235,7 +156,7 @@ impl Catalog {
         counts: &std::collections::HashMap<String, i64>,
     ) -> BTreeMap<&str, i64> {
         self.posts
-            .values()
+            .iter()
             .filter(|p| !p.entry.protected)
             .filter_map(|p| {
                 let id = p.id?;
@@ -248,7 +169,7 @@ impl Catalog {
     // B24, B38. 로컬 관리에 한해 비공개 글의 제목과 표시 상태를 조회한다.
     pub fn admin_entries(&self) -> impl Iterator<Item = (String, (&Entry, bool))> {
         self.posts
-            .values()
+            .iter()
             .map(|p| (p, false))
             .chain(self.unlisted.values().map(|p| (p, true)))
             .filter_map(|(post, private)| {
@@ -301,14 +222,15 @@ impl Catalog {
                     continue;
                 }
                 ensure!(
-                    !self.posts.contains_key(&key) && !self.unlisted.contains_key(&key),
+                    !self.routes.contains_key(&key) && !self.unlisted.contains_key(&key),
                     "글 주소 중복: {key}"
                 );
                 if visibility == Visibility::Private {
                     self.unlisted.insert(key, post);
                 } else {
                     self.sources.insert(path, post.entry.url.clone());
-                    self.posts.insert(key, post);
+                    self.routes.insert(key, self.posts.len());
+                    self.posts.push(post);
                 }
             }
         }
@@ -482,7 +404,7 @@ fn parse(path: &Path, relative: &Path, check: bool) -> Result<(String, Post, Vis
         },
         source: path.to_owned(),
         markdown: body.to_owned(),
-        search: OnceLock::new(),
+        search: listing::Search::default(),
         protection: meta.password_hash,
     };
     Ok((key, post, meta.visibility))

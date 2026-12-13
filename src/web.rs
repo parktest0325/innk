@@ -15,7 +15,12 @@ use tokio::sync::Semaphore;
 use crate::login::{Guest, guest_activity};
 use crate::navigation::Filter;
 use crate::storage::{GUESTBOOK, LOCKED, Moderation, Outcome, Store, Submission};
-use crate::{Config, feed, posts::Catalog, reload, theme::Theme};
+use crate::{
+    Config, feed,
+    posts::{Catalog, Page},
+    reload,
+    theme::Theme,
+};
 
 struct Blog {
     catalog: Arc<reload::CatalogCache>,
@@ -247,22 +252,12 @@ async fn index(State(blog): App, Query(mut filter): Query<Filter>) -> Response {
         return (StatusCode::BAD_REQUEST, "검색어는 100자 이내로 입력하세요.").into_response();
     }
     with_posts(blog, move |blog, posts| {
-        let mut entries = posts.entries();
-        let menu = posts.menu();
-        let Some(heading) = filter.select(&mut entries) else {
-            return Ok(StatusCode::NOT_FOUND.into_response());
-        };
-        let mut excerpts = posts.search(&mut entries, &filter.q);
-        // B29. 메뉴와 검색 건수는 전체를 기준으로 하고 본문 발췌도 현재 페이지만 전달한다.
+        // B26, B29, B40. 분류, 검색 결과와 페이지 범위를 같은 목록에서 구한다.
         let theme = blog.theme();
-        let Some(pagination) = filter.paginate(entries.len(), theme.posts_per_page) else {
+        let Some(Page { entries, heading, pagination, excerpts }) = posts.page(&filter, theme.posts_per_page) else {
             return Ok(StatusCode::NOT_FOUND.into_response());
         };
-        let entries = &entries[pagination.range.clone()];
-        if !excerpts.is_empty() {
-            let urls: std::collections::HashSet<_> = entries.iter().map(|e| e.url.as_str()).collect();
-            excerpts.retain(|url, _| urls.contains(url));
-        }
+        let menu = posts.menu();
         let scope_url = filter.scope_url();
         let seo = filter.q.is_empty().then(|| {
             let title = if heading.is_empty() { "블로그" } else { &heading };
@@ -302,7 +297,7 @@ async fn sitemap(State(blog): App) -> Response {
             add(path)?;
         }
         if blog.config.features.guestbook { add(GUESTBOOK)?; }
-        for entry in posts.entries().into_iter().chain(posts.projects().into_iter().map(|p| &p.entry)) {
+        for entry in posts.entries().into_iter().chain(posts.projects().map(|p| &p.entry)) {
             if !entry.protected { add(&entry.url)?; }
         }
         xml.push_str("</urlset>");
@@ -462,11 +457,7 @@ async fn article(
             } else {
                 Vec::new()
             };
-            let series_posts = post.entry.series.as_ref().map(|series| {
-                let mut parts = posts.entries();
-                crate::navigation::select_series(&mut parts, &series.name);
-                parts
-            }).unwrap_or_default();
+            let series_posts = posts.series(&post.entry);
             let login = blog.accounts.view(author.as_ref(), new_guest.as_ref().or(guest.as_ref()), &post.entry.url);
             let seo = (unlisted.is_none() && !post.entry.protected).then(|| blog.meta(
                 &post.entry.url, &post.entry.title,
@@ -588,7 +579,6 @@ async fn projects(State(blog): App) -> Response {
     with_posts(blog, |blog, posts| {
         let projects: Vec<_> = posts
             .projects()
-            .into_iter()
             .map(|p| {
                 context! {
                     entry => p.entry, body => p.read(posts,None,None).map(|d| d.html)

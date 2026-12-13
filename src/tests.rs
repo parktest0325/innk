@@ -1386,12 +1386,17 @@ fn catalog_cache() {
     write(dir, "post.md", &meta, "before");
     let initial = cache.current(dir).unwrap();
     assert!(Arc::ptr_eq(&initial, &cache.current(dir).unwrap()));
-    assert_eq!(initial.search(&mut initial.entries(), "before").len(), 1);
+    let excerpts = |catalog: &crate::posts::Catalog, term: &str| {
+        let mut filter = crate::navigation::Filter::default();
+        filter.q = term.into();
+        catalog.page(&filter, 10).unwrap().excerpts.len()
+    };
+    assert_eq!(excerpts(&initial, "before"), 1);
     write(dir, "post.md", &meta, "changed body");
     let updated = cache.current(dir).unwrap();
     assert!(!Arc::ptr_eq(&initial, &updated));
-    assert!(updated.search(&mut updated.entries(), "before").is_empty());
-    assert_eq!(updated.search(&mut updated.entries(), "changed").len(), 1);
+    assert_eq!(excerpts(&updated, "before"), 0);
+    assert_eq!(excerpts(&updated, "changed"), 1);
     write(dir, "duplicate.md", &meta, "conflict");
     assert!(cache.current(dir).is_err());
     fs::remove_file(dir.join("duplicate.md")).unwrap();

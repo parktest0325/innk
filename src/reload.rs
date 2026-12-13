@@ -12,10 +12,11 @@ use axum::{
 };
 use serde::Deserialize;
 use std::{
-    collections::BTreeMap,
+    collections::HashMap,
+    ffi::OsString,
     fs,
     net::SocketAddr,
-    path::{Path, PathBuf},
+    path::Path,
     sync::{Arc, Mutex},
     thread,
     time::{Duration, SystemTime},
@@ -46,7 +47,8 @@ struct Stamp {
     changed: (i64, i64),
 }
 
-type Files = BTreeMap<PathBuf, Stamp>;
+// B17, B40. 파일 변경은 경로와 상태의 일치 여부만 비교한다. 표시 순서는 Catalog가 관리한다.
+type Files = HashMap<OsString, Stamp>;
 
 // 콘텐츠 폴더만 재귀적으로 검사한다. 임시 파일, 숨김 폴더와 심볼릭 링크는 건너뛴다.
 fn scan(dir: &Path, content: bool, files: &mut Files) -> Result<()> {
@@ -65,13 +67,11 @@ fn scan(dir: &Path, content: bool, files: &mut Files) -> Result<()> {
             continue;
         }
         let tracked = if content {
-            matches!(
-                path.extension()
-                    .and_then(|s| s.to_str())
-                    .map(str::to_ascii_lowercase)
-                    .as_deref(),
-                Some("md" | "png" | "jpg" | "jpeg" | "webp" | "gif" | "svg")
-            )
+            name.rsplit_once('.').is_some_and(|(_, extension)| {
+                ["md", "png", "jpg", "jpeg", "webp", "gif", "svg"]
+                    .iter()
+                    .any(|ext| extension.eq_ignore_ascii_case(ext))
+            })
         } else {
             name.ends_with(".html")
                 || matches!(
@@ -84,7 +84,7 @@ fn scan(dir: &Path, content: bool, files: &mut Files) -> Result<()> {
             #[cfg(unix)]
             use std::os::unix::fs::MetadataExt;
             files.insert(
-                path,
+                path.into_os_string(),
                 Stamp {
                     modified: meta.modified()?,
                     created: meta.created().ok(),
@@ -159,7 +159,7 @@ pub fn start(config: &Config, theme: Theme, catalog: Arc<CatalogCache>) -> Resul
     let mut templates = files(&dir, false)?;
     let mut failed = None;
     let mut content = files(&root, true)?;
-    let css = dir.join("style.css");
+    let css = dir.join("style.css").into_os_string();
     thread::Builder::new()
         .name("innk-reload".into())
         .spawn(move || {

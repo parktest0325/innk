@@ -60,6 +60,26 @@ pub struct Filter {
     pub q: String,
 }
 
+// 요청당 한 분류만 허용한다. 목록 선택과 페이지 링크에 같은 규칙을 사용한다.
+#[derive(Clone, Copy)]
+pub enum Scope<'a> {
+    All,
+    Category(&'a str),
+    Tag(&'a str),
+    Series(&'a str),
+}
+
+impl Scope<'_> {
+    pub fn heading(self) -> String {
+        match self {
+            Self::All => String::new(),
+            Self::Category(path) => path.replace('/', " / "),
+            Self::Tag(name) => format!("#{name}"),
+            Self::Series(name) => format!("시리즈 · {name}"),
+        }
+    }
+}
+
 impl Filter {
     pub fn canonical_path(&self) -> String {
         self.page_url(self.page.unwrap_or(1))
@@ -73,17 +93,27 @@ impl Filter {
             || !self.q.trim().is_empty()
     }
 
-    fn scope(&self) -> Option<(&str, &str)> {
-        for (kind, value) in [
-            ("category", &self.category),
-            ("tag", &self.tag),
-            ("series", &self.series),
-        ] {
-            if let Some(value) = value {
-                return Some((kind, value));
-            }
+    pub fn select(&self) -> Option<Scope<'_>> {
+        match (
+            self.category.as_deref(),
+            self.tag.as_deref(),
+            self.series.as_deref(),
+        ) {
+            (None, None, None) => Some(Scope::All),
+            (Some(path), None, None) => Some(Scope::Category(path)),
+            (None, Some(name), None) => Some(Scope::Tag(name)),
+            (None, None, Some(name)) => Some(Scope::Series(name)),
+            _ => None,
         }
-        None
+    }
+
+    fn scope(&self) -> Option<(&str, &str)> {
+        match self.select()? {
+            Scope::All => None,
+            Scope::Category(path) => Some(("category", path)),
+            Scope::Tag(name) => Some(("tag", name)),
+            Scope::Series(name) => Some(("series", name)),
+        }
     }
 
     pub fn scope_url(&self) -> String {
@@ -159,29 +189,6 @@ impl Filter {
             range: start..start.saturating_add(size).min(total),
         })
     }
-
-    pub fn select(&self, entries: &mut Vec<&Entry>) -> Option<String> {
-        if let Some(name) = &self.series {
-            if self.tag.is_some() || self.category.is_some() {
-                return None;
-            }
-            select_series(entries, name);
-            return (!entries.is_empty()).then(|| format!("시리즈 · {name}"));
-        }
-        let heading = match (&self.category, &self.tag) {
-            (None, None) => return Some(String::new()),
-            (Some(path), None) => {
-                entries.retain(|post| post.category.iter().any(|label| label.value == *path));
-                path.replace('/', " / ")
-            }
-            (None, Some(tag)) => {
-                entries.retain(|post| post.tags.iter().any(|label| label.value == *tag));
-                format!("#{tag}")
-            }
-            (Some(_), Some(_)) => return None,
-        };
-        (!entries.is_empty()).then_some(heading)
-    }
 }
 
 // B29. 테마는 페이지 링크를 직접 조립하지 않아도 된다.
@@ -201,23 +208,6 @@ pub struct Pagination {
 struct PageLink {
     number: usize,
     url: String,
-}
-
-// B20. 편 번호를 먼저 적용하고, 번호가 없거나 같으면 오래된 글부터 읽는다.
-pub fn select_series(entries: &mut Vec<&Entry>, name: &str) {
-    entries.retain(|post| {
-        post.series
-            .as_ref()
-            .is_some_and(|series| series.name == name)
-    });
-    entries.sort_by_key(|p| {
-        (
-            p.series_order.is_none(),
-            p.series_order,
-            p.date.is_none(),
-            p.date,
-        )
-    });
 }
 
 #[derive(Serialize)]
