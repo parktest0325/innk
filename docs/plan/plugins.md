@@ -1,6 +1,6 @@
 # 플러그인 호환 작업표
 
-[전체 계획](README.md) · [기존 플러그인 규약](../../../inn/im-not-notion/docs/internal/PLUGIN.md) · [실행부](../../../inn/im-not-notion/src-tauri/src/services/plugin_service.rs)
+[전체 계획](README.md) · [기존 플러그인 규약](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/docs/internal/PLUGIN.md) · [실행부](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/plugin_service.rs)
 
 기존 Python `plugin.json`과 NDJSON 통신, OS cron을 유지한다. 9개 플러그인에 수동 트리거 13개와 예약 트리거 5개가 있으며 등록된 파일 훅은 없다. innk 서버에 스케줄러를 넣지 않는다.
 

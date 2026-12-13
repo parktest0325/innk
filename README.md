@@ -24,7 +24,7 @@ cargo run --locked
 
 **두 엔진을 함께 시험하려면** Windows x64에서 `local-test\start.cmd`를 실행합니다. [Hugo](http://127.0.0.1:1313/)와 [innk](http://127.0.0.1:8082/)가 준비되면 테스트 편집기가 열립니다. `stop.cmd`는 두 서버만 종료합니다. [테스트 패키지 사용법](tools/local_preview/template/README.md) · [실행 구조와 검증](docs/implementation/b44.md)
 
-테스트 폴더가 없는 개발 환경에서는 다음 명령으로 새 패키지를 만듭니다. 두 저장소와 Hugo 테마가 나란히 있는 현재 폴더 구성에서 Rust, Node.js, Python, Windows용 Hugo Extended를 사용합니다.
+테스트 폴더가 없는 개발 환경에서는 다음 명령으로 새 패키지를 만듭니다. Rust, Node.js, Python 3.11 이상, Windows용 Hugo Extended가 필요합니다. `im-not-notion`과 `im-not-notion-theme` 저장소는 `../inn/` 아래에 두거나 innk와 나란히 두세요. 두 위치에 모두 있으면 `../inn/`을 먼저 사용합니다. 다른 폴더라면 패키지 생성과 `tools/check_workspace.py`에 각각 `--editor 경로 --hugo-theme 경로`를 붙입니다.
 
 ```powershell
 python tools/local_preview/package.py --install local-test
@@ -33,7 +33,7 @@ python tools/local_preview/check.py
 
 이미 빌드한 두 릴리스를 사용하려면 첫 명령에 `--built`를 붙입니다. 생성한 `target/inn-local-windows-amd64.zip`에는 실행에 필요한 두 테마와 예제가 포함됩니다. 기존 폴더는 덮어쓰지 않습니다.
 
-[관리 앱](../inn/im-not-notion/docs/guide/WORKSPACES.md)에서 서버 설정을 열고 SSH 서버를 등록합니다. **사이트** 탭에서 `innk`를 선택하고 실행 폴더(예를 들어 `/srv/innk`)와 설정 경로를 저장하세요. 접속할 때마다 서버 설정에서 글 규칙을 읽습니다. 기존 Hugo 등록은 그대로 사용할 수 있습니다.
+[관리 앱](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/docs/guide/WORKSPACES.md)에서 서버 설정을 열고 SSH 서버를 등록합니다. **사이트** 탭에서 `innk`를 선택하고 실행 폴더(예를 들어 `/srv/innk`)와 설정 경로를 저장하세요. 접속할 때마다 서버 설정에서 글 규칙을 읽습니다. 기존 Hugo 등록은 그대로 사용할 수 있습니다.
 
 로컬 테스트는 서버 선택 화면에서 이 프로젝트 폴더를 열면 됩니다. 문서 블로그를 편집하려면 다른 설정 파일로 `docs/preview.toml`을 지정하세요. [편집과 저장 동작](docs/implementation/b43.md) · [서버별 설정 예시](docs/plan/profiles.md)
 

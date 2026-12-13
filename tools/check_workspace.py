@@ -12,8 +12,12 @@ import tomllib
 from urllib.parse import urlencode, urlsplit
 from xml.etree import ElementTree
 
+if __package__:
+    from .local_preview.checkouts import parse_sites
+else:
+    from local_preview.checkouts import parse_sites
+
 ROOT = Path(__file__).resolve().parents[1]
-SIBLINGS = ROOT.parent / "inn"
 PASSWORD = "P@ssw0rd"  # docs/preview.toml test fixture only
 
 
@@ -132,13 +136,11 @@ def check_innk(site, exe):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--editor", type=Path, default=SIBLINGS / "im-not-notion")
-    parser.add_argument("--hugo-theme", type=Path, default=SIBLINGS / "im-not-notion-theme")
-    args = parser.parse_args()
+    _, sites = parse_sites(parser, ROOT)
     subprocess.run(["cargo", "build", "--locked", "--target-dir", ROOT / "target"], cwd=ROOT, check=True)
     exe = ROOT / "target/debug" / ("innk.exe" if os.name == "nt" else "innk")
     with tempfile.TemporaryDirectory(prefix="innk-workspace-") as tmp:
-        innk, hugo = generate(Path(tmp), args.editor.resolve(), args.hugo_theme.resolve())
+        innk, hugo = generate(Path(tmp), sites.editor, sites.hugo_theme)
         check_hugo(hugo)
         check_innk(innk, exe)
 

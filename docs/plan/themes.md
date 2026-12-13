@@ -9,7 +9,7 @@ Hugo의 Go 템플릿과 innk의 MiniJinja 템플릿은 각 사이트에서 유�
 - [ ] **THEME-03 · 이전 후보** — [복사본](migration.md)에서 코드 블록, 탭, 접기, 이미지 너비, 섹션과 프로젝트 설명을 대조한다. 표현이 달라진 부분은 원문과 함께 기록한다.
 - [ ] **THEME-04 · 선택적 이식** — 실제로 필요한 디자인만 별도 결정한다. 이번 호환 작업에서 두 사이트의 외관을 일괄 변경하지 않는다.
 
-[테마 통합 검사](../../tools/check_workspace.py)는 [앱이 작성한 글](../../../inn/im-not-notion/src-tauri/tests/render_sites.rs)을 임시 사이트에 저장한다. Hugo에는 별도 테마의 실제 `layouts`, `assets`, `static`을 복사하고 innk에는 기본 테마를 쓴다. 두 페이지의 `datetime`을 원문 작성일과 대조한다. 기존 사이트를 빌드하거나 배포하지 않는다.
+[테마 통합 검사](../../tools/check_workspace.py)는 [앱이 작성한 글](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/render_sites.rs)을 임시 사이트에 저장한다. Hugo에는 별도 테마의 실제 `layouts`, `assets`, `static`을 복사하고 innk에는 기본 테마를 쓴다. 두 페이지의 `datetime`을 원문 작성일과 대조한다. 기존 사이트를 빌드하거나 배포하지 않는다.
 
 | 화면 | Hugo | innk | 검증 관점 |
 | --- | --- | --- | --- |

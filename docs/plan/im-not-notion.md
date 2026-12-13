@@ -1,30 +1,30 @@
 # im-not-notion 편집기 작업표
 
-[전체 계획](README.md) · [서버별 파일 규약](profiles.md) · [앱 사용법](../../../inn/im-not-notion/docs/guide/WORKSPACES.md) · [내부 구조](../../../inn/im-not-notion/docs/internal/WORKSPACES.md)
+[전체 계획](README.md) · [서버별 파일 규약](profiles.md) · [앱 사용법](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/docs/guide/WORKSPACES.md) · [내부 구조](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/docs/internal/WORKSPACES.md)
 
 ## 구현한 구조
 
-사이트는 서버마다 한 번 등록한다. [시작 화면](../../../inn/im-not-notion/src/workspace/Launcher.svelte)은 서버 ID를 넘기고, [Rust 연결 서비스](../../../inn/im-not-notion/src-tauri/src/services/workspace_service.rs)가 그 서버의 설정으로 작업 폴더를 연다. 시작 화면과 새 글 대화상자에는 형식 선택이 없다.
+사이트는 서버마다 한 번 등록한다. [시작 화면](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/Launcher.svelte)은 서버 ID를 넘기고, [Rust 연결 서비스](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/workspace_service.rs)가 그 서버의 설정으로 작업 폴더를 연다. 시작 화면과 새 글 대화상자에는 형식 선택이 없다.
 
 | 작업 | 공통 코드 | 엔진별 차이 |
 | --- | --- | --- |
-| 서버 선택 | [설정 서비스](../../../inn/im-not-notion/src-tauri/src/services/config_service.rs)의 `connect_saved_server` | 서버 홈의 `cms_config.engine`을 따른다. 생략된 기존 설정은 Hugo다. |
-| 파일 작업 | [Workspace](../../../inn/im-not-notion/src-tauri/src/workspace/mod.rs)와 [Store](../../../inn/im-not-notion/src-tauri/src/workspace/store.rs) | [프로필](../../../inn/im-not-notion/src-tauri/src/workspace/profile.rs)이 [Hugo](../../../inn/im-not-notion/src-tauri/src/workspace/profile/hugo.rs) 또는 [innk](../../../inn/im-not-notion/src-tauri/src/workspace/profile/innk.rs)에 경로와 저장 검사를 맡긴다. |
-| 편집 | [세션](../../../inn/im-not-notion/src/workspace/session.ts), [공통 편집기](../../../inn/im-not-notion/src/content/MainContent.svelte), [글 속성](../../../inn/im-not-notion/src/workspace/frontmatter.ts) | 본문과 저장 절차를 공유한다. 등록된 Hugo 사이트에는 기존 섹션 트리와 설치·실행·숨김·플러그인 도구가 연결된다. |
-| 첨부와 이동 | [첨부 처리](../../../inn/im-not-notion/src-tauri/src/workspace/assets.rs) | innk는 글에 귀속된 파일을 옮긴다. Hugo는 정적 파일 경로와 등록된 사이트의 기존 동기화 방식을 유지한다. |
+| 서버 선택 | [설정 서비스](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/config_service.rs)의 `connect_saved_server` | 서버 홈의 `cms_config.engine`을 따른다. 생략된 기존 설정은 Hugo다. |
+| 파일 작업 | [Workspace](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/mod.rs)와 [Store](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/store.rs) | [프로필](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/profile.rs)이 [Hugo](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/profile/hugo.rs) 또는 [innk](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/profile/innk.rs)에 경로와 저장 검사를 맡긴다. |
+| 편집 | [세션](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/session.ts), [공통 편집기](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte), [글 속성](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/frontmatter.ts) | 본문과 저장 절차를 공유한다. 등록된 Hugo 사이트에는 기존 섹션 트리와 설치·실행·숨김·플러그인 도구가 연결된다. |
+| 첨부와 이동 | [첨부 처리](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/assets.rs) | innk는 글에 귀속된 파일을 옮긴다. Hugo는 정적 파일 경로와 등록된 사이트의 기존 동기화 방식을 유지한다. |
 
 ## 확인한 작업
 
-- [x] **CMS-01 · 기존 설정** — [설정 회귀 테스트](../../../inn/im-not-notion/src-tauri/src/types/config/cms_config.rs)로 단일 `content_path`, 복수 `content_paths`, 엔진 생략과 미지원 엔진 처리를 확인했다. 변경 전 앱은 Rust 테스트가 없었고 Svelte 검사에서 오류 4개와 경고 5개가 나왔다.
-- [x] **CMS-02 · 파일 처리** — [폴더 테스트](../../../inn/im-not-notion/src-tauri/tests/workspace.rs)에서 선택한 루트 안의 Markdown만 다루고 기존 파일과 겹치는 새 경로를 거부했다.
+- [x] **CMS-01 · 기존 설정** — [설정 회귀 테스트](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/types/config/cms_config.rs)로 단일 `content_path`, 복수 `content_paths`, 엔진 생략과 미지원 엔진 처리를 확인했다. 변경 전 앱은 Rust 테스트가 없었고 Svelte 검사에서 오류 4개와 경고 5개가 나왔다.
+- [x] **CMS-02 · 파일 처리** — [폴더 테스트](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/workspace.rs)에서 선택한 루트 안의 Markdown만 다루고 기존 파일과 겹치는 새 경로를 거부했다.
 - [x] **CMS-03 · 사이트 규칙** — 등록한 서버의 설정을 적용했다. 로컬은 TOML을 한 번 읽고 판별하며 모호한 설정은 사용자가 파일을 지정하도록 안내한다.
-- [x] **CMS-04 · 앱 진입과 전환** — Windows 앱에서 최근 서버 자동 연결, 서버 전환과 로컬 열기를 확인했다. [작업 ID 검사](../../../inn/im-not-notion/src-tauri/src/commands/workspace_command.rs)와 [서버별 섹션 트리](../../../inn/im-not-notion/src/workspace/hugoTree.ts)로 이전 응답을 구별한다.
-- [x] **CMS-05 · 원격 편집** — [임시 SFTP 테스트](../../../inn/im-not-notion/tests/loopback_sftp.py)에서 두 서버의 같은 상대경로를 열고, 서버 목록 편집과 사이트 저장을 구분했다. 원격 사이트의 추가 필드와 다른 서버의 설정을 보존했다.
-- [x] **CMS-06 · 글 편집** — [폼 테스트](../../../inn/im-not-notion/tests/frontmatter.test.mjs)로 프로필별 필드, YAML 주석, 사용자 정의 값, CRLF를 확인했다. innk 일반 글에는 UUID를 한 번만 붙인다.
-- [x] **CMS-07 · 충돌** — 파일 변경·삭제 후 저장, 이동, 첨부를 거부한다. SFTP v3의 교체 실패와 원본 복구를 [원격 테스트](../../../inn/im-not-notion/src-tauri/tests/sftp.rs)에서 확인했다.
-- [x] **CMS-08 · 첨부와 이동** — 단일 글과 묶음 글을 옮겨 이미지와 ID를 확인했다. [임시 글 생성](../../../inn/im-not-notion/src-tauri/tests/render_sites.rs) 후 [실제 두 엔진의 출력](../../tools/check_workspace.py)을 검사한다.
+- [x] **CMS-04 · 앱 진입과 전환** — Windows 앱에서 최근 서버 자동 연결, 서버 전환과 로컬 열기를 확인했다. [작업 ID 검사](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/commands/workspace_command.rs)와 [서버별 섹션 트리](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/hugoTree.ts)로 이전 응답을 구별한다.
+- [x] **CMS-05 · 원격 편집** — [임시 SFTP 테스트](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/loopback_sftp.py)에서 두 서버의 같은 상대경로를 열고, 서버 목록 편집과 사이트 저장을 구분했다. 원격 사이트의 추가 필드와 다른 서버의 설정을 보존했다.
+- [x] **CMS-06 · 글 편집** — [폼 테스트](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/frontmatter.test.mjs)로 프로필별 필드, YAML 주석, 사용자 정의 값, CRLF를 확인했다. innk 일반 글에는 UUID를 한 번만 붙인다.
+- [x] **CMS-07 · 충돌** — 파일 변경·삭제 후 저장, 이동, 첨부를 거부한다. SFTP v3의 교체 실패와 원본 복구를 [원격 테스트](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/sftp.rs)에서 확인했다.
+- [x] **CMS-08 · 첨부와 이동** — 단일 글과 묶음 글을 옮겨 이미지와 ID를 확인했다. [임시 글 생성](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/render_sites.rs) 후 [실제 두 엔진의 출력](../../tools/check_workspace.py)을 검사한다.
 
-- [x] **CMS-11 · 로컬 테스트 패키지** — [INN.local.exe의 전용 설정](../../../inn/im-not-notion/src-tauri/src/local_preview.rs)과 [시작·종료](../../tools/local_preview/template/servers.ps1)를 추가했다. [B44](../implementation/b44.md)와 [검사](../../tools/local_preview/check.py)에서 서버·글 분리, 포트 충돌과 재시작을 확인했다.
+- [x] **CMS-11 · 로컬 테스트 패키지** — [INN.local.exe의 전용 설정](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/local_preview.rs)과 [시작·종료](../../tools/local_preview/template/servers.ps1)를 추가했다. [B44](../implementation/b44.md)와 [검사](../../tools/local_preview/check.py)에서 서버·글 분리, 포트 충돌과 재시작을 확인했다.
 
 ## 후속 판단
 

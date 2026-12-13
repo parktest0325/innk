@@ -7,10 +7,13 @@ import subprocess
 import tempfile
 import zipfile
 
+if __package__:
+    from .checkouts import parse_sites
+else:
+    from checkouts import parse_sites
+
 HERE = Path(__file__).resolve().parent
 BLOG = HERE.parents[1]
-EDITOR = BLOG.parent / "inn/im-not-notion"
-HUGO_THEME = BLOG.parent / "inn/im-not-notion-theme"
 ARCHIVE = BLOG / "target/inn-local-windows-amd64.zip"
 MODULES = HERE / "node_modules"
 
@@ -44,19 +47,19 @@ def local_partial(path):
     return source
 
 
-def build():
+def build(editor):
     subprocess.run(["cargo", "build", "--locked", "--release", "--target-dir", BLOG / "target"],
                    cwd=BLOG, check=True)
     npm = shutil.which("npm.cmd")
     if not npm:
         raise SystemExit("npm.cmd is required to build im-not-notion.")
-    if not (EDITOR / "node_modules/.bin/tauri.cmd").is_file():
-        subprocess.run([npm, "ci"], cwd=EDITOR, check=True)
-    subprocess.run([npm, "run", "tauri", "build", "--", "--no-bundle"], cwd=EDITOR, check=True)
+    if not (editor / "node_modules/.bin/tauri.cmd").is_file():
+        subprocess.run([npm, "ci"], cwd=editor, check=True)
+    subprocess.run([npm, "run", "tauri", "build", "--", "--no-bundle"], cwd=editor, check=True)
 
 
-def sources(hugo):
-    yield EDITOR / "src-tauri/target/release/im_not_notion.exe", "INN.local.exe"
+def sources(hugo, sites):
+    yield sites.editor / "src-tauri/target/release/im_not_notion.exe", "INN.local.exe"
     yield BLOG / "target/release/innk.exe", "bin/innk.exe"
     yield hugo, "bin/hugo.exe"
     yield hugo.parent / "LICENSE", "bin/Hugo-LICENSE.txt"
@@ -65,7 +68,7 @@ def sources(hugo):
     yield HERE / "Pretendard-LICENSE.txt", "bin/Pretendard-LICENSE.txt"
     for asset in ("pretendardvariable.css", "woff2/PretendardVariable.woff2"):
         yield MODULES / "pretendard/dist/web/variable" / asset, "hugo/static/vendor/" + asset
-    screenshot = EDITOR / "docs/static/guide-local.png"
+    screenshot = sites.editor / "docs/static/guide-local.png"
     yield screenshot, "hugo/static/images/inn.png"
     yield screenshot, "innk/content/notes/images.assets/inn.png"
     seed = HERE / "template"
@@ -77,14 +80,14 @@ def sources(hugo):
             yield path, "innk/themes/default/" + path.name
     prefix = "hugo/themes/im-not-notion-theme/"
     for name in ("LICENSE", "theme.toml"):
-        yield HUGO_THEME / name, prefix + name
+        yield sites.hugo_theme / name, prefix + name
     for directory in ("layouts", "assets", "static"):
-        for path in sorted((HUGO_THEME / directory).rglob("*")):
+        for path in sorted((sites.hugo_theme / directory).rglob("*")):
             if path.is_file() and not path.is_symlink() and not path.name.startswith("."):
-                yield path, prefix + path.relative_to(HUGO_THEME).as_posix()
+                yield path, prefix + path.relative_to(sites.hugo_theme).as_posix()
 
 
-def package(install=None):
+def package(sites, install=None):
     offline_dependencies()
     binary = shutil.which("hugo.exe")
     if not binary:
@@ -99,7 +102,7 @@ def package(install=None):
         temporary = Path(handle.name)
     try:
         with zipfile.ZipFile(temporary, "w", zipfile.ZIP_DEFLATED, compresslevel=4) as archive:
-            for path, name in sources(hugo):
+            for path, name in sources(hugo, sites):
                 if not path.is_file():
                     raise FileNotFoundError(path)
                 if name.endswith(("/layouts/partials/head.html", "/layouts/partials/search.html")):
@@ -132,7 +135,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--built", action="store_true", help="Use the current release binaries.")
     parser.add_argument("--install", type=Path, help="Extract to a new empty location as well.")
-    args = parser.parse_args()
+    args, sites = parse_sites(parser, BLOG)
     if not args.built:
-        build()
-    package(args.install)
+        build(sites.editor)
+    package(sites, args.install)

@@ -9,7 +9,7 @@
 - [x] **INNK-03 · 공개 범위** — [목록과 직접 주소](../../src/web.rs), [RSS](../../src/feed.rs), 검색과 이미지 응답을 아래 기준과 비교한다. 편집기에서 쓴 파일로 서버를 실행한다.
 - [ ] **INNK-04 · 선택 검토** — 경로 해석 또는 설정 버전 차이가 실제 문제가 될 때만 기계 판독용 CLI를 도입한다. 현재는 파일 형식과 `innk check` 검증을 공유한다.
 
-[B43 편집 규약](../implementation/b43.md), [UUID 회귀 테스트](../../src/tests.rs), [앱에서 글을 작성하는 테스트](../../../inn/im-not-notion/src-tauri/tests/render_sites.rs)와 [두 엔진 통합 검사](../../tools/check_workspace.py)를 함께 실행한다. 개별 해시로 보호하는 비공개 글과 공통 보호 글을 각각 새 요청으로 확인했다. 편집기에서 저장한 Markdown은 `check`와 서버 실행 전후 내용이 같았다.
+[B43 편집 규약](../implementation/b43.md), [UUID 회귀 테스트](../../src/tests.rs), [앱에서 글을 작성하는 테스트](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/render_sites.rs)와 [두 엔진 통합 검사](../../tools/check_workspace.py)를 함께 실행한다. 개별 해시로 보호하는 비공개 글과 공통 보호 글을 각각 새 요청으로 확인했다. 편집기에서 저장한 Markdown은 `check`와 서버 실행 전후 내용이 같았다.
 
 ## 공개 범위 검증표
 

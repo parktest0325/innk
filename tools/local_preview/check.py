@@ -12,10 +12,41 @@ from urllib.parse import urlencode
 from xml.etree import ElementTree
 import zipfile
 
+if __package__:
+    from .checkouts import resolve
+else:
+    from checkouts import resolve
+
 HERE = Path(__file__).resolve().parent
 TARGET = HERE.parents[1] / "target"
 ARCHIVE = TARGET / "inn-local-windows-amd64.zip"
 HOST = "127.0.0.1"
+
+
+def verify_checkouts():
+    # B43, B44. The same options select the sources for both scripts.
+    with tempfile.TemporaryDirectory(prefix="B44 paths ") as tmp:
+        parent = Path(tmp).resolve()
+        root = parent / "innk"
+        for base in (parent, parent / "inn"):
+            editor = base / "im-not-notion"
+            theme = base / "im-not-notion-theme"
+            (editor / "src-tauri").mkdir(parents=True)
+            (editor / "src-tauri/Cargo.toml").touch()
+            theme.mkdir()
+            (theme / "theme.toml").touch()
+            sites = resolve(root)
+            assert (sites.editor, sites.hugo_theme) == (editor, theme)
+        overrides = resolve(root, parent / "im-not-notion", parent / "im-not-notion-theme")
+        assert overrides.editor.parent == overrides.hugo_theme.parent == parent
+        for option, paths in [("--editor", {"editor": root}), ("--hugo-theme", {"hugo_theme": root})]:
+            try:
+                resolve(root, **paths)
+            except ValueError as error:
+                assert option in str(error)
+            else:
+                raise AssertionError(f"Invalid explicit {option} was ignored")
+    print("B43/B44 OK - adjacent, nested, explicit and missing checkouts")
 
 
 def run(folder, action, *, failure=False):
@@ -171,6 +202,7 @@ def verify(folder):
 if __name__ == "__main__":
     if not __debug__:
         raise SystemExit("Run without -O so all checks are active.")
+    verify_checkouts()
     with tempfile.TemporaryDirectory(prefix="B44 편집기 ", dir=TARGET) as tmp:
         disposable = Path(tmp).resolve()
         assert disposable.parent == TARGET.resolve() and disposable.name.startswith("B44 ")
