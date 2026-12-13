@@ -168,6 +168,8 @@ async fn documentation_preview() {
         ("/blog/b46/", "Workspace::search"),
         ("/blog/b47/", "onNodePointerDown"),
         ("/blog/b48/", "WorkspaceProfile::page_url"),
+        ("/blog/b49/", "toggleProperties"),
+        ("/blog/b49/", "handlePaste"),
         ("/blog/b49/", "saveContent"),
         ("/blog/b50/", "cycleTheme"),
     ] {

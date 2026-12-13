@@ -37,7 +37,7 @@ python tools/local_preview/check.py
 
 로컬에서는 같은 메뉴에서 **로컬 폴더**를 골라 이 프로젝트 폴더를 등록합니다. 문서 블로그는 **사이트 → 설정 파일**에 `docs/preview.toml`을 지정하세요. 설정이 없는 폴더는 일반 Markdown으로 엽니다. [편집과 저장](docs/implementation/b43.md) · [연결과 자동 로그인](docs/implementation/b45.md) · [검색과 태그](docs/implementation/b46.md) · [드래그앤드롭](docs/implementation/b47.md) · [서버별 설정 예시](docs/plan/profiles.md)
 
-탭 오른쪽의 [사이트 보기](docs/implementation/b48.md)는 현재 글 주소를 엽니다. 글이 없을 때만 홈으로 이동합니다. [연필 아이콘](docs/implementation/b49.md)이나 본문 더블 클릭으로 편집을 시작하면 그 자리에 이미지·글 속성·저장 아이콘이 나타납니다. 저장 상태는 하단에서 확인합니다.
+탭 오른쪽의 [사이트 보기](docs/implementation/b48.md)는 현재 글 주소를 엽니다. 글이 없을 때만 홈으로 이동합니다. 글 작업 버튼은 [글 속성](docs/implementation/b49.md) 하나입니다. 본문을 더블 클릭해 편집하고 이미지는 붙여넣습니다. 변경 사항은 5초마다 자동 저장되며 `Ctrl+S`로 저장을 확인할 수 있습니다.
 
 [INN 편집기 테마](docs/implementation/b50.md)는 왼쪽 아래 모니터·해·달 아이콘으로 시스템, 밝게, 어둡게를 전환합니다. 파일 아이콘은 탐색기, 돋보기는 본문 검색입니다. 이 설정은 방문자용 블로그에 적용되지 않습니다.
 
