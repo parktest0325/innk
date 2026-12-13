@@ -57,6 +57,7 @@
 | [B47](#b47) | [편집기 파일 트리와 드래그앤드롭](implementation/b47.md) | [공통 트리 createContentTree](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/contentTree.ts), [끌기 onNodePointerDown](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/treeDrag.ts), [이름 변경 handleEdit](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/TreeNode.svelte), [폴더 move_directory·remove_entry](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/entries.rs), [탭 renameOpenTabs](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/stores.ts) | [탭·이동](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/content-tree.test.mjs), [폴더·첨부](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/workspace.rs), [SFTP](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/sftp.rs), [Windows 앱](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_editor.py) |
 | [B48](#b48) | [편집기에서 현재 글의 사이트 주소 열기](implementation/b48.md) | [사이트 open_server](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/workspace_service.rs), [문서 Workspace::document](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/mod.rs), [주소 page_url](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/profile.rs), [브라우저 openPage](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/topbar/TopBar.svelte) | [주소 규칙](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/workspace.rs), [실제 사이트](../tools/check_workspace.py), [탭·이동·숨김](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_editor.py) |
 | [B49](#b49) | [편집기 탭의 작업 아이콘과 저장 상태](implementation/b49.md) | [작업 위치 TopBar](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/topbar/TopBar.svelte), [편집 enterEditMode·attach·saveContent](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte), [하단 StatusBar](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/component/StatusBar.svelte) | [Windows 앱 check_editor](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_editor.py), [문서 미리보기](../src/tests.rs) |
+| [B50](#b50) | [INN 편집기의 VS Code 스타일 테마](implementation/b50.md) | [테마 cycleTheme·darkTheme](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/theme.ts), [화면 색상](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/styles.css), [사이드바 selectView](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/Sidebar.svelte), [탭 alignTabs](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/topbar/TabBar.svelte), [편집 markdownExtensions](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/markdownEditor.ts), [커서 updateCursor](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte) | [Windows 앱 check_theme·check_editor](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_editor.py), [문서 미리보기](../src/tests.rs) |
 
 ## B01
 
@@ -259,7 +260,7 @@ Windows에서 `start.cmd`를 실행하면 [Hugo](http://127.0.0.1:1313/)와 [inn
 
 ## B46
 
-편집기 사이드바에서 현재 연결의 Markdown을 검색하고 파일별 일치한 줄로 이동합니다. 태그 필터는 OR와 AND를 지원하며 상위 폴더도 유지합니다. 공개 블로그 검색의 노출 규칙은 그대로입니다.
+편집기 왼쪽의 돋보기로 현재 연결의 Markdown을 검색하고 파일별 일치한 줄로 이동합니다. 태그 필터는 OR와 AND를 지원하며 상위 폴더도 유지합니다. 공개 블로그 검색의 노출 규칙은 그대로입니다.
 
 ## B47
 
@@ -272,6 +273,10 @@ Windows에서 `start.cmd`를 실행하면 [Hugo](http://127.0.0.1:1313/)와 [inn
 ## B49
 
 글을 읽을 때는 탭 오른쪽에 연필 아이콘이 있습니다. 편집할 때는 이미지·글 속성·저장 아이콘이 같은 자리에 나타납니다. 하단 상태바에서 미저장 여부와 마지막 저장 시각을 확인합니다.
+
+## B50
+
+INN 편집기의 왼쪽 아이콘 막대에서 탐색기, 검색, 서버 도구, 테마와 연결 관리를 사용합니다. 줄 번호, 현재 줄, 수정한 탭과 하단 커서 위치를 표시합니다. 시스템·밝게·어둡게 중 선택한 테마를 유지합니다.
 
 ## 변경 기록 방법
 
