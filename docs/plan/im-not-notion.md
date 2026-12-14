@@ -35,6 +35,7 @@
 - [x] **CMS-18 · [현재 글 찾기와 바꾸기](../implementation/b51.md)**에서 CodeMirror 검색 패널을 편집기 테마에 맞추고 파일별 검색 결과와 이미지 표시 위치를 검증한다.
 - [x] **CMS-19 · [코드 블록 편집](../implementation/b52.md)**에서 커서가 있는 블록만 구분자를 표시하고 긴 글에서 편집을 시작할 때 클릭한 줄의 위치를 유지한다.
 - [x] **CMS-20 · [원문 캐시와 원격 변경분 저장](../implementation/b53.md)**에서 해시 확인, 변경 구간 적용, 원격 검색, Hugo 목록과 이미지 복사를 구현한다. [테마·플러그인과 기능 분담](agent.md)에 이관 근거와 보류 항목을 기록한다.
+- [x] **CMS-21 · [엔진과 저장소 분리](../implementation/b54.md)**에서 `BlogEngine`, `Storage`와 `ContentTree`를 분리한다. [내부 명령](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/docs/internal/IPC_API.md)을 통일하고 [Windows 전환 테스트](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_capabilities.py)로 문서별 필드와 연결별 도구를 검증한다.
 
 ## 후속 판단
 

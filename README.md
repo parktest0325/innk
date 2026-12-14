@@ -43,6 +43,8 @@ python tools/local_preview/check.py
 
 [코드 블록 편집](docs/implementation/b52.md) 중에는 커서가 있는 블록의 구분자와 언어 이름만 보입니다. 다른 블록은 코드만 보여 줍니다. 읽기 화면에서는 코드를 두 번 클릭해 바로 편집할 수 있습니다.
 
+[INN의 연결별 도구](docs/implementation/b54.md)는 블로그 종류와 접속 방식에 따라 달라집니다. SSH로 연결하면 터미널과 원격 파일 탐색기를 사용할 수 있습니다. 기존 플러그인과 재시작은 SSH로 등록한 Hugo에서 사용할 수 있습니다.
+
 원격에서 큰 글을 자주 수정할 때는 [INN 원문 캐시와 변경분 저장](docs/implementation/b53.md)을 사용할 수 있습니다. [inn-agent](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/inn-agent/README.md)를 블로그 실행 폴더 바로 아래에 두고 INN **연결 관리 → 사이트**에서 켭니다. 기본 SSH 연결은 SFTP로 동작합니다. 블로그 서버의 HTTP 경로나 설정은 그대로입니다.
 
 ## 로컬 핫리로드

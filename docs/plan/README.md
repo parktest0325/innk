@@ -27,14 +27,15 @@
 | 3. 편집 화면 | 앱에서 서버를 전환하고 초안 작성 → 메타데이터 변경 → 이미지 첨부 → 저장 → 재열기 → 이동을 확인한다. | 완료 · [편집기 작업표](im-not-notion.md) |
 | 4. 호환 검증 | 앱 코드가 만든 파일을 실제 Hugo와 innk로 읽고 주소, 본문, 이미지, 공개 범위를 검사한다. | 완료 · [통합 검사](../../tools/check_workspace.py) |
 | 5. 원격 편집 | 글 버전 검사와 변경분 저장, 검색, Hugo 목록과 같은 서버 이미지 복사를 구현한다. | 완료 · [B53](../implementation/b53.md) · [기능 분담](agent.md) |
-| 6. 확장 | 지원 엔진을 판정하고 읽기 전용 플러그인부터 검증한다. 기존 글 이전은 별도 복사본에서 진행한다. | 후속 |
+| 6. 편집기 구조 | 엔진과 저장소를 분리하고 트리 명령, 글 속성, 연결별 서버 도구를 검증한다. | 완료 · [B54](../implementation/b54.md) |
+| 7. 확장 | 지원 엔진을 판정하고 읽기 전용 플러그인부터 검증한다. 기존 글 이전은 별도 복사본에서 진행한다. | 후속 |
 
 단계 1~4가 첫 사용 가능 범위다. 하위 작업표에서 구현과 검증 근거를 연결한다. `[x]`는 검증 완료, `[ ]`는 미완료를 뜻한다. 새 서버 기능은 [기능 목록](../features.md)과 구현 문서에도 별도로 기록한다. 기존 계획의 `BLOG` 항목은 [INNK 작업표](innk.md)에 대응한다.
 
 ## 바로 확인하기
 
 - [B44 로컬 환경](../implementation/b44.md)은 같은 편집기에서 실제 Hugo와 innk를 테스트할 수 있는 Windows 패키지다. [시작과 종료](../../tools/local_preview/template/README.md) · [패키지 검사](../../tools/local_preview/check.py)
-- [사용 방법](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/docs/guide/WORKSPACES.md) · [서버별 글 규칙](../implementation/b43.md) · [연결과 자동 로그인](../implementation/b45.md) · [편집기 검색](../implementation/b46.md) · [공통 파일 트리](../implementation/b47.md) · [현재 글 열기](../implementation/b48.md) · [글 속성과 저장 상태](../implementation/b49.md) · [편집기 테마](../implementation/b50.md) · [현재 글 찾기와 바꾸기](../implementation/b51.md) · [코드 블록 편집](../implementation/b52.md) · [원격 변경분 저장](../implementation/b53.md)
+- [사용 방법](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/docs/guide/WORKSPACES.md) · [서버별 글 규칙](../implementation/b43.md) · [연결과 자동 로그인](../implementation/b45.md) · [편집기 검색](../implementation/b46.md) · [공통 파일 트리](../implementation/b47.md) · [현재 글 열기](../implementation/b48.md) · [글 속성과 저장 상태](../implementation/b49.md) · [편집기 테마](../implementation/b50.md) · [현재 글 찾기와 바꾸기](../implementation/b51.md) · [코드 블록 편집](../implementation/b52.md) · [원격 변경분 저장](../implementation/b53.md) · [엔진과 저장소](../implementation/b54.md)
 - [관리 앱 구현](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/docs/internal/WORKSPACES.md)은 엔진을 추가할 때 필요한 코드와 기존 Hugo의 호환 범위를 설명한다.
 - 블로그 루트에서 `python tools/check_workspace.py`를 실행하면 임시 파일 생성부터 실제 Hugo 출력과 innk HTTP 응답 검사까지 이어진다.
 
