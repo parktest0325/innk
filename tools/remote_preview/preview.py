@@ -1,0 +1,96 @@
+"""B62. Explicit forwarded preview of the two sample sites. Linux only, no service installation."""
+import argparse
+from contextlib import contextmanager
+import getpass
+import os
+import secrets
+import signal
+import socket
+import sys
+from urllib.parse import urlsplit
+
+from check_sites import ROOT, hugo_command, interrupted, password_hash, server
+from sites import verify_site
+
+CONTROL = str(ROOT / ".preview.sock")
+
+
+def origin(value):
+    url = urlsplit(value)
+    if (url.scheme not in ("http", "https") or not url.hostname or url.username is not None
+            or url.path not in ("", "/") or url.query or url.fragment or url.port == 0
+            or any(char.isspace() for char in value)):
+        raise argparse.ArgumentTypeError("Enter a full public site URL with no path or login.")
+    return f"{url.scheme}://{url.netloc}"
+
+
+@contextmanager
+def settings(url, password):
+    file = ROOT / "innk/preview.toml"
+    template = (ROOT / "innk/config.template.toml").read_text(encoding="utf8")
+    config = template.replace('listen = "127.0.0.1:8082"', 'listen = "0.0.0.0:8080"')
+    config = config.replace("http://127.0.0.1:8082", url)
+    config = config.replace("hot_reload = true", "hot_reload = false")
+    config = config.replace("data/blog.sqlite3", "data/preview.sqlite3")
+    config = config.replace("management_port = 8092", password_hash(password))
+    with file.open("x", encoding="utf8") as out:
+        out.write(config)
+    try:
+        yield file.name
+    finally:
+        if file.is_file() and file.read_text(encoding="utf8") == config:
+            file.unlink()
+
+
+def serve(innk, hugo, password):
+    os.umask(0o077)
+    signal.signal(signal.SIGTERM, interrupted)
+    signal.signal(signal.SIGHUP, interrupted)
+    with socket.socket(socket.AF_UNIX) as control:
+        control.bind(CONTROL)
+        try:
+            control.listen(1)
+            control.settimeout(1)
+            with settings(innk, password) as name:
+                cmd = hugo_command("0.0.0.0", 8081, hugo) + ["--disableBrowserError"]
+                with server("innk", ["./innk", "serve", "--config", name], 8080) as first, \
+                        server("hugo", cmd, 8081) as second:
+                    verify_site(8080, False, password, innk)
+                    verify_site(8081, True, None, hugo)
+                    print(f"B62 ready - innk {innk}/, Hugo {hugo}/", flush=True)
+                    while first.poll() is None and second.poll() is None:
+                        try:
+                            conn, _ = control.accept()
+                        except TimeoutError:
+                            continue
+                        with conn:
+                            conn.settimeout(3)
+                            if conn.recv(16) == b"stop":
+                                return
+        finally:
+            os.unlink(CONTROL)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--innk", type=origin, help="Forwarded URL for port 8080")
+    parser.add_argument("--hugo", type=origin, help="Forwarded URL for port 8081")
+    parser.add_argument("--stop", action="store_true", help="Stop only this directory's preview")
+    args = parser.parse_args()
+    if args.stop:
+        with socket.socket(socket.AF_UNIX) as client:
+            client.settimeout(5)
+            client.connect(CONTROL)
+            client.sendall(b"stop")
+        return
+    if not __debug__ or not args.innk or not args.hugo or args.innk == args.hugo:
+        parser.error("Provide separate --innk and --hugo public URLs and run without -O.")
+    if sys.stdin.isatty():
+        password = getpass.getpass("Sample post password, blank for random (never use the SSH password)> ")
+    else:
+        password = sys.stdin.readline().rstrip("\r\n")
+    serve(args.innk, args.hugo, password or secrets.token_urlsafe(24))
+
+
+if __name__ == "__main__":
+    main()

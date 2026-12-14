@@ -284,6 +284,19 @@ python tools/package.py
 
 릴리스 ZIP은 `target/`에 생성됩니다. 현재 플랫폼의 실행 파일과 기본 테마, 빈 콘텐츠 폴더, [운영 설정](deploy/config.production.example.toml), [systemd](deploy/innk.service.example), [Caddy](deploy/Caddyfile.example) 예시가 들어갑니다. 기존 설정과 콘텐츠는 포함되지 않습니다. Linux 서버에는 호환되는 Linux 환경에서 만든 묶음을 사용하세요.
 
+## SSH 테스트 배포
+
+[원격 배포와 편집기 검사](docs/implementation/b62.md)는 전용 Linux 계정에서 Hugo와 innk 예제만 실행합니다. [Windows 테스트 ZIP](docs/implementation/b44.md), 호환되는 Linux용 `innk`·`inn-agent`·`hugo`, Python 3.10 이상과 Paramiko가 필요합니다. 호스트 키를 확인하고 아래 주소와 계정을 바꾸세요.
+
+```text
+python -B tools/remote_preview/deploy.py --host preview.example.org --user preview --linux target/linux
+python -B tools/remote_preview/deploy.py --host preview.example.org --user preview --check
+```
+
+기본값은 `~/inn-remote-test`입니다. 기존 폴더를 교체하지 않습니다. Windows에서 `--editor ../inn/im-not-notion`을 붙이면 Playwright로 실제 앱과 서버 사이의 편집도 검사합니다. 검사가 끝나면 서버를 종료합니다.
+
+다른 PC에서 보려면 서버의 배포 폴더에서 `python3 -B preview.py --innk http://preview.example.org:41880 --hugo http://preview.example.org:41881`을 실행합니다. 내부 8080은 innk, 8081은 Hugo입니다. `python3 -B preview.py --stop`으로 같은 폴더의 미리보기를 종료합니다.
+
 ## 배포 전 확인
 
 - `base_url`을 실제 사이트의 루트 주소로 바꾸세요. RSS의 링크와 글 식별자에 사용합니다. 외부 서비스에서는 HTTPS로 접속하도록 구성하세요.

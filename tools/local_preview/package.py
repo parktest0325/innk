@@ -86,8 +86,8 @@ def sources(hugo, sites, plugins=None):
     for asset in ("pretendardvariable.css", "woff2/PretendardVariable.woff2"):
         yield MODULES / "pretendard/dist/web/variable" / asset, "hugo/static/vendor/" + asset
     screenshot = sites.editor / "docs/static/guide-local.png"
-    # B58. The project cover uses the original shared URL, the post owns its own copy.
-    yield screenshot, "hugo/static/images/inn.png"
+    # B58/B62. Distinct basenames keep the sample image checker free of duplicate warnings.
+    yield screenshot, "hugo/static/images/editor-cover.png"
     yield screenshot, "hugo/static/blog/notes/images.md/inn.png"
     yield screenshot, "innk/content/notes/images.assets/inn.png"
     seed = HERE / "template"

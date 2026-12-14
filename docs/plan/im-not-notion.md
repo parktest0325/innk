@@ -44,9 +44,10 @@
 - [x] **CMS-25 · [이미지 편집](../implementation/b59.md)** 한 화면에서 크기·정렬·설명·교체·제거를 적용하고 [두 엔진의 출력](../../tools/check_workspace.py)을 확인했다.
 - [x] **CMS-26 · [문자 팔레트](../implementation/b60.md)** 검색, 최근 사용, 즐겨찾기, 코드 밖 자동완성과 실제 저장 내용을 [Windows 앱](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_inserts.py)에서 검증했다.
 - [x] **CMS-27 · [본문 미니맵](../implementation/b61.md)** 읽기와 편집에서 전체 축소판, 현재 구간, 클릭과 드래그 이동을 [실제 Windows 앱](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_minimap.py)으로 확인했다.
+- [x] **CMS-28 · [실제 SSH 편집](../implementation/b62.md)** [Windows INN](../../tools/remote_preview/check_editor.py)에서 두 엔진과 `inn-agent`·SFTP 각각의 저장, 이미지 이동, 검색과 버전 충돌을 확인했다.
 
 ## 후속 판단
 
 - [ ] **CMS-10 · Hugo 전용 작업 정리** — 공통 편집기에 중복되던 읽기·저장·이미지 첨부 명령은 제거했다. 구형 Hugo 섹션 생성, 숨김, 이동, 이미지 참조 동기화는 실제 사용자 사이트에서 호환성을 확인하기 전까지 유지한다.
 
-Windows 앱과 임시 로컬 사이트·루프백 SSH에서 검증했다. Linux 실행 파일은 WSL x86-64와 QEMU ARM64에서 별도로 확인했다. 실제 운영 서버, 설치 마법사의 서버 변경, 원격 플러그인 실행과 cron 등록은 검증 범위에 포함하지 않았다.
+Windows 앱과 임시 로컬 사이트·루프백 SSH에서 검증했다. Linux 실행 파일은 WSL x86-64와 QEMU ARM64에서 별도로 확인했다. 전용 SSH 테스트 계정에서 두 엔진의 이미지 검사 플러그인도 수동으로 실행했다. 운영 서버 변경, 설치 마법사와 cron 등록은 이번 검증 범위에서 제외했다.

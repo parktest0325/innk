@@ -111,7 +111,7 @@ async fn innk_editor_workspace() {
     assert!(xml.contains("<link>https://example.org/blog/notes/guide/</link>"));
 }
 
-// B01–B61. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
+// B01–B62. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
 #[tokio::test]
 async fn documentation_preview() {
     let mut config = Config::load("docs/preview.toml").unwrap();
@@ -161,8 +161,8 @@ async fn documentation_preview() {
         }
         count += 1;
     }
-    assert!(count >= 61);
-    // B45–B61. The published guide must describe the same editor operations as the feature index.
+    assert!(count >= 62);
+    // B45–B62. The published guide must describe the same editor operations as the feature index.
     for (path, marker) in [
         ("/blog/b43/", "buildImageDecorations"),
         ("/blog/b45/", "remember_workspace"),
@@ -210,8 +210,16 @@ async fn documentation_preview() {
         ("/blog/b61/", "paintMinimap"),
         ("/blog/b61/", "check_navigation"),
         ("/blog/b61/", "data:image/png;base64,"),
+        ("/blog/b62/", "deploy.py"),
+        ("/blog/b62/", "check_sites.py"),
+        ("/blog/b62/", "check_editor.py"),
+        ("/blog/b62/", "inn-remote-test"),
+        ("/blog/b62/", "verify_site"),
     ] {
-        assert!(request(&app, path, None, 200).await.contains(marker));
+        assert!(
+            request(&app, path, None, 200).await.contains(marker),
+            "{path} is missing {marker}"
+        );
     }
     let locked = "/blog/examples/locked/";
     for page in [

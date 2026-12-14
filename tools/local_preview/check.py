@@ -1,26 +1,25 @@
 """B44. Start a clean copy of the Windows ZIP, never the developer's running preview."""
 from contextlib import ExitStack
-from http.client import HTTPConnection
 import json
 import os
 from pathlib import Path
+import re
 import socket
 import subprocess
 import tempfile
 import time
-from urllib.parse import urlencode
-from xml.etree import ElementTree
 import zipfile
 
 if __package__:
     from .checkouts import resolve
+    from .sites import HOST, fetch, verify_site
 else:
     from checkouts import resolve
+    from sites import HOST, fetch, verify_site
 
 HERE = Path(__file__).resolve().parent
 TARGET = HERE.parents[1] / "target"
 ARCHIVE = TARGET / "inn-local-windows-amd64.zip"
-HOST = "127.0.0.1"
 
 
 def verify_checkouts():
@@ -63,61 +62,6 @@ def run(folder, action, *, failure=False):
     if (result.returncode == 0) == failure:
         raise AssertionError((action, log))
     return log
-
-
-def fetch(port, path, status=200, password=None):
-    client = HTTPConnection(HOST, port, timeout=5)
-    try:
-        if password is None:
-            client.request("GET", path)
-        else:
-            client.request("POST", path, urlencode({"password": password}),
-                           {"Content-Type": "application/x-www-form-urlencoded"})
-        response = client.getresponse()
-        assert response.status == status, (port, path, response.status, status)
-        return response.read()
-    finally:
-        client.close()
-
-
-def verify_site(port, hugo):
-    feed = fetch(port, "/index.xml" if hugo else "/rss.xml")
-    links = [item.text for item in ElementTree.fromstring(feed).findall("channel/item/link")]
-    root = f"http://{HOST}:{port}"
-    assert root + "/blog/welcome/" in links and root + "/blog/notes/images/" in links
-    assert all(link.startswith(root + "/") for link in links)
-    public = feed.decode() + "".join(fetch(port, path).decode() for path in ["/", "/blog/", "/sitemap.xml"])
-    assert "첫 글 편집하기" in public and "초안 연습" not in public
-    assert "unused-test-title" not in public and "cdn.jsdelivr.net" not in public
-    assert "저장한 결과" in fetch(port, "/blog/welcome/").decode()
-    assert "im-not-notion" in fetch(port, "/projects/editor/").decode()
-    fetch(port, "/blog/draft/", 404)
-    article = fetch(port, "/blog/notes/images/")
-    # B58..B60. These are the real pages served by the packaged binaries.
-    assert "💡" in article.decode() and "INN에서 블로그 연결하기" in article.decode()
-    if hugo:
-        assert b'class="img-center" style="max-width:min(100%,620px);"' in article
-        assert b"/blog/notes/images.md/inn.png" in article
-        assert fetch(port, "/blog/notes/images.md/inn.png").startswith(b"\x89PNG")
-        assert fetch(port, "/images/inn.png").startswith(b"\x89PNG")
-        assert fetch(port, "/vendor/woff2/PretendardVariable.woff2").startswith(b"wOF2")
-        assert b"Fuse" in fetch(port, "/vendor/fuse.min.js")
-        assert "첫 글 편집하기" in fetch(port, "/index.json").decode()
-        return
-    assert b"data:image/png;base64," in article
-    assert b'data-max-width="620px" data-align="center"' in article
-    assert root + "/blog/locked/" in links
-    private = fetch(port, "/blog/private/").decode()
-    assert "비공개 예제 본문" in private
-    secret = "보호된 예제의 본문"
-    search = fetch(port, "/blog/?" + urlencode({"q": "예제"})).decode()
-    for term in ["비공개 예제 본문", "innk 비공개 연습 노트", "/blog/private/", secret, "$argon2id$"]:
-        assert term not in public + search, term
-    path = "/blog/locked/"
-    for locked in (fetch(port, path), fetch(port, path, 403, "wrong")):
-        assert secret not in locked.decode() and b"$argon2id$" not in locked
-    assert secret in fetch(port, path, 200, "P@ssw0rd").decode()
-    assert secret not in fetch(port, path).decode()
 
 
 def verify_reload(folder, hugo, innk):
@@ -202,8 +146,12 @@ def verify(folder):
         assert status.count(b"PID") == 2
         run(folder, "Servers")
         assert run(folder, "Status") == status, "launcher started duplicate servers"
-        verify_site(hugo, True)
-        verify_site(innk, False)
+        verify_site(hugo, True, None)
+        # B44/B62. Exercise the sample password advertised in this ZIP, independent of SSH.
+        readme = (folder / "README.md").read_text(encoding="utf8")
+        example = re.search(r"/blog/locked/\)[^`\n]*`([^`\n]+)`", readme)
+        assert example, "Missing sample post password in README.md"
+        verify_site(innk, False, example[1])
         assert "관리" in fetch(admin, "/").decode()
         print("B44 OK - isolated ports, two sites, drafts, feeds, images, offline resources and passwords")
         verify_reload(folder, hugo, innk)

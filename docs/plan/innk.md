@@ -9,6 +9,7 @@
 - [x] **INNK-03 · 공개 범위** — [목록과 직접 주소](../../src/web.rs), [RSS](../../src/feed.rs), 검색과 이미지 응답을 아래 기준과 비교한다. 편집기에서 쓴 파일로 서버를 실행한다.
 - [ ] **INNK-04 · 선택 검토** — 경로 해석 또는 설정 버전 차이가 실제 문제가 될 때만 기계 판독용 CLI를 도입한다. 현재는 파일 형식과 `innk check` 검증을 공유한다.
 - [x] **INNK-05 · [B59 이미지 표시](../implementation/b59.md)** 이미지별 정렬과 단독 이미지의 설명을 지원한다. [HTTP 검사](../../src/tests.rs)는 비밀번호를 확인하기 전의 응답도 검증한다.
+- [x] **INNK-06 · [B62 원격 테스트 배포](../implementation/b62.md)** 전용 Linux 폴더에서 [해시와 배포 순서](../../tools/remote_preview/deploy.py), [두 사이트 응답과 프로세스 종료](../../tools/remote_preview/check_sites.py)를 확인했다.
 
 [B43 편집 규약](../implementation/b43.md), [UUID 회귀 테스트](../../src/tests.rs), [앱에서 글을 작성하는 테스트](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/render_sites.rs)와 [두 엔진 통합 검사](../../tools/check_workspace.py)를 함께 실행한다. 개별 해시로 보호하는 비공개 글과 공통 보호 글을 각각 새 요청으로 확인했다. 편집기에서 저장한 Markdown은 `check`와 서버 실행 전후 내용이 같았다.
 
@@ -26,4 +27,4 @@
 
 ## 운영 경계
 
-서버는 원본을 읽고 요청마다 공개 여부를 판단한다. im-not-notion의 실행 여부나 관리 화면의 필터가 이 판단을 바꾸지 않는다. 실제 운영 설정은 적용하지 않는다. 배포 예시와 패키지는 빈 콘텐츠로만 검증한다.
+서버는 원본을 읽고 요청마다 공개 여부를 판단한다. im-not-notion의 실행 여부나 관리 화면의 필터가 이 판단을 바꾸지 않는다. 실제 운영 설정은 적용하지 않는다. 운영 패키지는 빈 콘텐츠로 검증하고 SSH 테스트에는 전용 예제 글과 임시 DB를 쓴다.
