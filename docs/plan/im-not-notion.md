@@ -54,6 +54,7 @@
 - [x] **CMS-35 · [숨기기 버튼과 글 목록의 공개 상태](../implementation/b69.md)** 공개 글과 숨긴 글은 같은 버튼으로 전환합니다. innk는 YAML의 visibility를 바꾸고 Hugo는 지정한 숨김 폴더로 이동합니다. 글 목록에 숨김·초안을 표시하고 초안 공개는 글 속성에서만 선택합니다. [실제 공개 응답](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_visibility.py)
 - [x] **CMS-36 · [선택한 블로그 서버만 재시작하기](../implementation/b70.md)** 왼쪽 전원 버튼에서 현재 연결의 innk 또는 Hugo만 재시작합니다. Windows 예제와 원격 미리보기는 기존 포트와 실행 옵션을 유지합니다. 서버 파일과 다른 사이트의 프로세스를 보존합니다. [INN 버튼](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_restart.py)
 - [x] **CMS-37 · [플러그인 원본과 설치본 동기화](../implementation/b71.md)** 플러그인 탭에서 원본과 설치본을 비교합니다. 양방향 전송 전에 덮어쓸 대상을 확인하고 두 폴더를 다시 대조합니다. 한쪽에서 삭제한 일반 파일은 동기화하고 숨김 파일과 사용 설정은 각 위치에 남깁니다. [변경 중단·양방향 복사](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_plugins.py)
+- [x] **CMS-38 · [사이트별 테마 배포와 복구](../implementation/b72.md)** 플러그인 탭에서 Deploy Theme를 실행하면 열린 사이트의 테마를 같은 엔진으로 검증하고 교체한다. Git 관리 여부를 확인하고 기존 파일은 사이트 밖에 보관한다. [Windows 양쪽 엔진](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_deploy_theme.py)
 
 ## 후속 판단
 

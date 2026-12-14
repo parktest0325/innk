@@ -25,6 +25,7 @@ INN의 사이트 설정과 설치본이 실행 범위를 정한다. 기존 예�
 - [x] **PLG-06 · [로컬 즉시 실행](../implementation/b57.md)**에서 Hugo와 innk의 이미지 검사와 백업을 설치·실행하고 실제 앱에서 내려받은 파일을 복원했다. 로컬은 `local_manual`을 선언한 플러그인만 사용하며 예약과 파일 훅을 실행하지 않는다.
 - [x] **PLG-07 · [B59 이미지 링크 호환](../implementation/b59.md)** [검사와 정리](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/tests/test_compatibility.py)에서 쿼리·정렬·이스케이프한 제목과 글 경로를 분리하고 참조 중인 파일을 보존했다.
 - [x] **PLG-08 · [B71 설치본 동기화](../implementation/b71.md)** 원본과 설치본을 비교하고 양방향 복사, 변경 충돌, 숨김 상태 보존을 [실제 두 서버](../../tools/remote_preview/check_sync.py)에서 검증했다.
+- [x] **PLG-09 · [B72 테마 배포](../implementation/b72.md)** 두 엔진의 사전 검증과 교체 실패 복구를 확인했다.
 
 ## 각 플러그인의 순서
 
@@ -35,5 +36,5 @@ INN의 사이트 설정과 설치본이 실행 범위를 정한다. 기존 예�
 | [fix-image-link](../../../inn/im-not-notion-plugins/fix-image-link/main.py) | Hugo 전용. 현재 열린 사이트의 경로만 함께 사용한다. innk 파일 수정은 지원하지 않는다. |
 | [git-autopush](../../../inn/im-not-notion-plugins/git-autopush/main.py) | 콘텐츠 저장소 범위를 명시하고 설정·DB가 포함되지 않는지 확인한다. |
 | [git-autosquash](../../../inn/im-not-notion-plugins/git-autosquash/main.py) | 이력 변경은 별도 테스트 저장소에서만 검토한다. |
-| [deploy-theme](../../../inn/im-not-notion-plugins/deploy-theme/main.py) | 엔진마다 다른 설치·검증과 복구 절차가 필요하다. |
+| [deploy-theme](../../../inn/im-not-notion-plugins/deploy-theme/main.py) | Hugo와 innk에서 테마를 개별 검증하고 이전 버전을 보관한다. |
 | [goatcounter-setup](../../../inn/im-not-notion-plugins/goatcounter-setup/main.py), [remark42-setup](../../../inn/im-not-notion-plugins/remark42-setup/main.py), [wayback](../../../inn/im-not-notion-plugins/wayback/main.py) | 기존 Hugo 전용으로 둔다. innk의 기본 통계·댓글이나 글 형식을 변경하지 않는다. |

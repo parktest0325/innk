@@ -60,22 +60,23 @@ def build(editor):
 
 # B57. Include just the reviewed source files. Never package installations or backups.
 def plugin_sources(root):
-    for name, module in [("verify-image-link", "links.py"), ("blog-backup", "innk_backup.py")]:
+    for name, module in [("verify-image-link", "links.py"), ("blog-backup", "innk_backup.py"),
+                         ("deploy-theme", None)]:
         folder = root / name
         manifest = json.loads((folder / "plugin.json").read_text(encoding="utf-8-sig"))
         if (manifest["name"] != name or manifest.get("local_manual") is not True
                 or set(manifest["engines"]) != {"hugo", "innk"} or manifest["entry"] != "main.py"):
             raise ValueError(f"Check the local plugin version for {name}")
         for filename in ["plugin.json", "main.py", module]:
+            if not filename:
+                continue
             source = folder / filename
             if source.resolve(strict=True) != source or not source.is_file():
                 raise ValueError(f"Expected a regular plugin source file at {source}")
             yield source, f"plugins/{name}/{filename}"
 
 
-def sources(hugo, sites, plugins=None):
-    if plugins is not None:
-        yield from plugin_sources(plugins.resolve())
+def site_sources(hugo, sites):
     yield sites.editor / "src-tauri/target/release/im_not_notion.exe", "INN.local.exe"
     yield BLOG / "target/release/innk.exe", "bin/innk.exe"
     yield hugo, "bin/hugo.exe"
@@ -104,6 +105,19 @@ def sources(hugo, sites, plugins=None):
         for path in sorted((sites.hugo_theme / directory).rglob("*")):
             if path.is_file() and not path.is_symlink() and not path.name.startswith("."):
                 yield path, prefix + path.relative_to(sites.hugo_theme).as_posix()
+
+
+# B72. Reuse the reviewed, offline copies, never a working theme or its Git metadata.
+def sources(hugo, sites, plugins=None):
+    if plugins is not None:
+        yield from plugin_sources(plugins.resolve())
+    for path, name in site_sources(hugo, sites):
+        yield path, name
+        if plugins is not None:
+            if name.startswith(("innk/themes/", "hugo/themes/")):
+                yield path, "plugins/deploy-theme/" + name.split("/", 1)[1]
+            elif name == "hugo/hugo.toml" or name.startswith("hugo/content/"):
+                yield path, "plugins/deploy-theme/themes/im-not-notion-theme/exampleSite/" + name[5:]
 
 
 def package(sites, install=None, plugins=None):

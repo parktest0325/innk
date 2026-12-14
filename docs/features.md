@@ -79,6 +79,7 @@
 | [B69](#b69) | [숨기기 버튼과 글 목록의 공개 상태](implementation/b69.md) | [toggleHidden](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/topbar/TopBar.svelte), [saveVisibility·saveContent](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte), [editor_entries](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/mod.rs), [publication](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/inn-agent/src/frontmatter.rs), [목록 표시](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/TreeNode.svelte) | [실제 공개 응답](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_visibility.py), [YAML 보존](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/frontmatter.test.mjs), [검색과 저장](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/workspace.rs), [원격 전송](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_agent.py), [문서 응답](../src/tests.rs) |
 | [B70](#b70) | [선택한 블로그 서버만 재시작하기](implementation/b70.md) | [control·launcher](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/server_service.rs), [preview·managed·unmanaged](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/server_control.py), [handleReboot](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/RebootPopup.svelte), [PreviewServers](../tools/remote_preview/preview.py), [Find-PreviewProcess](../tools/local_preview/template/servers.ps1) | [INN 버튼](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_restart.py), [SSH 대상](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/server_control.py), [Windows 실행기](../tools/local_preview/check.py), [Linux 실행기](../tools/remote_preview/test_restart.py), [문서 응답](../src/tests.rs) |
 | [B71](#b71) | [플러그인 원본과 설치본 동기화](implementation/b71.md) | [prepareSync·synchronize](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/PluginPanel.svelte), [compute_local_hash·key](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/plugin_service/sync.rs), [digest](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/plugin_service/digest.py), [install_plugin·pull_plugin](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/plugin_service.rs) | [변경 중단·양방향 복사](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_plugins.py), [원격 실서버 검증](../tools/remote_preview/check_sync.py), [로컬 실행](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_local_plugins.py), [문서 응답](../src/tests.rs) |
+| [B72](#b72) | [사이트별 테마 배포와 복구](implementation/b72.md) | [PluginSite::from_settings](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/plugin_service/site.rs), [deploy · apply](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/deploy-theme/main.py), [sources](../tools/local_preview/package.py) | [Windows 양쪽 엔진](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_deploy_theme.py), [배포 실패와 Git](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/tests/test_deploy_theme.py), [번들 검증](../tools/local_preview/check.py), [문서 응답](../src/tests.rs) |
 
 ## B01
 
@@ -382,6 +383,10 @@ INN에서 글을 열면 오른쪽에 전체 글의 축소판과 현재 화면 �
 ## B71
 
 플러그인 탭에서 원본과 설치본을 비교합니다. 양방향 전송 전에 덮어쓸 대상을 확인하고 두 폴더를 다시 대조합니다. 한쪽에서 삭제한 일반 파일은 동기화하고 숨김 파일과 사용 설정은 각 위치에 남깁니다.
+
+## B72
+
+플러그인 탭에서 Deploy Theme를 실행하면 열린 사이트의 테마를 같은 엔진으로 검증하고 교체한다. Git 관리 여부를 확인하고 기존 파일은 사이트 밖에 보관한다.
 
 ## 변경 기록 방법
 

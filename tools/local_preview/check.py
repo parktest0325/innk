@@ -115,12 +115,23 @@ def verify(folder):
             expected = {f"plugins/{name}/{file}" for name, module in
                         [("verify-image-link", "links.py"), ("blog-backup", "innk_backup.py")]
                         for file in ("plugin.json", "main.py", module)}
-            assert catalog == expected, catalog
+            # B72. The two bundled themes and Hugo demo come from the exact same offline inputs.
+            expected.update({"plugins/deploy-theme/main.py", "plugins/deploy-theme/plugin.json"})
+            for source in archive.namelist():
+                if source.startswith(("innk/themes/", "hugo/themes/")):
+                    dest = "plugins/deploy-theme/" + source.split("/", 1)[1]
+                elif source == "hugo/hugo.toml" or source.startswith("hugo/content/"):
+                    dest = "plugins/deploy-theme/themes/im-not-notion-theme/exampleSite/" + source[5:]
+                else:
+                    continue
+                assert archive.read(source) == archive.read(dest), source
+                expected.add(dest)
+            assert catalog == expected, catalog ^ expected
             for item in catalog:
-                if item.endswith("plugin.json"):
+                if item.count("/") == 2 and item.endswith("/plugin.json"):
                     manifest = json.loads(archive.read(item))
                     assert manifest["local_manual"] and set(manifest["engines"]) == {"hugo", "innk"}
-            print("B57 OK - two local plugin sources without client settings or backups")
+            print("B57 B72 OK - bundled themes and local plugin sources without client settings or backups")
         for item in archive.namelist():
             assert not item.startswith(("run/", "innk/data/", "INN.plugins/")), item
             assert ".inn_config" not in item and ".sqlite" not in item
