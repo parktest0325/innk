@@ -49,6 +49,8 @@ INN에서는 [터미널·원격 파일 탐색기·플러그인 탭](docs/impleme
 
 [숨기기와 숨김 해제](docs/implementation/b69.md)는 innk 글의 `public`과 `private`을 전환합니다. 초안은 글 속성에서 공개 범위를 선택합니다.
 
+[서버 재시작](docs/implementation/b70.md)은 선택한 innk 또는 Hugo만 대상으로 합니다. INN 미리보기에서는 추가 설정 없이 사용할 수 있습니다. systemd 사용자 서비스 이름은 INN의 해당 원격 사이트 설정에 입력합니다.
+
 [INN 편집기 테마](docs/implementation/b50.md)는 왼쪽 아래 모니터·해·달 아이콘으로 시스템, 밝게, 어둡게를 전환합니다. 파일 아이콘은 탐색기, 돋보기는 연결한 폴더 전체 검색입니다. [현재 글 찾기와 바꾸기](docs/implementation/b51.md)는 편집 중 `Ctrl+F`와 `Ctrl+H`로 엽니다. 이 설정은 방문자용 블로그에 적용되지 않습니다.
 
 읽거나 편집하는 긴 글은 [오른쪽 미니맵](docs/implementation/b61.md)에서 원하는 문단을 클릭하거나 현재 구간을 끌어 이동합니다. 글 영역이 480px 미만으로 좁아지면 기본 스크롤바로 전환합니다.

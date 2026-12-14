@@ -48,13 +48,13 @@ def verify_checkouts():
     print("B43/B44 OK - adjacent, nested, explicit and missing checkouts")
 
 
-def run(folder, action, *, failure=False):
+def run(folder, action, *, failure=False, target=None):
     # A Windows descendant can inherit a pipe and keep communicate() waiting for
     # EOF until the server exits. Read the launcher's output from a file instead.
     with tempfile.TemporaryFile(dir=folder) as output:
         result = subprocess.run(
             ["powershell.exe", "-NoProfile", "-NonInteractive", "-File", folder / "servers.ps1",
-             "-Action", action], cwd=TARGET, timeout=60, stdin=subprocess.DEVNULL,
+             "-Action", action, *(["-Target", target] if target else [])], cwd=TARGET, timeout=60, stdin=subprocess.DEVNULL,
             stdout=output, stderr=subprocess.STDOUT,
             env={**os.environ, "BLOG_GOOGLE_CLIENT_ID": "unset-in-preview", "HUGO_TITLE": "unused-test-title"})
         output.seek(0)
@@ -154,6 +154,28 @@ def verify(folder):
         verify_site(innk, False, example[1])
         assert "관리" in fetch(admin, "/").decode()
         print("B44 OK - isolated ports, two sites, drafts, feeds, images, offline resources and passwords")
+        # B70. Restart just one server with the saved launch options, and never delete output.
+        def records():
+            return {name: (folder / f"run/{name}.pid").read_bytes() for name in ("hugo", "innk")}
+        marker = folder / "hugo/public/user-data.txt"
+        marker.parent.mkdir(exist_ok=True)
+        marker.write_text("keep", encoding="utf-8")
+        for target, other in (("hugo", "innk"), ("innk", "hugo")):
+            before = records()
+            run(folder, "Restart", target=target)
+            run(folder, "Check", target=target)
+            after = records()
+            assert after[target] != before[target] and after[other] == before[other]
+            assert marker.read_text(encoding="utf-8") == "keep"
+            verify_site(hugo, True, None)
+            verify_site(innk, False, example[1])
+        before = records()
+        config.write_bytes(clean + b"\n[invalid-local-preview-setting]\n")
+        run(folder, "Restart", target="innk", failure=True)
+        config.write_bytes(clean)
+        assert records() == before
+        run(folder, "Check", target="innk")
+        print("B70 OK - restarts keep the other PID, public files and the old instance on invalid config")
         verify_reload(folder, hugo, innk)
         run(folder, "Stop")
         assert run(folder, "Status").count(b"stopped") == 2

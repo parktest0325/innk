@@ -1,10 +1,19 @@
 # B44. Portable Windows launcher. No global services, scheduled tasks, or changes to the user's profile.
-param([ValidateSet("Start", "Servers", "Status", "Stop")][string]$Action = "Start")
+param(
+    [ValidateSet("Start", "Servers", "Status", "Stop", "Restart", "Check")][string]$Action = "Start",
+    [ValidateSet("hugo", "innk")][string]$Target
+)
 $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
 $runtime = Join-Path $root "run"
 [IO.Directory]::CreateDirectory($runtime) | Out-Null
 $engines = @("hugo", "innk")
+# B70. A restart must specify one of the launcher's own processes.
+$selected = $engines
+if ($Action -in @("Restart", "Check")) {
+    if (!$Target) { throw "Select one server with -Target hugo or innk." }
+    $selected = @($Target)
+} elseif ($Target) { throw "-Target is only valid with Restart or Check." }
 
 function Find-PreviewProcess([string]$Engine) {
     $record = Join-Path $runtime "$Engine.pid"
@@ -101,8 +110,14 @@ try {
     }
     $admin = [int]$Matches[1]
     if ($admin -in $ports.Values -or $admin -lt 1 -or $admin -gt 65535) { throw "Invalid management_port." }
-    foreach ($engine in $engines) {
+    foreach ($engine in $selected) {
         $server = Find-PreviewProcess $engine
+        if ($Action -eq "Check") {
+            if (!$server) { throw "$engine is stopped." }
+            Wait-PreviewPage $server "http://127.0.0.1:$($ports[$engine])/" $engine
+            Write-Host "$engine running PID $($server.Id)"
+            return
+        }
         if ($Action -eq "Status") {
             $state = if ($server) { "PID $($server.Id)" } else { "stopped" }
             Write-Host "$engine http://127.0.0.1:$($ports[$engine])/  $state"
@@ -119,7 +134,22 @@ try {
         }
     }
     $env:HUGO_CACHEDIR = Join-Path $runtime "hugo-cache"
-    foreach ($engine in $engines) {
+    foreach ($engine in $selected) {
+        if ($Action -eq "Restart") {
+            $binary = Join-Path $root "bin\$engine.exe"
+            $check = if ($engine -eq "innk") { @("check", "--config", "config.toml") } else { @("--renderToMemory", "--noBuildLock") }
+            $checkProc = Start-Process -FilePath $binary -ArgumentList $check -WindowStyle Hidden -PassThru `
+                -WorkingDirectory (Join-Path $root $engine) -RedirectStandardOutput (Join-Path $runtime "$engine.check.log") `
+                -RedirectStandardError (Join-Path $runtime "$engine.check.err")
+            # Keep the handle available for ExitCode in Windows PowerShell 5.1.
+            $null = $checkProc.Handle
+            if (!$checkProc.WaitForExit(20000)) {
+                Stop-Process -InputObject $checkProc
+                throw "Site validation timed out."
+            }
+            if ($checkProc.ExitCode -ne 0) { throw "$engine validation failed. Check run/$engine.check.err." }
+            Stop-PreviewProcess $engine
+        }
         $url = "http://127.0.0.1:$($ports[$engine])/"
         $server = Find-PreviewProcess $engine
         if (!$server) {

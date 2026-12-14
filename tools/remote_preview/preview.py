@@ -1,8 +1,9 @@
 """B62. Explicit forwarded preview of the two sample sites. Linux only, no service installation."""
 import argparse
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 import getpass
 import os
+import subprocess
 import secrets
 import signal
 import socket
@@ -42,6 +43,48 @@ def settings(url, password):
             file.unlink()
 
 
+class PreviewServers:
+    """B70. Own exactly two child processes and reuse their original launch options."""
+
+    def __init__(self, config, hugo):
+        self.targets = {
+            "innk": (["./innk", "serve", "--config", config], 8080),
+            "hugo": (hugo_command("0.0.0.0", 8081, hugo) + ["--disableBrowserError"], 8081),
+        }
+        self.stacks = {key: ExitStack() for key in self.targets}
+        self.running = {}
+
+    def start(self, engine):
+        cmd, port = self.targets[engine]
+        self.running[engine] = self.stacks[engine].enter_context(server(engine, cmd, port))
+
+    def respond(self, request):
+        parts = request.split()
+        if len(parts) != 2 or parts[0] not in ("status", "restart") or parts[1] not in self.targets:
+            return "invalid"
+        operation, engine = parts
+        if operation == "restart":
+            cmd, _ = self.targets[engine]
+            # Reject invalid content before interrupting a running preview.
+            validate = ([cmd[0], "check", "--config", cmd[-1]] if engine == "innk"
+                        else [cmd[0], "--renderToMemory", "--noBuildLock"])
+            try:
+                subprocess.run(validate, cwd=ROOT / engine, check=True, timeout=20,
+                               env={"PATH": os.defpath, "HOME": str(ROOT), "LANG": "C.UTF-8",
+                                    "HUGO_CACHEDIR": str(ROOT / "cache")},
+                               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except (OSError, subprocess.SubprocessError):
+                return "validation_failed"
+            try:
+                self.stacks[engine].close()
+                self.running.pop(engine, None)
+                self.start(engine)
+            except (RuntimeError, OSError):
+                return "failed"
+        proc = self.running.get(engine)
+        return f"running {proc.pid}" if proc and proc.poll() is None else "stopped"
+
+
 def serve(innk, hugo, password):
     os.umask(0o077)
     signal.signal(signal.SIGTERM, interrupted)
@@ -49,24 +92,30 @@ def serve(innk, hugo, password):
     with socket.socket(socket.AF_UNIX) as control:
         control.bind(CONTROL)
         try:
-            control.listen(1)
+            control.listen(4)
             control.settimeout(1)
-            with settings(innk, password) as name:
-                cmd = hugo_command("0.0.0.0", 8081, hugo) + ["--disableBrowserError"]
-                with server("innk", ["./innk", "serve", "--config", name], 8080) as first, \
-                        server("hugo", cmd, 8081) as second:
-                    verify_site(8080, False, password, innk)
-                    verify_site(8081, True, None, hugo)
-                    print(f"B62 ready - innk {innk}/, Hugo {hugo}/", flush=True)
-                    while first.poll() is None and second.poll() is None:
+            with settings(innk, password) as name, ExitStack() as cleanup:
+                sites = PreviewServers(name, hugo)
+                for engine in sites.targets:
+                    cleanup.callback(sites.stacks[engine].close)
+                    sites.start(engine)
+                verify_site(8080, False, password, innk)
+                verify_site(8081, True, None, hugo)
+                print(f"B62 ready - innk {innk}/, Hugo {hugo}/", flush=True)
+                while True:
+                    try:
+                        conn, _ = control.accept()
+                    except TimeoutError:
+                        continue
+                    with conn:
+                        conn.settimeout(3)
                         try:
-                            conn, _ = control.accept()
-                        except TimeoutError:
-                            continue
-                        with conn:
-                            conn.settimeout(3)
-                            if conn.recv(16) == b"stop":
+                            command = conn.recv(64).decode("ascii").strip()
+                            if command == "stop":
                                 return
+                            conn.sendall(sites.respond(command).encode("ascii"))
+                        except (OSError, UnicodeError):
+                            continue
         finally:
             os.unlink(CONTROL)
 
@@ -75,13 +124,24 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--innk", type=origin, help="Forwarded URL for port 8080")
     parser.add_argument("--hugo", type=origin, help="Forwarded URL for port 8081")
-    parser.add_argument("--stop", action="store_true", help="Stop only this directory's preview")
+    controls = parser.add_mutually_exclusive_group()
+    controls.add_argument("--restart", choices=("hugo", "innk"))
+    controls.add_argument("--status", choices=("hugo", "innk"))
+    controls.add_argument("--stop", action="store_true", help="Stop only this directory's preview")
     args = parser.parse_args()
-    if args.stop:
+    if args.stop or args.restart or args.status:
         with socket.socket(socket.AF_UNIX) as client:
-            client.settimeout(5)
+            client.settimeout(50)
             client.connect(CONTROL)
-            client.sendall(b"stop")
+            if args.stop:
+                client.sendall(b"stop")
+            else:
+                command = "restart " + args.restart if args.restart else "status " + args.status
+                client.sendall(command.encode("ascii"))
+                result = client.recv(80).decode()
+                if not result.startswith("running "):
+                    raise SystemExit(result or "Preview needs an update")
+                print(result)
         return
     if not __debug__ or not args.innk or not args.hugo or args.innk == args.hugo:
         parser.error("Provide separate --innk and --hugo public URLs and run without -O.")

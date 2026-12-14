@@ -52,6 +52,7 @@
 - [x] **CMS-33 · [작업 탭과 밝은 화면·어두운 화면](../implementation/b67.md)** 터미널, 원격 파일 탐색기, 플러그인이 글 옆의 탭으로 열립니다. 다른 탭으로 가도 글, 터미널 세션과 원격 폴더가 유지됩니다. 작업 표시줄과 하단 상태 표시줄에는 현재 테마의 회색을 사용합니다. [탭 전환·PTY 종료](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_capabilities.py)
 - [x] **CMS-34 · [연결을 유지하는 원격 사이트 설정](../implementation/b68.md)** 연결 관리에서 다른 서버의 사이트 설정이나 단축키를 읽어도 작업 중인 글과 SSH 연결을 유지합니다. 설정을 읽지 못하면 해당 입력 화면에 이유를 표시합니다. [inspect_without_detaching](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_multisite.py)
 - [x] **CMS-35 · [숨기기 버튼과 글 목록의 공개 상태](../implementation/b69.md)** 공개 글과 숨긴 글은 같은 버튼으로 전환합니다. innk는 YAML의 visibility를 바꾸고 Hugo는 지정한 숨김 폴더로 이동합니다. 글 목록에 숨김·초안을 표시하고 초안 공개는 글 속성에서만 선택합니다. [실제 공개 응답](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_visibility.py)
+- [x] **CMS-36 · [선택한 블로그 서버만 재시작하기](../implementation/b70.md)** 왼쪽 전원 버튼에서 현재 연결의 innk 또는 Hugo만 재시작합니다. Windows 예제와 원격 미리보기는 기존 포트와 실행 옵션을 유지합니다. 서버 파일과 다른 사이트의 프로세스를 보존합니다. [INN 버튼](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_restart.py)
 
 ## 후속 판단
 
