@@ -43,6 +43,7 @@
 - [x] **CMS-24 · [글별 첨부](../implementation/b58.md)** 로컬과 SSH Hugo의 새 경로를 맞추고 단일 글, 묶음과 폴더 이동을 검사했다.
 - [x] **CMS-25 · [이미지 편집](../implementation/b59.md)** 한 화면에서 크기·정렬·설명·교체·제거를 적용하고 [두 엔진의 출력](../../tools/check_workspace.py)을 확인했다.
 - [x] **CMS-26 · [문자 팔레트](../implementation/b60.md)** 검색, 최근 사용, 즐겨찾기, 코드 밖 자동완성과 실제 저장 내용을 [Windows 앱](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_inserts.py)에서 검증했다.
+- [x] **CMS-27 · [본문 미니맵](../implementation/b61.md)** 읽기와 편집에서 전체 축소판, 현재 구간, 클릭과 드래그 이동을 [실제 Windows 앱](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_minimap.py)으로 확인했다.
 
 ## 후속 판단
 
