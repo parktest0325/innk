@@ -70,6 +70,7 @@
 | [B60](#b60) | [INN 이모지와 특수문자 입력](implementation/b60.md) | [단축키](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/shortcut.ts), [상태 표시줄](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/component/StatusBar.svelte), [openPalette·pickCharacter](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte), [검색과 선택](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/CharacterPalette.svelte), [searchCharacters·rememberCharacter·toggleFavorite](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/characters.ts), [shortcodeAt·characterCompletions](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/characterCompletion.ts) | [검색과 코드 예외](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/frontmatter.test.mjs), [check_characters·check_favorites](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_inserts.py), [두 엔진](../tools/check_workspace.py), [문서](../src/tests.rs) |
 | [B61](#b61) | [INN 읽기·편집 본문 미니맵](implementation/b61.md) | [화면 연결](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte), [observe·draw·move](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/Minimap.svelte), [minimapLayout·thumbTop·scrollAt](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/minimap.ts), [paintMinimap](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/paintMinimap.ts) | [좌표](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/frontmatter.test.mjs), [check_navigation·check_layout](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_minimap.py), [문서 응답](../src/tests.rs) |
 | [B62](#b62) | [SSH 테스트 배포와 원격 편집 검사](implementation/b62.md) | [package·deploy·verify](../tools/remote_preview/deploy.py), [server·check·wait_for_editor](../tools/remote_preview/check_sites.py), [포트 전달 미리보기](../tools/remote_preview/preview.py), [공통 HTTP 검사](../tools/local_preview/sites.py) | [Windows 원격 편집과 충돌](../tools/remote_preview/check_editor.py), [배포 실패와 기존 폴더 보호](../tools/remote_preview/test_deploy.py), [문서 응답](../src/tests.rs) |
+| [B63](#b63) | [한 SSH 계정의 여러 사이트 연결](implementation/b63.md) | [ConnectionFields](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/ConnectionFields.svelte), [ServerEntry](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/types/config/server_entry.rs), [relative_site_dir·site_directory·save_site](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/config_service.rs), [ServerConfig](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/types/config/server_config.rs) | [경로 검사](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/config_service.rs), [Windows 연결·재시작](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_multisite.py), [문서 응답](../src/tests.rs) |
 
 ## B01
 
@@ -337,6 +338,10 @@ INN에서 글을 열면 오른쪽에 전체 글의 축소판과 현재 화면 �
 ## B62
 
 전용 SSH 계정의 새 폴더에 Hugo·innk와 각 사이트의 `inn-agent`를 올립니다. SHA-256과 서버 내부의 HTTP 응답을 검사하고 성공하면 지정한 이름으로 확정합니다. `--check`로 같은 배포를 재검사할 수 있습니다. `--editor`를 붙이면 Windows INN으로 두 엔진의 에이전트·SFTP 저장, 검색, 이미지 이동과 충돌 처리를 확인합니다. 자동 검사 후 서버를 종료합니다. `preview.py`로 직접 실행하면 innk 8080과 Hugo 8081에서 외부 주소가 반영된 미리보기를 제공합니다.
+
+## B63
+
+같은 SSH 계정에 블로그가 여러 개 있으면 연결별로 **사이트 설정 폴더**를 지정합니다. 폴더마다 `.inn_server_config.json`에 엔진과 실행 경로, 단축키와 에이전트 설정을 저장합니다. 비워 두면 기존 SFTP 홈 설정을 유지합니다. `INN.local.exe`의 연결 목록과 마지막으로 연 사이트는 실행 파일 옆의 `INN.local.client.json`에 남습니다.
 
 ## 변경 기록 방법
 
