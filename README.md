@@ -45,6 +45,8 @@ python tools/local_preview/check.py
 
 편집 중 **Ctrl+.** 또는 **⌘+.**나 하단의 웃는 얼굴로 [커서 아래](docs/implementation/b64.md)에서 [이모지와 특수문자](docs/implementation/b60.md)를 검색합니다. 즐겨찾기 → 최근 → 전체 순으로 항목이 있는 탭이 먼저 열립니다. 방향키나 마우스로 고르면 [본문에서 미리 볼 수 있습니다](docs/implementation/b66.md). Enter로 확정하고 Esc로 취소합니다. `:rocket:`은 🚀로 입력됩니다. 코드 블록과 인라인 코드에서는 짧은 이름이 그대로 유지됩니다.
 
+INN에서는 [터미널·원격 파일 탐색기·플러그인 탭](docs/implementation/b67.md)과 글을 오갈 수 있습니다. [다른 사이트의 설정](docs/implementation/b68.md)을 읽는 동안에도 작업 중인 연결이 유지됩니다.
+
 [INN 편집기 테마](docs/implementation/b50.md)는 왼쪽 아래 모니터·해·달 아이콘으로 시스템, 밝게, 어둡게를 전환합니다. 파일 아이콘은 탐색기, 돋보기는 연결한 폴더 전체 검색입니다. [현재 글 찾기와 바꾸기](docs/implementation/b51.md)는 편집 중 `Ctrl+F`와 `Ctrl+H`로 엽니다. 이 설정은 방문자용 블로그에 적용되지 않습니다.
 
 읽거나 편집하는 긴 글은 [오른쪽 미니맵](docs/implementation/b61.md)에서 원하는 문단을 클릭하거나 현재 구간을 끌어 이동합니다. 글 영역이 480px 미만으로 좁아지면 기본 스크롤바로 전환합니다.

@@ -74,6 +74,8 @@
 | [B64](#b64) | [이모지와 특수문자를 커서 아래에 표시](implementation/b64.md) | [openPalette·pickCharacter](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte), [reveal·place](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/CharacterPalette.svelte), [insertCharacter](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/characterCompletion.ts) | [palette·좌표 및 포커스](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_dialogs.py), [문자 입력과 실행 취소](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_inserts.py), [문서 응답](../src/tests.rs) |
 | [B65](#b65) | [INN의 저장·삭제 확인창과 도구 창](implementation/b65.md) | [Popup](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/component/Popup.svelte), [present·positionMenu](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/component/dialogs.ts), [ConfirmModal](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/component/ConfirmModal.svelte), [confirmLeave·finishDecision·cancelDecision](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte), [confirmDelete](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/FileControlSection.svelte), [창 닫기](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/App.svelte), [closeTab](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/topbar/TabBar.svelte), [공통 스타일](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/styles.css) | [decisions·conflict·delete](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_dialogs.py), [서버 도구](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_capabilities.py), [플러그인](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_local_plugins.py), [원격 충돌](../tools/remote_preview/check_editor.py), [문서 응답](../src/tests.rs) |
 | [B66](#b66) | [이모지 미리보기와 시작 탭](implementation/b66.md) | [initialCharacterCategory·characterHistory](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/characters.ts), [searchItems·select·anchor](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/CharacterPalette.svelte), [previewCharacter·characterPreview·insertCharacter](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/characterCompletion.ts), [pickCharacter](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte) | [여러 커서와 실행 취소](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/frontmatter.test.mjs), [check_preview·check_favorites](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_inserts.py), [late_image](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_dialogs.py), [문서 응답](../src/tests.rs) |
+| [B67](#b67) | [작업 탭과 밝은 화면·어두운 화면](implementation/b67.md) | [createToolTabs](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/toolTabs.ts), [activate·closeTab](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/topbar/TabBar.svelte), [ToolPanels](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/ToolPanels.svelte), [terminalColors](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/TerminalPane.svelte), [색상](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/styles.css) | [탭 전환·PTY 종료](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_capabilities.py), [밝기와 하단 색상](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_editor.py), [플러그인 재개](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_plugins.py), [문서 응답](../src/tests.rs) |
+| [B68](#b68) | [연결을 유지하는 원격 사이트 설정](implementation/b68.md) | [switchEditTab·saveServer](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/SettingsPopup.svelte), [inspect_site·save_config](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/commands/config_command.rs), [inspect·save](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/config_service/preview.rs) | [inspect_without_detaching](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_multisite.py), [계정별 저장](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/sftp.rs), [문서 응답](../src/tests.rs) |
 
 ## B01
 
@@ -357,6 +359,14 @@ INN에서 글을 열면 오른쪽에 전체 글의 축소판과 현재 화면 �
 ## B66
 
 이모지 창은 즐겨찾기 → 최근 → 전체 순으로 항목이 있는 첫 탭을 엽니다. 방향키, 마우스 이동, 검색으로 고른 문자를 입력할 위치에 파란색으로 강조합니다. Enter 또는 클릭으로 확정합니다. 미리보기는 자동 저장, 최근 사용과 실행 취소 기록에 남지 않습니다.
+
+## B67
+
+터미널, 원격 파일 탐색기, 플러그인이 글 옆의 탭으로 열립니다. 다른 탭으로 가도 글, 터미널 세션과 원격 폴더가 유지됩니다. 작업 표시줄과 하단 상태 표시줄에는 현재 테마의 회색을 사용합니다.
+
+## B68
+
+연결 관리에서 다른 서버의 사이트 설정이나 단축키를 읽어도 작업 중인 글과 SSH 연결을 유지합니다. 설정을 읽지 못하면 해당 입력 화면에 이유를 표시합니다.
 
 ## 변경 기록 방법
 

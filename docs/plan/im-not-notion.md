@@ -49,6 +49,8 @@
 - [x] **CMS-30 · [커서 아래 이모지와 특수문자](../implementation/b64.md)** 선택 영역, 스크롤, 창 크기와 포커스 복귀를 확인했다.
 - [x] **CMS-31 · [INN 확인창과 도구 창](../implementation/b65.md)** 저장·삭제, 파일과 연결 전환, 테마, 플러그인과 서버 도구에 같은 창을 적용하고 [Windows 앱](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_dialogs.py)에서 검증했다.
 - [x] **CMS-32 · [이모지 미리보기와 시작 탭](../implementation/b66.md)** 즐겨찾기와 최근 사용의 우선순위, 본문에서의 미리보기, 취소, 실행 취소와 자동 저장을 [Windows 앱](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_inserts.py)에서 확인했다.
+- [x] **CMS-33 · [작업 탭과 밝은 화면·어두운 화면](../implementation/b67.md)** 터미널, 원격 파일 탐색기, 플러그인이 글 옆의 탭으로 열립니다. 다른 탭으로 가도 글, 터미널 세션과 원격 폴더가 유지됩니다. 작업 표시줄과 하단 상태 표시줄에는 현재 테마의 회색을 사용합니다. [탭 전환·PTY 종료](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_capabilities.py)
+- [x] **CMS-34 · [연결을 유지하는 원격 사이트 설정](../implementation/b68.md)** 연결 관리에서 다른 서버의 사이트 설정이나 단축키를 읽어도 작업 중인 글과 SSH 연결을 유지합니다. 설정을 읽지 못하면 해당 입력 화면에 이유를 표시합니다. [inspect_without_detaching](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_multisite.py)
 
 ## 후속 판단
 
