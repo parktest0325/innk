@@ -61,7 +61,7 @@ def build(editor):
 # B57. Include just the reviewed source files. Never package installations or backups.
 def plugin_sources(root):
     for name, module in [("verify-image-link", "links.py"), ("blog-backup", "innk_backup.py"),
-                         ("deploy-theme", None)]:
+                         ("deploy-theme", None), ("wayback", None)]:
         folder = root / name
         manifest = json.loads((folder / "plugin.json").read_text(encoding="utf-8-sig"))
         if (manifest["name"] != name or manifest.get("local_manual") is not True

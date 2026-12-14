@@ -55,6 +55,7 @@
 - [x] **CMS-36 · [선택한 블로그 서버만 재시작하기](../implementation/b70.md)** 왼쪽 전원 버튼에서 현재 연결의 innk 또는 Hugo만 재시작합니다. Windows 예제와 원격 미리보기는 기존 포트와 실행 옵션을 유지합니다. 서버 파일과 다른 사이트의 프로세스를 보존합니다. [INN 버튼](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_restart.py)
 - [x] **CMS-37 · [플러그인 원본과 설치본 동기화](../implementation/b71.md)** 플러그인 탭에서 원본과 설치본을 비교합니다. 양방향 전송 전에 덮어쓸 대상을 확인하고 두 폴더를 다시 대조합니다. 한쪽에서 삭제한 일반 파일은 동기화하고 숨김 파일과 사용 설정은 각 위치에 남깁니다. [변경 중단·양방향 복사](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_plugins.py)
 - [x] **CMS-38 · [사이트별 테마 배포와 복구](../implementation/b72.md)** 플러그인 탭에서 Deploy Theme를 실행하면 열린 사이트의 테마를 같은 엔진으로 검증하고 교체한다. Git 관리 여부를 확인하고 기존 파일은 사이트 밖에 보관한다. [Windows 양쪽 엔진](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_deploy_theme.py)
+- [x] **CMS-39 · [Wayback 페이지 보관과 관리](../implementation/b73.md)** 플러그인에서 공개 URL을 단일 HTML로 보관한다. Hugo는 기존 보관함과 정적 페이지로, innk는 비공개 묶음 글로 생성한다. 선택한 글과 보관본만 삭제한다. [Windows 실행](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_wayback.py)
 
 ## 후속 판단
 

@@ -80,6 +80,7 @@
 | [B70](#b70) | [선택한 블로그 서버만 재시작하기](implementation/b70.md) | [control·launcher](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/server_service.rs), [preview·managed·unmanaged](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/server_control.py), [handleReboot](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/RebootPopup.svelte), [PreviewServers](../tools/remote_preview/preview.py), [Find-PreviewProcess](../tools/local_preview/template/servers.ps1) | [INN 버튼](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_restart.py), [SSH 대상](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/server_control.py), [Windows 실행기](../tools/local_preview/check.py), [Linux 실행기](../tools/remote_preview/test_restart.py), [문서 응답](../src/tests.rs) |
 | [B71](#b71) | [플러그인 원본과 설치본 동기화](implementation/b71.md) | [prepareSync·synchronize](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/PluginPanel.svelte), [compute_local_hash·key](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/plugin_service/sync.rs), [digest](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/plugin_service/digest.py), [install_plugin·pull_plugin](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/plugin_service.rs) | [변경 중단·양방향 복사](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_plugins.py), [원격 실서버 검증](../tools/remote_preview/check_sync.py), [로컬 실행](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_local_plugins.py), [문서 응답](../src/tests.rs) |
 | [B72](#b72) | [사이트별 테마 배포와 복구](implementation/b72.md) | [PluginSite::from_settings](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/plugin_service/site.rs), [deploy · apply](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/deploy-theme/main.py), [sources](../tools/local_preview/package.py) | [Windows 양쪽 엔진](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_deploy_theme.py), [배포 실패와 Git](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/tests/test_deploy_theme.py), [번들 검증](../tools/local_preview/check.py), [문서 응답](../src/tests.rs) |
+| [B73](#b73) | [Wayback 페이지 보관과 관리](implementation/b73.md) | [archive_url · manage](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/wayback/main.py), [inline_snapshot](../src/markdown.rs), [plugin_sources](../tools/local_preview/package.py) | [Windows 실행](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_wayback.py), [두 엔진의 보관과 관리](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/tests/test_wayback.py), [b73_wayback_download_is_scoped_to_the_article](../src/tests.rs), [문서 응답](../src/tests.rs) |
 
 ## B01
 
@@ -387,6 +388,10 @@ INN에서 글을 열면 오른쪽에 전체 글의 축소판과 현재 화면 �
 ## B72
 
 플러그인 탭에서 Deploy Theme를 실행하면 열린 사이트의 테마를 같은 엔진으로 검증하고 교체한다. Git 관리 여부를 확인하고 기존 파일은 사이트 밖에 보관한다.
+
+## B73
+
+플러그인에서 공개 URL을 단일 HTML로 보관한다. Hugo는 기존 보관함과 정적 페이지로, innk는 비공개 묶음 글로 생성한다. 선택한 글과 보관본만 삭제한다.
 
 ## 변경 기록 방법
 

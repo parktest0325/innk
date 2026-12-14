@@ -111,7 +111,7 @@ async fn innk_editor_workspace() {
     assert!(xml.contains("<link>https://example.org/blog/notes/guide/</link>"));
 }
 
-// B01–B72. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
+// B01–B73. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
 #[tokio::test]
 async fn documentation_preview() {
     let mut config = Config::load("docs/preview.toml").unwrap();
@@ -161,8 +161,8 @@ async fn documentation_preview() {
         }
         count += 1;
     }
-    assert!(count >= 72);
-    // B45–B72. The published guide must describe the same editor operations as the feature index.
+    assert!(count >= 73);
+    // B45–B73. The published guide must describe the same editor operations as the feature index.
     for (path, marker) in [
         ("/blog/b43/", "buildImageDecorations"),
         ("/blog/b45/", "remember_workspace"),
@@ -257,6 +257,10 @@ async fn documentation_preview() {
         ("/blog/b72/", "validate_innk"),
         ("/blog/b72/", "validate_hugo"),
         ("/blog/b72/", "windows_deploy_theme.py"),
+        ("/blog/b73/", "Archive URL"),
+        ("/blog/b73/", "Manage Archives"),
+        ("/blog/b73/", "inline_snapshot"),
+        ("/blog/b73/", "snapshot.html"),
     ] {
         assert!(
             request(&app, path, None, 200).await.contains(marker),
@@ -3306,4 +3310,68 @@ mod community {
         let read = call(&public, "/projects/lock/", Some("password=P@ssw0rd"), 200).await;
         assert!(read.contains("LockedText"));
     }
+}
+
+// B73. Snapshots use exactly the same access check as the document, including direct links.
+#[tokio::test]
+async fn b73_wayback_download_is_scoped_to_the_article() {
+    use base64::{Engine, engine::general_purpose::STANDARD};
+    let (dir, router) = fixture();
+    let html = b"<!-- INN Wayback v3 -->\n<html>offline copy</html>";
+    let data = STANDARD.encode(html);
+    let link = "[download](./snapshot.html) [repeat](./snapshot.html) [bad](data:application/octet-stream;base64,QQ==)";
+    for (slug, access) in [
+        ("hidden", "visibility: private".to_owned()),
+        (
+            "locked",
+            format!("visibility: public\npassword_hash: {}", hash()),
+        ),
+        ("draft", "visibility: draft".to_owned()),
+    ] {
+        write(
+            dir.path(),
+            &format!("archive/{slug}/index.md"),
+            &format!("title: B73-{slug}\n{access}"),
+            link,
+        );
+        fs::write(
+            dir.path().join(format!("archive/{slug}/snapshot.html")),
+            html,
+        )
+        .unwrap();
+    }
+    let locked = "/blog/archive/locked/";
+    let hidden = "/blog/archive/hidden/";
+    for route in ["/", "/blog/", "/rss.xml", "/sitemap.xml", locked] {
+        absent(
+            &request(&router, route, None, 200).await,
+            &["B73-hidden", "B73-draft", &data],
+        );
+    }
+    absent(
+        &request(&router, locked, Some("wrong"), 403).await,
+        &[&data],
+    );
+    for (route, pw) in [(hidden, None), (locked, Some("P@ssw0rd"))] {
+        let page = request(&router, route, pw, 200).await;
+        assert!(page.contains("download=\"snapshot.html\""));
+        assert_eq!(page.matches(&data).count(), 1);
+        absent(&page, &["<html>offline", "base64,QQ=="]);
+    }
+    for route in [
+        "/blog/archive/draft/",
+        "/blog/archive/hidden/snapshot.html",
+        "/archive/hidden/snapshot.html",
+    ] {
+        absent(&request(&router, route, None, 404).await, &[&data]);
+    }
+    fs::write(
+        dir.path().join("archive/hidden/snapshot.html"),
+        "other file",
+    )
+    .unwrap();
+    absent(
+        &request(&router, hidden, None, 200).await,
+        &["download=\"snapshot.html\""],
+    );
 }

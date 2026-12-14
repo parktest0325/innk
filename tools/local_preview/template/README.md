@@ -33,7 +33,8 @@
 3. `verify-image-link`에서 **설치 → Verify Image Links → 실행**를 누릅니다. 이미 설치했다면 **Verify Image Links**부터 시작합니다. `missing`은 찾지 못한 이미지 수입니다.
 4. `blog-backup`에서 **설치 → Backup Now → 실행**를 누릅니다. `keep`은 최근 백업을 몇 개 남길지 정합니다. 기본값은 5이고 0은 모두 보관합니다. **Download Backups**로 목록을 다시 열고 원하는 폴더에 복사할 수 있습니다.
 5. `deploy-theme`에서 **설치 → Deploy Theme → 실행**을 누릅니다. 입력을 비우면 이 묶음의 테마를 검증하고 배포합니다. 현재 테마는 `data/deploy-theme/` 아래에 백업됩니다. Hugo의 추가 옵션은 현재 글과 설정을 바꿀 수 있습니다.
-6. `INN.plugins/<엔진>-<사이트 ID>/installed/`가 설치 위치이고 `data/blog-backup/`에 백업을 보관합니다. 백업에는 설정, 비공개 글, 댓글이 포함될 수 있습니다. 웹 공개 폴더에 복사하지 마세요. 로컬에서는 예약을 등록하거나 글 저장 시 자동으로 실행하지 않습니다.
+6. `wayback`은 `bin/monolith.exe` 또는 PATH의 monolith를 사용합니다. **Archive URL**은 공개 페이지를 Hugo의 공개 정적 파일이나 innk의 비공개 글로 저장합니다. **Manage Archives**에서 글과 보관본을 함께 삭제할 수 있습니다.
+7. `INN.plugins/<엔진>-<사이트 ID>/installed/`가 설치 위치이고 `data/blog-backup/`에 백업을 보관합니다. 백업에는 설정, 비공개 글, 댓글이 포함될 수 있습니다. 웹 공개 폴더에 복사하지 마세요. 로컬에서는 예약을 등록하거나 글 저장 시 자동으로 실행하지 않습니다.
 
 ## 내 서버나 폴더 추가하기
 

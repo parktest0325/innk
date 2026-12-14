@@ -115,6 +115,8 @@ def verify(folder):
             expected = {f"plugins/{name}/{file}" for name, module in
                         [("verify-image-link", "links.py"), ("blog-backup", "innk_backup.py")]
                         for file in ("plugin.json", "main.py", module)}
+            # B73. The public-page archive plugin uses the user-installed monolith tool.
+            expected.update({"plugins/wayback/main.py", "plugins/wayback/plugin.json"})
             # B72. The two bundled themes and Hugo demo come from the exact same offline inputs.
             expected.update({"plugins/deploy-theme/main.py", "plugins/deploy-theme/plugin.json"})
             for source in archive.namelist():
@@ -131,7 +133,7 @@ def verify(folder):
                 if item.count("/") == 2 and item.endswith("/plugin.json"):
                     manifest = json.loads(archive.read(item))
                     assert manifest["local_manual"] and set(manifest["engines"]) == {"hugo", "innk"}
-            print("B57 B72 OK - bundled themes and local plugin sources without client settings or backups")
+            print("B57 B72 B73 OK - bundled themes and local plugin sources without client settings or backups")
         for item in archive.namelist():
             assert not item.startswith(("run/", "innk/data/", "INN.plugins/")), item
             assert ".inn_config" not in item and ".sqlite" not in item

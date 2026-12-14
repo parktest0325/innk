@@ -31,7 +31,7 @@ python tools/local_preview/package.py --plugins ../inn/im-not-notion-plugins --i
 python tools/local_preview/check.py
 ```
 
-`--plugins`에는 [플러그인 저장소](https://git.dongkim.dev/blog/im-not-notion-plugins)의 경로를 지정합니다. 생략하면 소스를 묶지 않고 나중에 INN에서 직접 선택할 수 있습니다. [로컬 즉시 실행](docs/implementation/b57.md)은 각 사이트의 **플러그인**에서 설치 후 **Verify Image Links**, **Backup Now**, [**Deploy Theme**](docs/implementation/b72.md) 중 원하는 기능을 누릅니다. PC의 Python 3.11 이상을 권장합니다. 테스트 편집기의 백업은 `local-test/INN.plugins/<엔진>-<사이트 ID>/data/blog-backup/`에 저장됩니다.
+`--plugins`에는 [플러그인 저장소](https://git.dongkim.dev/blog/im-not-notion-plugins)의 경로를 지정합니다. 생략하면 소스를 묶지 않고 나중에 INN에서 직접 선택할 수 있습니다. [로컬 즉시 실행](docs/implementation/b57.md)은 각 사이트의 **플러그인**에서 설치 후 **Verify Image Links**, **Backup Now**, [**Deploy Theme**](docs/implementation/b72.md), [**Wayback**](docs/implementation/b73.md) 중 원하는 기능을 누릅니다. PC의 Python 3.11 이상을 권장합니다. Wayback에는 별도의 monolith 실행 파일이 필요합니다. 테스트 편집기의 백업은 `local-test/INN.plugins/<엔진>-<사이트 ID>/data/blog-backup/`에 저장됩니다.
 
 이미 빌드한 두 릴리스를 사용하려면 첫 명령에 `--built`를 붙입니다. 생성한 `target/inn-local-windows-amd64.zip`에는 실행에 필요한 두 테마와 예제가 포함됩니다. 기존 폴더는 덮어쓰지 않습니다.
 
