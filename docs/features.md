@@ -64,6 +64,7 @@
 | [B54](#b54) | [INN 엔진·저장소 분리와 연결별 도구](implementation/b54.md) | [BlogEngine·Layout::capabilities](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/profile.rs), [Storage·Store::update](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/store.rs), [ContentTree·with_tree](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/tree_service.rs), [with_tool](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/commands/workspace_command.rs), [serverTools](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/serverTools.ts) | [엔진](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/workspace.rs), [트리·연결](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/content-tree.test.mjs), [속성](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/frontmatter.test.mjs), [Windows 앱](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_capabilities.py), [문서](../src/tests.rs) |
 | [B55](#b55) | [INN 플러그인과 서버 예약](implementation/b55.md) | [PluginSite·parse_manifest](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/plugin_service/site.rs), [설치·실행·훅](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/plugin_service.rs), [CronScheduler](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/plugin_service/scheduler.rs), [예약 편집](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/plugin_service/scheduler.py), [실행기](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/plugin_service/run_job.py), [예약 화면](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/PluginPanel.svelte), [검사](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/verify-image-link/links.py)·[백업](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/blog-backup/innk_backup.py) | [예약](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/plugin_scheduler.py), [Windows](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_plugins.py), [호환](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/tests/test_compatibility.py), [복원](../tools/check_workspace.py) |
 | [B56](#b56) | [테마 공개 범위와 시리즈 링크](implementation/b56.md) | [Catalog::series](../src/posts/listing.rs), [article](../src/web.rs), [기본 테마](../themes/default/post.html), [Hugo 공개 목록](https://git.dongkim.dev/blog/im-not-notion-theme/-/blob/master/layouts/partials/catalog.html)·[검색](https://git.dongkim.dev/blog/im-not-notion-theme/-/blob/master/layouts/_default/index.json) | [theme_public_data·theme_series_compatibility·series_navigation](../src/tests.rs), [Hugo](https://git.dongkim.dev/blog/im-not-notion-theme/-/blob/master/tests/check_catalog.py), [두 엔진](../tools/check_workspace.py) |
+| [B57](#b57) | [로컬 Hugo·innk 플러그인 즉시 실행](implementation/b57.md) | [PluginSite::from_local](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/plugin_service/site.rs), [LocalPlugins::run·copy_result](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/plugin_service/local.rs), [실행 화면](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/PluginPanel.svelte), [verify_site](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/verify-image-link/links.py), [create](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/blog-backup/main.py), [plugin_sources](../tools/local_preview/package.py) | [Windows 실제 실행](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_local_plugins.py), [호환성](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/tests/test_compatibility.py), [두 엔진 복원](../tools/check_workspace.py), [ZIP](../tools/local_preview/check.py), [문서 미리보기](../src/tests.rs) |
 
 ## B01
 
@@ -298,7 +299,7 @@ INN이 작업 폴더마다 원문과 SHA-256을 보관합니다. SSH 사이트�
 
 ## B54
 
-INN에서 Markdown·Hugo·innk 글 규칙과 로컬·SFTP 저장소를 독립적으로 선택합니다. 모든 연결에서 같은 명령으로 글과 폴더를 관리합니다. 글 속성은 문서마다, 서버 도구는 연결마다 지원하는 범위로 표시합니다. SSH에서는 터미널, 원격 탐색기와 사이트에 맞는 [플러그인](#b55)을 제공합니다. 등록한 SSH Hugo에는 재시작 기능도 있습니다. 연결을 전환하면 이전 작업의 요청은 새 서버에서 실행되지 않습니다.
+INN에서 Markdown·Hugo·innk 글 규칙과 로컬·SFTP 저장소를 독립적으로 선택합니다. 모든 연결에서 같은 명령으로 글과 폴더를 관리합니다. 글 속성은 문서마다, 서버 도구는 연결마다 지원하는 범위로 표시합니다. 로컬에서는 [플러그인 즉시 실행](#b57)을, SSH에서는 터미널, 원격 탐색기와 [서버 플러그인](#b55)을 제공합니다. 등록한 SSH Hugo에는 재시작 기능도 있습니다. 연결을 전환하면 이전 작업의 요청은 새 서버에서 실행되지 않습니다.
 
 ## B55
 
@@ -307,6 +308,10 @@ INN의 SSH 연결에서 Hugo와 innk에 맞는 플러그인을 설치하고 수�
 ## B56
 
 `GET /blog/{글 경로}/`에서 서버가 읽기를 허용한 뒤 시리즈의 이전·다음 글을 계산하고 테마는 링크를 배치합니다. Hugo는 빌드 시 같은 공개 목록으로 홈, 검색 JSON, RSS, 사이트맵과 관련 글을 생성합니다.
+
+## B57
+
+INN의 로컬 Hugo와 innk에서 `verify-image-link`, `blog-backup`을 사이트별로 설치하고 직접 실행합니다. `INN.plugins/` 아래에서 실행 파일과 백업을 분리합니다. 이 작업은 블로그 HTTP 경로를 추가하지 않습니다. 로컬에서는 예약과 파일 훅을 실행하지 않습니다.
 
 ## 변경 기록 방법
 

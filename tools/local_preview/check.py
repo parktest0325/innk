@@ -159,8 +159,21 @@ def configure(folder):
 def verify(folder):
     with zipfile.ZipFile(ARCHIVE) as archive:
         assert archive.testzip() is None
+        # B57. No saved accounts, installed scripts or private backup data in the ZIP.
+        assert "INN.local.client.json" not in archive.namelist()
+        catalog = {path for path in archive.namelist() if path.startswith("plugins/")}
+        if catalog:
+            expected = {f"plugins/{name}/{file}" for name, module in
+                        [("verify-image-link", "links.py"), ("blog-backup", "innk_backup.py")]
+                        for file in ("plugin.json", "main.py", module)}
+            assert catalog == expected, catalog
+            for item in catalog:
+                if item.endswith("plugin.json"):
+                    manifest = json.loads(archive.read(item))
+                    assert manifest["local_manual"] and set(manifest["engines"]) == {"hugo", "innk"}
+            print("B57 OK - two local plugin sources without client settings or backups")
         for item in archive.namelist():
-            assert not item.startswith(("run/", "innk/data/")), item
+            assert not item.startswith(("run/", "innk/data/", "INN.plugins/")), item
             assert ".inn_config" not in item and ".sqlite" not in item
         archive.extractall(folder)
     for name in ["INN.local.exe", "bin/innk.exe", "bin/hugo.exe", "start.cmd", "stop.cmd"]:

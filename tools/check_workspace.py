@@ -18,8 +18,10 @@ from xml.etree import ElementTree
 
 if __package__:
     from .local_preview.checkouts import parse_sites
+    from .local_preview.package import plugin_sources
 else:
     from local_preview.checkouts import parse_sites
+    from local_preview.package import plugin_sources
 
 ROOT = Path(__file__).resolve().parents[1]
 PASSWORD = "P@ssw0rd"  # docs/preview.toml test fixture only
@@ -140,28 +142,59 @@ def responses(port, written):
         check(marker not in fresh and image not in fresh, "unlock carried across requests")
 
 
-def plugin_backup(site, plugins, port, exe):
-    """B55. Exercise installed sources against a running, disposable innk database."""
-    home = site.parent / "plugin-home"
-    home.mkdir()
-    context = dict(engine="innk", site_id="a" * 64, base_path=str(site),
-                   content_dir="articles", config_path="config.toml")
+def manual_backup(site, plugins):
+    """B57. Install the portable catalog and run both manual entries, then the download action."""
+    hugo = site.name == "hugo"
+    home = site.parent / f"local-{site.name}"
+    for source, name in plugin_sources(plugins):
+        target = home / name
+        target.parent.mkdir(exist_ok=True, parents=True)
+        shutil.copyfile(source, target)
+    context = dict(engine=site.name, site_id=("b" if hugo else "a") * 64, base_path=str(site),
+                   content_dir="content" if hugo else "articles", config_path="hugo.toml" if hugo else "config.toml",
+                   content_paths=[], image_path="static" if hugo else "", hidden_path="")
 
-    def invoke(name, trigger):
-        request = dict(type="input", trigger=trigger, context=context)
-        if trigger == "cron":
-            request["trigger_id"] = "weekly-backup"
-        output = subprocess.run([sys.executable, "-B", plugins / name / "main.py"], cwd=home,
+    def invoke(name, **fields):
+        request = dict(type="input", trigger="manual", context=context, **fields)
+        output = subprocess.run([sys.executable, "-E", "-B", "-u", "-X", "utf8", "main.py"],
+                                cwd=home / "plugins" / name,
                                 input=json.dumps(request) + "\n", capture_output=True, encoding="utf-8",
-                                env={**os.environ, "HOME": str(home), "USERPROFILE": str(home), "PYTHONUTF8": "1"},
+                                env={**os.environ, "HOME": str(home), "USERPROFILE": str(home),
+                                     "INN_PLUGIN_DATA": str(home / "data" / name)},
                                 check=True, timeout=30)
         reply = json.loads(output.stdout)
-        check(reply["success"], f"{name} failed: {reply.get('error')}")
+        check(reply["success"], f"{site.name} {name} failed: {reply.get('error')}")
         return reply
 
-    result = invoke("verify-image-link", "manual")
-    check("ok 5" in result["message"] and "missing 0" in result["message"]
-          and "unsupported 0" in result["message"], "Editor attachments did not match the plugin")
+    image_count = 1 if hugo else 5
+    result = invoke("verify-image-link", verbose=True)
+    check(f"ok {image_count} · missing 0 · unsupported 0" in result["message"],
+          f"Unexpected {site.name} attachment report: {result['message']}")
+    fields = {"include_themes": True, "keep": "0"}
+    if hugo:
+        fields["include_git"] = False
+    result = invoke("blog-backup", **fields)
+    action, = result["actions"]
+    check(action["type"] == "download_files" and invoke("blog-backup")["actions"] == [action],
+          "Backup listing did not match the newly created archive")
+    item, = action["content"]["items"]
+    archive = Path(item["path"])
+    check(archive.resolve().parent == (home / "data/blog-backup").resolve(), "Unexpected backup folder")
+    restored = home / "restored"
+    with tarfile.open(archive) as backup:
+        backup.extractall(restored, filter="data")
+    if hugo:
+        restored = restored / site.name
+    for source in site.rglob("*"):
+        if source.is_file() and source.relative_to(site).parts[0] != "data":
+            check((restored / source.relative_to(site)).read_bytes() == source.read_bytes(),
+                  f"Backup changed {source.relative_to(site)}")
+    print(f"B57 {site.name} OK - {result['message']}, manual image scan, backup, download list and restore")
+    return restored
+
+
+def plugin_backup(site, plugins, port, exe):
+    """B55, B57. Back up a running, disposable innk database."""
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
     try:
         conn.request("POST", "/comments/blog/notes/guide/",
@@ -170,17 +203,7 @@ def plugin_backup(site, plugins, port, exe):
         check(conn.getresponse().status == 303, "Unable to write the test comment")
     finally:
         conn.close()
-    result = invoke("blog-backup", "cron")
-    archive = Path(result["actions"][0]["content"]["items"][0]["path"])
-    check(archive.resolve().is_relative_to(home.resolve()), "Unexpected backup destination")
-    restored = site.parent / "restored"
-    with tarfile.open(archive) as backup:
-        backup.extractall(restored, filter="data")
-    for source in [site / "config.toml", *list((site / "articles").rglob("*")),
-                   *list((site / "themes").rglob("*"))]:
-        if source.is_file():
-            check((restored / source.relative_to(site)).read_bytes() == source.read_bytes(),
-                  "Configuration, theme, ID or attachment changed during backup")
+    restored = manual_backup(site, plugins)
     query = ("SELECT messages.topic, post_views.views FROM messages JOIN post_views "
              "ON post_views.post_id=messages.topic WHERE messages.message='RESTORE-THIS-COMMENT'")
     original, saved = (sqlite3.connect(root / "data/blog.sqlite3") for root in (site, restored))
@@ -233,8 +256,11 @@ def main():
     exe = ROOT / "target/debug" / ("innk.exe" if os.name == "nt" else "innk")
     with tempfile.TemporaryDirectory(prefix="innk-workspace-") as tmp:
         innk, hugo = generate(Path(tmp), sites.editor, sites.hugo_theme)
+        plugins = args.plugins.resolve() if args.plugins else None
+        if plugins:
+            check_hugo(manual_backup(hugo, plugins))
         check_hugo(hugo)
-        check_innk(innk, exe, args.plugins.resolve() if args.plugins else None)
+        check_innk(innk, exe, plugins)
 
 
 if __name__ == "__main__":

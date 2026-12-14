@@ -58,7 +58,24 @@ def build(editor):
     subprocess.run([npm, "run", "tauri", "build", "--", "--no-bundle"], cwd=editor, check=True)
 
 
-def sources(hugo, sites):
+# B57. Include just the reviewed source files. Never package installations or backups.
+def plugin_sources(root):
+    for name, module in [("verify-image-link", "links.py"), ("blog-backup", "innk_backup.py")]:
+        folder = root / name
+        manifest = json.loads((folder / "plugin.json").read_text(encoding="utf-8-sig"))
+        if (manifest["name"] != name or manifest.get("local_manual") is not True
+                or set(manifest["engines"]) != {"hugo", "innk"} or manifest["entry"] != "main.py"):
+            raise ValueError(f"Check the local plugin version for {name}")
+        for filename in ["plugin.json", "main.py", module]:
+            source = folder / filename
+            if source.resolve(strict=True) != source or not source.is_file():
+                raise ValueError(f"Expected a regular plugin source file at {source}")
+            yield source, f"plugins/{name}/{filename}"
+
+
+def sources(hugo, sites, plugins=None):
+    if plugins is not None:
+        yield from plugin_sources(plugins.resolve())
     yield sites.editor / "src-tauri/target/release/im_not_notion.exe", "INN.local.exe"
     yield BLOG / "target/release/innk.exe", "bin/innk.exe"
     yield hugo, "bin/hugo.exe"
@@ -87,7 +104,7 @@ def sources(hugo, sites):
                 yield path, prefix + path.relative_to(sites.hugo_theme).as_posix()
 
 
-def package(sites, install=None):
+def package(sites, install=None, plugins=None):
     offline_dependencies()
     binary = shutil.which("hugo.exe")
     if not binary:
@@ -102,7 +119,7 @@ def package(sites, install=None):
         temporary = Path(handle.name)
     try:
         with zipfile.ZipFile(temporary, "w", zipfile.ZIP_DEFLATED, compresslevel=4) as archive:
-            for path, name in sources(hugo, sites):
+            for path, name in sources(hugo, sites, plugins):
                 if not path.is_file():
                     raise FileNotFoundError(path)
                 if name.endswith(("/layouts/partials/head.html", "/layouts/partials/search.html")):
@@ -135,7 +152,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--built", action="store_true", help="Use the current release binaries.")
     parser.add_argument("--install", type=Path, help="Extract to a new empty location as well.")
+    parser.add_argument("--plugins", type=Path, help="Bundle manual plugins from a trusted checkout.")
     args, sites = parse_sites(parser, BLOG)
     if not args.built:
         build(sites.editor)
-    package(sites, args.install)
+    package(sites, args.install, args.plugins)
