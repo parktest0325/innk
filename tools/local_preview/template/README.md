@@ -16,6 +16,12 @@
 4. [Hugo 이미지](http://127.0.0.1:1313/blog/notes/images/)와 [innk 이미지](http://127.0.0.1:8082/blog/notes/images/)를 비교하세요. Hugo의 첨부는 `static/` 아래, innk의 단일 글 첨부는 `글이름.assets/`에 있습니다.
 5. innk의 [보호 글](http://127.0.0.1:8082/blog/locked/)은 테스트 비밀번호 `P@ssw0rd`로 엽니다. [비공개 글](http://127.0.0.1:8082/blog/private/)은 직접 주소에서만 보이고 [초안](http://127.0.0.1:8082/blog/draft/)은 404가 정상입니다.
 
+## B74 · 방문 통계 확인
+
+innk의 왼쪽 **방문 통계** 버튼을 누르세요. Python 3과 표준 sqlite3 모듈이 필요합니다. 브라우저에서 첫 글과 보호 글을 연 뒤 통계 탭을 새로고침하면 IP별로 어떤 페이지를 열고 본문을 읽었는지 확인할 수 있습니다. 고유 IP는 실제 인원과 다를 수 있습니다.
+
+테스트 설정은 `visit_details_days = 30`으로 IP 원문·지역·경로·제목·시각을 30일간 보관합니다. `0`으로 바꾸고 재시작하면 새 상세 기록 수집이 중단됩니다. 이전 기록은 만료일까지 남습니다. DB와 백업은 외부에 공개하지 마세요. ZIP에는 위치 DB가 없습니다. 필요하면 [DB-IP City Lite](https://db-ip.com/db/download/ip-to-city-lite)를 풀어 `innk/data/city.mmdb`에 넣고 `innk/config.toml`의 `geoip_db` 항목을 활성화한 뒤 서버를 재시작하세요. 내부 네트워크에는 지도 좌표가 없습니다.
+
 ## 이미지 편집, 문자 입력과 미니맵 확인
 
 - **B58** 두 사이트에서 글을 열고 이미지를 붙여넣습니다. Hugo의 `blog/welcome.md`는 `static/blog/welcome.md/`, innk의 `welcome.md`는 `content/welcome.assets/` 아래에 새 파일이 생깁니다. 기존 공유 이미지는 그대로 둡니다.

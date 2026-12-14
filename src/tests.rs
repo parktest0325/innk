@@ -33,6 +33,7 @@ fn app_with_shared_hash(
         hot_reload: false,
         database: None,
         geoip_db: None,
+        visit_details_days: 0,
         management_port: None,
         features: storage::Features::default(),
     };
@@ -111,7 +112,7 @@ async fn innk_editor_workspace() {
     assert!(xml.contains("<link>https://example.org/blog/notes/guide/</link>"));
 }
 
-// B01–B73. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
+// B01–B74. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
 #[tokio::test]
 async fn documentation_preview() {
     let mut config = Config::load("docs/preview.toml").unwrap();
@@ -161,8 +162,8 @@ async fn documentation_preview() {
         }
         count += 1;
     }
-    assert!(count >= 73);
-    // B45–B73. The published guide must describe the same editor operations as the feature index.
+    assert!(count >= 74);
+    // B45–B74. The published guide must describe the same editor operations as the feature index.
     for (path, marker) in [
         ("/blog/b43/", "buildImageDecorations"),
         ("/blog/b45/", "remember_workspace"),
@@ -261,6 +262,12 @@ async fn documentation_preview() {
         ("/blog/b73/", "Manage Archives"),
         ("/blog/b73/", "inline_snapshot"),
         ("/blog/b73/", "snapshot.html"),
+        ("/blog/b74/", "visitor_report"),
+        ("/blog/b74/", "visit_details_days"),
+        ("/blog/b74/", "visit_log"),
+        ("/blog/b74/", "region_views"),
+        ("/blog/b74/", "Natural Earth"),
+        ("/blog/b74/", "windows_visits.py"),
     ] {
         assert!(
             request(&app, path, None, 200).await.contains(marker),
@@ -3152,7 +3159,119 @@ mod community {
         assert!(store.post_counts().unwrap().is_empty());
     }
 
-    // B11
+    // B74. A TCP peer, a password form and an authorized read are distinct facts.
+    #[tokio::test]
+    async fn b74_stored_visit_details_and_expiry() {
+        let root = tempfile::tempdir().unwrap();
+        let file = root.path().join("test.sqlite3");
+        write(
+            root.path(),
+            "hidden.md",
+            "title: HiddenArticle\nvisibility: private",
+            "PrivateBody",
+        );
+        write(
+            root.path(),
+            "locked.md",
+            &format!(
+                "title: LockedTitle\nvisibility: public\npassword_hash: {}",
+                hash()
+            ),
+            "LockedBody",
+        );
+        let mut config = Config::load("config.example.toml").unwrap();
+        config.content_dir = root.path().to_owned();
+        config.database = Some(file.clone());
+        config.base_url = "https://example.org".into();
+        config.visit_details_days = 7;
+        let (public, admin) = web::routers(
+            config,
+            theme::Theme::load(Path::new("themes/default")).unwrap(),
+        )
+        .unwrap();
+        let home = public
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/blog/?q=do-not-store")
+                    .extension(ConnectInfo(
+                        "[::ffff:10.2.3.4]:1234".parse::<SocketAddr>().unwrap(),
+                    ))
+                    .header("x-forwarded-for", "1.2.3.4")
+                    .header("cookie", "sentinel=do-not-store")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(home.status(), 200);
+        call(&public, "/blog/hidden/", None, 200).await;
+        call(&public, "/blog/locked/", None, 200).await;
+        call(&public, "/blog/locked/", Some("password=incorrect"), 403).await;
+        call(&public, "/blog/locked/", Some("password=P%40ssw0rd"), 200).await;
+        call(&public, "/missing/", None, 404).await;
+        call(&public, "/style.css", None, 200).await;
+        for route in ["/", "/blog/", "/rss.xml", "/sitemap.xml"] {
+            absent(
+                &request(&public, route, None, 200).await,
+                &[
+                    "10.2.3.4",
+                    "127.0.0.1",
+                    "HiddenArticle",
+                    "LockedBody",
+                    "do-not-store",
+                ],
+            );
+        }
+        for route in ["/visit_log", "/visits", "/data/test.sqlite3"] {
+            call(&public, route, None, 404).await;
+        }
+        let admin_page = call(&admin, "/", None, 200).await;
+        assert!(admin_page.contains("7일간"));
+        absent(&admin_page, &["10.2.3.4", "127.0.0.1", "do-not-store"]);
+        let db = rusqlite::Connection::open(&file).unwrap();
+        let summary: (i64, i64, i64, i64, i64) = db
+            .query_row(
+                "SELECT count(*), count(distinct ip), min(expires_at-visited_at), count(post_id),
+             (SELECT sum(views) FROM region_views) FROM visit_log",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+            )
+            .unwrap();
+        assert_eq!(summary, (4, 2, 7 * 86400, 3, 3));
+        let rows: Vec<String> = db.prepare("SELECT ip||','||path||','||kind||','||title||','||country FROM visit_log ORDER BY id")
+            .unwrap().query_map([], |r| r.get(0)).unwrap().collect::<Result<_,_>>().unwrap();
+        assert_eq!(
+            rows,
+            [
+                "10.2.3.4,/blog/,page,,로컬",
+                "127.0.0.1,/blog/hidden/,post,HiddenArticle,로컬",
+                "127.0.0.1,/blog/locked/,locked,LockedTitle,로컬",
+                "127.0.0.1,/blog/locked/,unlock,LockedTitle,로컬"
+            ]
+        );
+        db.execute(
+            "UPDATE visit_log SET expires_at = 0 WHERE kind='locked'",
+            [],
+        )
+        .unwrap();
+        call(&public, "/blog/", None, 200).await;
+        assert_eq!(
+            db.query_row("SELECT count(*) FROM visit_log", [], |r| r.get::<_, i64>(0))
+                .unwrap(),
+            4
+        );
+        db.execute("UPDATE visit_log SET expires_at = 0", [])
+            .unwrap();
+        storage::Store::open(Some(&file), None).unwrap();
+        assert_eq!(
+            db.query_row("SELECT count(*) FROM visit_log", [], |r| r.get::<_, i64>(0))
+                .unwrap(),
+            0
+        );
+    }
+
+    // B11, B74
     #[tokio::test]
     async fn regional_views() {
         let root = tempfile::tempdir().unwrap();
@@ -3173,10 +3292,27 @@ mod community {
             )
             .unwrap();
         assert_eq!(fields, "country,city,views");
+        // B74. Legacy/default configuration remains aggregate-only.
+        assert_eq!(
+            db.query_row("SELECT count(*) FROM visit_log", [], |r| r.get::<_, i64>(0))
+                .unwrap(),
+            0
+        );
         let mmdb = Path::new("data/city.mmdb");
         if mmdb.is_file() {
             let store = storage::Store::open(None, Some(mmdb)).unwrap();
-            store.record("8.8.8.8".parse().unwrap()).unwrap();
+            store
+                .record(
+                    "8.8.8.8".parse().unwrap(),
+                    Some(storage::Visit {
+                        path: "/".into(),
+                        title: String::new(),
+                        post_id: None,
+                        kind: "page",
+                    }),
+                    1,
+                )
+                .unwrap();
             let regions = store.regions().unwrap();
             assert_ne!(regions[0].country, "미확인");
             assert_ne!(regions[0].city, "미확인");

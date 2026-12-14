@@ -1,0 +1,133 @@
+//! B11 · B74. Region totals and opt-in, expiring visit details for the INN workspace.
+use super::Store;
+use anyhow::Result;
+use maxminddb::geoip2;
+use rusqlite::{Connection, params};
+use std::net::IpAddr;
+
+// Carried inside the request handler only. Never serialized into HTML or HTTP headers.
+#[derive(Clone)]
+pub struct Visit {
+    pub path: String,
+    pub post_id: Option<uuid::Uuid>,
+    pub title: String,
+    pub kind: &'static str,
+}
+
+#[derive(Default)]
+struct Location<'a> {
+    country: &'a str,
+    country_code: Option<&'a str>,
+    region: Option<&'a str>,
+    city: &'a str,
+    latitude: Option<f64>,
+    longitude: Option<f64>,
+}
+
+pub(super) fn initialize(db: &Connection) -> Result<()> {
+    db.execute_batch(
+        "CREATE TABLE IF NOT EXISTS visit_log (
+            id INTEGER PRIMARY KEY,
+            visited_at INTEGER NOT NULL,
+            expires_at INTEGER NOT NULL,
+            ip TEXT NOT NULL,
+            country TEXT NOT NULL,
+            country_code TEXT,
+            region TEXT,
+            city TEXT NOT NULL,
+            latitude REAL,
+            longitude REAL,
+            path TEXT NOT NULL,
+            post_id TEXT,
+            title TEXT NOT NULL,
+            kind TEXT NOT NULL CHECK(kind IN ('page','post','locked','unlock'))
+         );
+         CREATE INDEX IF NOT EXISTS visit_expiry ON visit_log(expires_at);
+         CREATE INDEX IF NOT EXISTS visit_time ON visit_log(visited_at,id);
+         CREATE INDEX IF NOT EXISTS visit_ip ON visit_log(ip,visited_at);
+         CREATE INDEX IF NOT EXISTS visit_post ON visit_log(post_id,visited_at);
+         DELETE FROM visit_log WHERE expires_at <= unixepoch();",
+    )?;
+    Ok(())
+}
+
+impl Store {
+    fn location(&self, ip: IpAddr) -> Location<'_> {
+        if ip.is_loopback()
+            || match ip {
+                IpAddr::V4(v) => v.is_private() || v.is_link_local(),
+                IpAddr::V6(v) => v.is_unique_local() || v.is_unicast_link_local(),
+            }
+        {
+            return Location {
+                country: "로컬",
+                city: "내부 네트워크",
+                ..Location::default()
+            };
+        }
+        let record = self
+            .cities
+            .as_ref()
+            .and_then(|reader| reader.lookup(ip).ok())
+            .and_then(|result| result.decode::<geoip2::City>().ok().flatten());
+        let Some(record) = record else {
+            return Location {
+                country: "미확인",
+                city: "미확인",
+                ..Location::default()
+            };
+        };
+        Location {
+            country: record
+                .country
+                .names
+                .english
+                .or(record.country.iso_code)
+                .unwrap_or("미확인"),
+            country_code: record.country.iso_code,
+            region: record
+                .subdivisions
+                .first()
+                .and_then(|r| r.names.english.or(r.iso_code)),
+            city: record.city.names.english.unwrap_or("미확인"),
+            latitude: record.location.latitude,
+            longitude: record.location.longitude,
+        }
+    }
+
+    pub fn record(&self, ip: IpAddr, visit: Option<Visit>, days: u16) -> Result<()> {
+        let ip = ip.to_canonical();
+        let place = self.location(ip);
+        let mut db = self.db()?;
+        let tx = db.transaction()?;
+        // B11 still counts HTML GETs, including the password form, and never a POST.
+        if visit.as_ref().is_none_or(|v| v.kind != "unlock") {
+            tx.execute(
+                "INSERT INTO region_views VALUES (?1,?2,1)
+                 ON CONFLICT(country,city) DO UPDATE SET views=views+1",
+                params![place.country, place.city],
+            )?;
+        }
+        if days > 0
+            && let Some(visit) = visit
+        {
+            tx.execute("DELETE FROM visit_log WHERE expires_at <= unixepoch()", [])?;
+            tx.execute(
+                "INSERT INTO visit_log
+                 (visited_at,expires_at,ip,country,country_code,region,city,latitude,longitude,path,post_id,title,kind)
+                 VALUES(unixepoch(),unixepoch()+?1*86400,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12)",
+                params![days, ip.to_string(), place.country, place.country_code, place.region, place.city,
+                    place.latitude, place.longitude, visit.path, visit.post_id.map(|id| id.to_string()),
+                    visit.title, visit.kind],
+            )?;
+        }
+        tx.commit()?;
+        Ok(())
+    }
+
+    pub fn prune_visits(&self) -> Result<()> {
+        self.db()?
+            .execute("DELETE FROM visit_log WHERE expires_at <= unixepoch()", [])?;
+        Ok(())
+    }
+}

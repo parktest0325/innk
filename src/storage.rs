@@ -1,13 +1,12 @@
 //! [B09 댓글](../docs/features.md#b09) · [B10 방명록](../docs/features.md#b10) · [B11 방문 통계](../docs/features.md#b11)
 use std::{
     fs,
-    net::IpAddr,
     path::Path,
     sync::{Mutex, MutexGuard},
 };
 
 use anyhow::{Context, Result};
-use maxminddb::{Reader, geoip2};
+use maxminddb::Reader;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 
@@ -22,6 +21,8 @@ pub struct Features {
     pub visits: bool,
 }
 
+mod visits;
+pub use visits::Visit;
 mod messages;
 pub use messages::{Moderation, Outcome, Submission};
 
@@ -95,6 +96,7 @@ impl Store {
                 PRIMARY KEY(provider,subject)
             );",
         )?;
+        visits::initialize(&db)?;
         let cities = geoip.map(Reader::open_readfile).transpose()?;
         Ok(Self {
             db: Mutex::new(db),
@@ -142,46 +144,6 @@ impl Store {
     pub fn delete(&self, id: i64) -> Result<()> {
         self.db()?
             .execute("DELETE FROM messages WHERE id=?1", [id])?;
-        Ok(())
-    }
-
-    // IP는 조회에만 쓰며 URL, IP, 사용자 에이전트는 저장하지 않는다.
-    fn location(&self, ip: IpAddr) -> (&str, &str) {
-        let ip = ip.to_canonical();
-        if ip.is_loopback()
-            || match ip {
-                IpAddr::V4(v) => v.is_private() || v.is_link_local(),
-                IpAddr::V6(v) => v.is_unique_local() || v.is_unicast_link_local(),
-            }
-        {
-            return ("로컬", "내부 네트워크");
-        }
-        let record = self
-            .cities
-            .as_ref()
-            .and_then(|reader| reader.lookup(ip).ok())
-            .and_then(|result| result.decode::<geoip2::City>().ok().flatten());
-        if let Some(record) = record {
-            return (
-                record
-                    .country
-                    .names
-                    .english
-                    .or(record.country.iso_code)
-                    .unwrap_or("미확인"),
-                record.city.names.english.unwrap_or("미확인"),
-            );
-        }
-        ("미확인", "미확인")
-    }
-
-    pub fn record(&self, ip: IpAddr) -> Result<()> {
-        let (country, city) = self.location(ip);
-        self.db()?.execute(
-            "INSERT INTO region_views VALUES (?1,?2,1)
-            ON CONFLICT(country,city) DO UPDATE SET views=views+1",
-            params![country, city],
-        )?;
         Ok(())
     }
 

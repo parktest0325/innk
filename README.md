@@ -217,6 +217,7 @@ og_image: https://example.org/cover.png
 database = "data/blog.sqlite3"
 management_port = 8090
 # geoip_db = "data/city.mmdb"
+visit_details_days = 0 # INN에서 상세 기록을 보려면 보관할 일수를 지정
 
 [features]
 comments = true
@@ -229,11 +230,14 @@ visits = true
 | [댓글](docs/implementation/b09.md) | 일반 글에는 즉시 공개합니다. 보호 글에서는 읽기와 등록 시 비밀번호를 확인하고 보호 댓글을 별도 보관합니다. |
 | [방명록](http://127.0.0.1:8080/guestbook/) | 내용을 입력하면 바로 공개됩니다. 닉네임은 선택 사항입니다. |
 | [글별 조회 수](docs/implementation/b38.md) | `visits = true`로 지역별 통계와 함께 켭니다. 본문을 열 때마다 새로고침을 포함해 1회 집계합니다. 보호 글은 잠금을 풀어야 조회 수가 표시됩니다. |
+| [INN 방문 통계](docs/implementation/b74.md) | innk 연결 후 왼쪽 막대그래프 버튼을 누르면 지도와 IP별·페이지별·지역별 내역을 확인합니다. 로컬 PC 또는 SSH 서버의 Python 3과 sqlite3 모듈을 사용합니다. |
 | [로컬 관리](http://127.0.0.1:8090/) | 댓글·방명록 삭제와 국가·도시별 및 글별 누적 조회 수 확인. 미리보기용 [별도 관리 화면](http://127.0.0.1:8091/)과 DB를 분리합니다. |
 
 관리는 별도 로그인 없이 같은 컴퓨터에서 접근할 수 있습니다. 관리 포트를 프록시나 터널로 외부에 노출하지 마세요. `management_port`를 생략하면 관리 화면이 열리지 않습니다. 글을 옮길 때 `id`를 유지하면 댓글과 조회 수도 따라갑니다.
 
-위치 추정에는 [DB-IP City Lite](https://db-ip.com/db/download/ip-to-city-lite)의 MMDB 파일을 사용합니다. 압축 해제 후 `geoip_db`를 지정하세요. 파일을 지정하지 않으면 외부 지역은 미확인으로 집계합니다. IP는 저장하지 않으며 프록시 뒤에서는 프록시 주소로 집계됩니다. [방문 통계 구현과 한계](docs/implementation/b11.md)를 참고하세요.
+위치 추정에는 [DB-IP City Lite](https://db-ip.com/db/download/ip-to-city-lite)의 MMDB 파일을 사용합니다. 압축 해제 후 `geoip_db`를 지정하세요. 파일을 지정하지 않으면 외부 지역은 미확인으로 집계합니다. 프록시 뒤에서는 프록시 주소로 집계됩니다. [지역 집계 방식](docs/implementation/b11.md)을 참고하세요.
+
+기본값은 IP를 보관하지 않고 누적치만 남깁니다. `visit_details_days = 30`이면 이후 30일간 IP 원문, 추정 위치, 시각, 방문 경로, 글 ID와 제목을 저장합니다. Windows·Linux 테스트 예제는 30일을 사용합니다. 비공개 글의 경로도 포함되므로 DB와 백업의 접근 권한을 관리하세요. 검색어나 비밀번호, 쿠키는 통계에 포함되지 않습니다. 이전 누적치로 IP를 복원할 수 없으며 고유 IP 수는 실제 인원과 다를 수 있습니다.
 
 ## 댓글과 방명록 로그인
 

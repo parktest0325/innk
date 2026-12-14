@@ -18,6 +18,8 @@ hot_reload = false                  # 로컬 개발 시 true로 설정
 database = "data/blog.sqlite3"
 management_port = 8090 # 관리 페이지는 127.0.0.1 전용
 # geoip_db = "data/city.mmdb"
+# B74. INN 방문 통계용 IP·지역·시각·경로 보관 일수. 0은 상세 수집 끔, 누적 합계만 유지.
+visit_details_days = 0
 # 익명 작성·삭제 정보는 마지막 활동부터 30분간 유지됩니다. docs/implementation/b25.md, b27.md 참고
 # Google·GitHub 로그인은 서버 환경 변수로 설정합니다. docs/implementation/b18.md 참고
 # BLOG_GOOGLE_CLIENT_ID, BLOG_GOOGLE_CLIENT_SECRET

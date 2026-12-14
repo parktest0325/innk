@@ -14,7 +14,7 @@ use tokio::sync::Semaphore;
 
 use crate::login::{Guest, guest_activity};
 use crate::navigation::Filter;
-use crate::storage::{GUESTBOOK, LOCKED, Moderation, Outcome, Store, Submission};
+use crate::storage::{GUESTBOOK, LOCKED, Moderation, Outcome, Store, Submission, Visit};
 use crate::{
     Config, feed,
     posts::{Catalog, Page},
@@ -122,6 +122,22 @@ pub(crate) fn routers_with_accounts(
         checks: Arc::new(Semaphore::new(2)),
         spam: crate::spam::Limiter::default(),
     });
+    // B74. Expiry continues on idle sites and after detailed collection is switched off.
+    if blog.config.database.is_some()
+        && let Ok(runtime) = tokio::runtime::Handle::try_current()
+    {
+        let weak = Arc::downgrade(&blog);
+        runtime.spawn(async move {
+            loop {
+                tokio::time::sleep(std::time::Duration::from_secs(3600)).await;
+                let Some(blog) = weak.upgrade() else { break };
+                let result = tokio::task::spawn_blocking(move || blog.store.prune_visits()).await;
+                if !matches!(result, Ok(Ok(()))) {
+                    eprintln!("방문 기록 만료 처리 실패");
+                }
+            }
+        });
+    }
     let mut public = Router::new()
         .route("/", get(home))
         .route("/blog/", get(index))
@@ -492,6 +508,17 @@ async fn article(
             )?;
             (status, Html(page)).into_response()
         };
+        // B74. A successful unlock is an article read. The password form is a different event.
+        if increment && blog.config.features.visits && blog.config.visit_details_days > 0 {
+            response.extensions_mut().insert(Visit {
+                path: post.entry.url.clone(),
+                title: post.entry.title.clone(),
+                post_id: post.id,
+                kind: if password.is_some() { "unlock" }
+                    else if post.entry.protected { "locked" }
+                    else { "post" },
+            });
+        }
         if unlisted.is_some() || post.entry.protected {
             response.headers_mut().insert("x-robots-tag", HeaderValue::from_static("noindex, nofollow"));
         }
@@ -602,15 +629,19 @@ async fn projects(State(blog): App) -> Response {
     .await
 }
 
-// B11. 실제 연결 상대의 주소만 사용하고 HTML GET 성공 응답만 집계한다.
+// B11, B74. Only the TCP peer and the path of a successful HTML response are eligible.
 async fn count_view(State(blog): App, req: Request, next: Next) -> Response {
     let peer = req
         .extensions()
         .get::<ConnectInfo<SocketAddr>>()
         .map(|c| c.0.ip());
     let get = req.method() == Method::GET;
-    let response = next.run(req).await;
-    if get
+    let days = blog.config.visit_details_days;
+    // Never read a query, body, forwarded address, cookie or referer into the report.
+    let page = (get && days > 0).then(|| req.uri().path().to_owned());
+    let mut response = next.run(req).await;
+    let article = response.extensions_mut().remove::<Visit>();
+    if (get || article.as_ref().is_some_and(|v| v.kind == "unlock"))
         && response.status() == StatusCode::OK
         && response
             .headers()
@@ -618,7 +649,16 @@ async fn count_view(State(blog): App, req: Request, next: Next) -> Response {
             .is_some_and(|v| v.as_bytes().starts_with(b"text/html"))
         && let Some(ip) = peer
     {
-        let recorded = tokio::task::spawn_blocking(move || blog.store.record(ip)).await;
+        let visit = article.or_else(|| {
+            page.map(|path| Visit {
+                path,
+                title: String::new(),
+                post_id: None,
+                kind: "page",
+            })
+        });
+        let recorded =
+            tokio::task::spawn_blocking(move || blog.store.record(ip, visit, days)).await;
         if !matches!(recorded, Ok(Ok(()))) {
             eprintln!("방문 통계 저장 실패");
         }
@@ -692,6 +732,7 @@ async fn dashboard(State(blog): App) -> Response {
         env.add_template("management.html", include_str!("management.html"))?;
         let page = env.get_template("management.html")?.render(context! {
             site_title => blog.config.site_title, features, regions, views, post_views, messages, accounts => blog.store.accounts()?,
+            visit_details_days => blog.config.visit_details_days,
             geo_enabled => blog.config.geoip_db.is_some()
         })?;
         Ok(Html(page).into_response())

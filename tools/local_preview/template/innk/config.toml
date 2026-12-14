@@ -6,6 +6,9 @@ content_dir = "content"
 theme = "default"
 hot_reload = true
 database = "data/blog.sqlite3"
+# B74. 테스트용 상세 방문 기록. 기존 설치의 기본값은 0입니다.
+visit_details_days = 30
+# geoip_db = "data/city.mmdb"
 management_port = 8092
 post_password_hash = "$argon2id$v=19$m=19456,t=2,p=1$PD97QhT0/X6NCKBEVUYavQ$GXOYSg9ojyauhQAOhSf/oHXU+Ce+Mxf4ntvT9gUf9Ro"
 

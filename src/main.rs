@@ -38,6 +38,9 @@ struct Config {
     hot_reload: bool,
     database: Option<PathBuf>,
     geoip_db: Option<PathBuf>,
+    // B74. Zero keeps the existing anonymous aggregate counters only.
+    #[serde(default)]
+    visit_details_days: u16,
     management_port: Option<u16>,
     #[serde(default)]
     features: storage::Features,

@@ -1,10 +1,11 @@
 """B44. Start a clean copy of the Windows ZIP, never the developer's running preview."""
-from contextlib import ExitStack
+from contextlib import ExitStack, closing
 import json
 import os
 from pathlib import Path
 import re
 import socket
+import sqlite3
 import subprocess
 import tempfile
 import time
@@ -105,6 +106,21 @@ def configure(folder):
     return ports
 
 
+def verify_visit_history(folder, port):
+    # B74. Compare persisted metadata to real HTTP requests before running any editor simulation.
+    db = folder / "innk/data/blog.sqlite3"
+    with closing(sqlite3.connect(db.as_uri() + "?mode=ro", uri=True)) as con:
+        kinds = {row[0] for row in con.execute("SELECT DISTINCT kind FROM visit_log")}
+        assert kinds == {"page", "post", "locked", "unlock"}, kinds
+        assert con.execute("SELECT DISTINCT expires_at - visited_at FROM visit_log").fetchall() == [(30 * 86400,)]
+        assert con.execute("SELECT DISTINCT ip,city FROM visit_log").fetchall() == [("127.0.0.1", "내부 네트워크")]
+        assert not con.execute("SELECT 1 FROM visit_log WHERE instr(path, '?') OR path = '/rss.xml'").fetchone()
+        assert con.execute("SELECT count(*) FROM visit_log WHERE kind='unlock'").fetchone()[0] == 1
+    for path in ("/visits", "/visit_log", "/data/blog.sqlite3", "/data/city.mmdb"):
+        fetch(port, path, 404)
+    print("B74 OK - persisted peer and paths, retention, denied direct database access")
+
+
 def verify(folder):
     with zipfile.ZipFile(ARCHIVE) as archive:
         assert archive.testzip() is None
@@ -166,6 +182,7 @@ def verify(folder):
         assert example, "Missing sample post password in README.md"
         verify_site(innk, False, example[1])
         assert "관리" in fetch(admin, "/").decode()
+        verify_visit_history(folder, innk)
         print("B44 OK - isolated ports, two sites, drafts, feeds, images, offline resources and passwords")
         # B70. Restart just one server with the saved launch options, and never delete output.
         def records():

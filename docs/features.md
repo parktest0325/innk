@@ -18,7 +18,7 @@
 | [B08](#b08) | [글 작성일](implementation/b08.md) | [Metadata](../src/posts.rs), [Order::build와 Catalog::entries](../src/posts/listing.rs), [written](../themes/default/labels.html), [rss](../src/feed.rs) | [written_date](../src/tests.rs) |
 | [B09](#b09) | [글별 댓글](implementation/b09.md) | [comment와 article](../src/web.rs), [Store::apply](../src/storage/messages.rs), [댓글 폼](../themes/default/messages.html) | [comment_permissions](../src/tests.rs) |
 | [B10](#b10) | [방명록과 메시지 관리](implementation/b10.md) | [guestbook, sign, delete_message](../src/web.rs), [방명록](../themes/default/guestbook.html) | [guestbook_and_moderation](../src/tests.rs) |
-| [B11](#b11) | [IP 기반 지역별 조회 수](implementation/b11.md) | [count_view와 dashboard](../src/web.rs), [Store::location과 record](../src/storage.rs), [관리 화면](../src/management.html) | [regional_views](../src/tests.rs) |
+| [B11](#b11) | [IP 기반 지역별 조회 수](implementation/b11.md) | [count_view와 dashboard](../src/web.rs), [Store::location과 record](../src/storage/visits.rs), [관리 화면](../src/management.html) | [regional_views](../src/tests.rs) |
 | [B12](#b12) | [개인 프로젝트 소개](implementation/b12.md) | [Catalog::projects](../src/posts/listing.rs), [projects](../src/web.rs), [카드](../themes/default/projects.html) | [project_visibility](../src/tests.rs) |
 | [B13](#b13) | [상단 메뉴와 홈·블로그 분리](implementation/b13.md) | [home, index와 article](../src/web.rs), [공통 메뉴](../themes/default/base.html), [홈](../themes/default/home.html) | [section_navigation](../src/tests.rs) |
 | [B14](#b14) | [긴 글과 카테고리 폴더 접기](implementation/b14.md) | [Theme::load](../src/theme.rs), [카테고리 트리](../themes/default/navigation.html), [스타일](../themes/default/style.css) | [category_folding](../src/tests.rs) |
@@ -81,6 +81,7 @@
 | [B71](#b71) | [플러그인 원본과 설치본 동기화](implementation/b71.md) | [prepareSync·synchronize](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/PluginPanel.svelte), [compute_local_hash·key](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/plugin_service/sync.rs), [digest](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/plugin_service/digest.py), [install_plugin·pull_plugin](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/plugin_service.rs) | [변경 중단·양방향 복사](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_plugins.py), [원격 실서버 검증](../tools/remote_preview/check_sync.py), [로컬 실행](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_local_plugins.py), [문서 응답](../src/tests.rs) |
 | [B72](#b72) | [사이트별 테마 배포와 복구](implementation/b72.md) | [PluginSite::from_settings](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/plugin_service/site.rs), [deploy · apply](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/deploy-theme/main.py), [sources](../tools/local_preview/package.py) | [Windows 양쪽 엔진](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_deploy_theme.py), [배포 실패와 Git](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/tests/test_deploy_theme.py), [번들 검증](../tools/local_preview/check.py), [문서 응답](../src/tests.rs) |
 | [B73](#b73) | [Wayback 페이지 보관과 관리](implementation/b73.md) | [archive_url · manage](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/wayback/main.py), [inline_snapshot](../src/markdown.rs), [plugin_sources](../tools/local_preview/package.py) | [Windows 실행](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_wayback.py), [두 엔진의 보관과 관리](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/tests/test_wayback.py), [b73_wayback_download_is_scoped_to_the_article](../src/tests.rs), [문서 응답](../src/tests.rs) |
+| [B74](#b74) | [INN에서 방문 지도와 IP별 기록 보기](implementation/b74.md) | [count_view · article](../src/web.rs), [Store::record](../src/storage/visits.rs), [visitor_report](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/commands/ssh_command.rs), [read_report](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/visitor_report.py), [VisitorPanel](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/visits/VisitorPanel.svelte) | [통계 화면](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_visits.py), [읽기 전용 집계](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/test_visits.py), [b74_stored_visit_details_and_expiry](../src/tests.rs), [verify_visit_history](../tools/local_preview/check.py), [문서 응답](../src/tests.rs) |
 
 ## B01
 
@@ -143,7 +144,7 @@
 
 ## B11
 
-연결 상대 IP로 추정한 국가와 도시별로 HTML 조회 수를 집계합니다. IP 원문은 저장하지 않습니다. 로컬 관리 화면의 `GET /`에서 확인합니다.
+연결 상대 IP로 추정한 국가와 도시별로 HTML 조회 수를 집계합니다. 기본값은 IP 원문을 저장하지 않으며 누적치는 로컬 관리 화면의 `GET /`에서 확인합니다. [B74](#b74)에서 상세 기록을 별도로 켤 수 있습니다.
 
 ## B12
 
@@ -392,6 +393,10 @@ INN에서 글을 열면 오른쪽에 전체 글의 축소판과 현재 화면 �
 ## B73
 
 플러그인에서 공개 URL을 단일 HTML로 보관한다. Hugo는 기존 보관함과 정적 페이지로, innk는 비공개 묶음 글로 생성한다. 선택한 글과 보관본만 삭제한다.
+
+## B74
+
+innk에서 왼쪽 방문 통계 버튼을 누르면 접속 국가와 도시 지도, 고유 IP 수, 페이지·본문 조회 수와 방문 기록을 확인합니다. IP와 경로 보관은 기본으로 꺼져 있으며 과거 글별·지역별 누적치도 볼 수 있습니다.
 
 ## 변경 기록 방법
 

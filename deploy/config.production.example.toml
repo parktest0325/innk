@@ -9,6 +9,9 @@ hot_reload = false
 # protected: true를 쓰는 경우 innk hash-password --shared 출력 한 줄을 여기에 추가합니다.
 # post_password_hash = "<운영용 Argon2id 해시>"
 database = "data/blog.sqlite3"
+# B74. 0이면 IP와 방문 경로는 기록하지 않습니다. 프록시 환경에서는 연결 상대를 확인하세요.
+visit_details_days = 0
+# geoip_db = "data/city.mmdb"
 management_port = 8090
 
 [features]
