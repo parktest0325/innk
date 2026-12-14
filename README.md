@@ -43,7 +43,7 @@ python tools/local_preview/check.py
 
 이미지를 누르면 [정렬, 너비, 대체 문구와 설명](docs/implementation/b59.md)을 편집하거나 파일을 교체할 수 있습니다. **본문에서 제거**는 원본 파일을 남깁니다. 새 Hugo 이미지는 [글별 정적 폴더](docs/implementation/b58.md)에 저장합니다. Hugo의 정적 파일은 공개되므로 보호할 이미지는 innk 글에 첨부하세요.
 
-편집 중 **Ctrl+.** 또는 **⌘+.**나 하단의 웃는 얼굴로 [커서 아래](docs/implementation/b64.md)에서 [이모지와 특수문자](docs/implementation/b60.md)를 검색합니다. `:rocket:`은 🚀로 입력됩니다. 코드 블록과 인라인 코드에서는 짧은 이름이 그대로 유지됩니다.
+편집 중 **Ctrl+.** 또는 **⌘+.**나 하단의 웃는 얼굴로 [커서 아래](docs/implementation/b64.md)에서 [이모지와 특수문자](docs/implementation/b60.md)를 검색합니다. 즐겨찾기 → 최근 → 전체 순으로 항목이 있는 탭이 먼저 열립니다. 방향키나 마우스로 고르면 [본문에서 미리 볼 수 있습니다](docs/implementation/b66.md). Enter로 확정하고 Esc로 취소합니다. `:rocket:`은 🚀로 입력됩니다. 코드 블록과 인라인 코드에서는 짧은 이름이 그대로 유지됩니다.
 
 [INN 편집기 테마](docs/implementation/b50.md)는 왼쪽 아래 모니터·해·달 아이콘으로 시스템, 밝게, 어둡게를 전환합니다. 파일 아이콘은 탐색기, 돋보기는 연결한 폴더 전체 검색입니다. [현재 글 찾기와 바꾸기](docs/implementation/b51.md)는 편집 중 `Ctrl+F`와 `Ctrl+H`로 엽니다. 이 설정은 방문자용 블로그에 적용되지 않습니다.
 
