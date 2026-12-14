@@ -93,14 +93,19 @@ def verify_site(port, hugo):
     assert "im-not-notion" in fetch(port, "/projects/editor/").decode()
     fetch(port, "/blog/draft/", 404)
     article = fetch(port, "/blog/notes/images/")
+    # B58..B60. These are the real pages served by the packaged binaries.
+    assert "💡" in article.decode() and "INN에서 블로그 연결하기" in article.decode()
     if hugo:
-        assert b"/images/inn.png" in article
+        assert b'class="img-center" style="max-width:min(100%,620px);"' in article
+        assert b"/blog/notes/images.md/inn.png" in article
+        assert fetch(port, "/blog/notes/images.md/inn.png").startswith(b"\x89PNG")
         assert fetch(port, "/images/inn.png").startswith(b"\x89PNG")
         assert fetch(port, "/vendor/woff2/PretendardVariable.woff2").startswith(b"wOF2")
         assert b"Fuse" in fetch(port, "/vendor/fuse.min.js")
         assert "첫 글 편집하기" in fetch(port, "/index.json").decode()
         return
     assert b"data:image/png;base64," in article
+    assert b'data-max-width="620px" data-align="center"' in article
     assert root + "/blog/locked/" in links
     private = fetch(port, "/blog/private/").decode()
     assert "비공개 예제 본문" in private

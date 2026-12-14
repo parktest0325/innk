@@ -41,6 +41,10 @@ python tools/local_preview/check.py
 
 탭 오른쪽의 [사이트 보기](docs/implementation/b48.md)는 현재 글 주소를 엽니다. 글이 없을 때만 홈으로 이동합니다. 글 작업 버튼은 [글 속성](docs/implementation/b49.md) 하나입니다. 본문을 더블 클릭해 편집하고 이미지는 붙여넣습니다. 변경 사항은 5초마다 자동 저장되며 `Ctrl+S`로 저장을 확인할 수 있습니다.
 
+이미지를 누르면 [정렬, 너비, 대체 문구와 설명](docs/implementation/b59.md)을 편집하거나 파일을 교체할 수 있습니다. **본문에서 제거**는 원본 파일을 남깁니다. 새 Hugo 이미지는 [글별 정적 폴더](docs/implementation/b58.md)에 저장합니다. Hugo의 정적 파일은 공개되므로 보호할 이미지는 innk 글에 첨부하세요.
+
+편집 중 **Ctrl+.** 또는 **⌘+.**나 하단의 웃는 얼굴로 [이모지와 특수문자](docs/implementation/b60.md)를 검색합니다. `:rocket:`은 🚀로 입력됩니다. 코드 블록과 인라인 코드에서는 짧은 이름이 그대로 유지됩니다.
+
 [INN 편집기 테마](docs/implementation/b50.md)는 왼쪽 아래 모니터·해·달 아이콘으로 시스템, 밝게, 어둡게를 전환합니다. 파일 아이콘은 탐색기, 돋보기는 연결한 폴더 전체 검색입니다. [현재 글 찾기와 바꾸기](docs/implementation/b51.md)는 편집 중 `Ctrl+F`와 `Ctrl+H`로 엽니다. 이 설정은 방문자용 블로그에 적용되지 않습니다.
 
 [코드 블록 편집](docs/implementation/b52.md) 중에는 커서가 있는 블록의 구분자와 언어 이름만 보입니다. 다른 블록은 코드만 보여 줍니다. 읽기 화면에서는 코드를 두 번 클릭해 바로 편집할 수 있습니다.
@@ -79,7 +83,7 @@ tags: [산책, 일상]
 - 글을 저장하면 다음 요청부터 반영됩니다. 핫리로드를 켜면 브라우저도 자동 갱신합니다. 파일명이나 디렉터리명이 `.` 또는 `_`로 시작하면 건너뜁니다.
 - 다른 글은 `[산책](../일상/산책.md)` 같은 상대 경로로 연결합니다. 비공개이거나 존재하지 않는 글로 향하는 상대 링크는 표시하지 않습니다.
 - [이미지](docs/implementation/b19.md)가 많은 글은 `산책/index.md`와 `산책/images/walk.png`를 함께 두고 `![풍경](images/walk.png)`로 연결하세요. 기존처럼 `index.md` 옆에 두어도 됩니다. 단일 `산책.md`는 `![풍경](산책.assets/walk.png)`를 사용합니다. PNG, JPEG, GIF, WebP, SVG는 허용된 본문 안에만 포함됩니다. 외부 HTTPS 이미지는 원래 서버의 공개 범위를 따릅니다.
-- [이미지 너비](docs/implementation/b39.md)는 `![풍경](images/walk.png){width=80% max-width=480px}`처럼 지정합니다. `width`와 `max-width`는 따로 쓸 수 있습니다. 기본 테마는 이미지 비율을 유지하고 본문 폭을 넘지 않게 표시합니다.
+- [이미지 너비](docs/implementation/b39.md)는 `![풍경](images/walk.png "산책길"){width=80% max-width=480px align=right}`처럼 지정합니다. `align`은 `left`, `center`, `right` 중 하나이며 기본 테마는 단독 이미지의 설명을 아래에 표시합니다. `width`와 `max-width`는 따로 쓸 수 있습니다. 기본 테마는 이미지 비율을 유지하고 본문 폭을 넘지 않게 표시합니다.
 - Markdown 제목으로 [목차](docs/implementation/b21.md)를 자동 생성합니다. 테마의 `post.html`에서 `toc`의 `level`, `title`, `id`를 이용해 원하는 위치에 배치하세요.
 
 ## 시리즈

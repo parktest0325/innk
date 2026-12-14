@@ -11,7 +11,7 @@
 | 서버 선택 | [설정 서비스](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/config_service.rs)의 `connect_saved_server` | 서버 홈의 `cms_config.engine`을 따른다. 생략된 기존 설정은 Hugo다. |
 | 파일 작업 | [Workspace](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/mod.rs)와 [Store](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/store.rs) | [프로필](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/profile.rs)이 [Hugo](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/profile/hugo.rs) 또는 [innk](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/profile/innk.rs)에 경로와 저장 검사를 맡긴다. |
 | 편집 | [세션](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/session.ts), [공통 편집기](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte), [글 속성](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/frontmatter.ts) | 본문과 저장 절차를 공유한다. 등록된 Hugo 사이트에는 기존 섹션 트리와 설치·실행·숨김이 연결된다. SSH 사이트는 엔진별 플러그인을 지원한다. |
-| 첨부와 이동 | [첨부 처리](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/assets.rs) | innk는 글에 귀속된 파일을 옮긴다. Hugo는 정적 파일 경로와 등록된 사이트의 기존 동기화 방식을 유지한다. |
+| 첨부와 이동 | [첨부 처리](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/assets.rs) | innk는 글에 귀속된 파일을 옮긴다. Hugo의 새 첨부는 글별 정적 경로로 통일하고 기존 공유 링크를 유지한다. |
 
 ## 확인한 작업
 
@@ -40,6 +40,9 @@
 - [x] **CMS-09 · 플러그인 연동** — [지원 엔진과 입력](plugins.md)을 확인하고 이미지 검사와 백업을 innk에도 연결했다.
 - [x] **CMS-22 · [SSH 플러그인과 서버 예약](../implementation/b55.md)**에서 사이트별 실행 정보, 수동·파일 훅·서버 cron, 고정 예약 ID와 설치 교체를 구현했다.
 - [x] **CMS-23 · [로컬 즉시 실행](../implementation/b57.md)**에서 같은 패널로 두 엔진에 설치하고 PC의 Python으로 실행해 백업과 이미지 보고서를 확인했다.
+- [x] **CMS-24 · [글별 첨부](../implementation/b58.md)** 로컬과 SSH Hugo의 새 경로를 맞추고 단일 글, 묶음과 폴더 이동을 검사했다.
+- [x] **CMS-25 · [이미지 편집](../implementation/b59.md)** 한 화면에서 크기·정렬·설명·교체·제거를 적용하고 [두 엔진의 출력](../../tools/check_workspace.py)을 확인했다.
+- [x] **CMS-26 · [문자 팔레트](../implementation/b60.md)** 검색, 최근 사용, 즐겨찾기, 코드 밖 자동완성과 실제 저장 내용을 [Windows 앱](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_inserts.py)에서 검증했다.
 
 ## 후속 판단
 

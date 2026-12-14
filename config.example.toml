@@ -6,6 +6,7 @@ site_title = "My Blog"
 # B48. im-not-notion의 사이트 보기도 이 주소를 사용합니다. 로컬 미리보기 포트를 지정하면 그 주소를 우선합니다.
 base_url = "http://127.0.0.1:8080" # RSS, 사이트맵, 대표 주소, 공유 카드에 사용할 실제 사이트 주소
 # B43. im-not-notion도 서버 실행 폴더를 기준으로 이 글 폴더를 엽니다.
+# B58–B60. 이미지 배치와 문자 입력 결과는 Markdown에 저장하며 별도 서버 설정은 필요 없습니다.
 # B53. 선택 기능인 inn-agent는 실행 폴더 바로 아래에 둡니다. 사용 여부는 INN 사이트 설정에서 선택합니다.
 content_dir = "content"
 theme = "default"                   # 페이지당 글 수와 태그 표시 수는 themes/default/theme.toml에서 설정

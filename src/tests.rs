@@ -111,7 +111,7 @@ async fn innk_editor_workspace() {
     assert!(xml.contains("<link>https://example.org/blog/notes/guide/</link>"));
 }
 
-// B01–B57. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
+// B01–B60. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
 #[tokio::test]
 async fn documentation_preview() {
     let mut config = Config::load("docs/preview.toml").unwrap();
@@ -161,8 +161,8 @@ async fn documentation_preview() {
         }
         count += 1;
     }
-    assert!(count >= 57);
-    // B45–B57. The published guide must describe the same editor operations as the feature index.
+    assert!(count >= 60);
+    // B45–B60. The published guide must describe the same editor operations as the feature index.
     for (path, marker) in [
         ("/blog/b43/", "buildImageDecorations"),
         ("/blog/b45/", "remember_workspace"),
@@ -198,6 +198,14 @@ async fn documentation_preview() {
         ("/blog/b57/", "LocalPlugins::run"),
         ("/blog/b57/", "INN_PLUGIN_DATA"),
         ("/blog/b57/", "windows_local_plugins.py"),
+        ("/blog/b58/", "HugoMove::commit"),
+        ("/blog/b58/", "ImageLayout::link"),
+        ("/blog/b59/", "imageMarkdown"),
+        ("/blog/b59/", "data-align=\"center\""),
+        ("/blog/b59/", "data:image/png;base64,"),
+        ("/blog/b60/", "characterCompletions"),
+        ("/blog/b60/", "inn.characters.v1"),
+        ("/blog/b60/", "check_favorites"),
     ] {
         assert!(request(&app, path, None, 200).await.contains(marker));
     }
@@ -1093,7 +1101,7 @@ async fn images_and_toc() {
             "title: Locked\nvisibility: public\npassword_hash: {}",
             hash()
         ),
-        "## PrivateHeading\n\n![photo](images/a%20b.png){max-width=420px}",
+        "## PrivateHeading\n\n![photo](images/a%20b.png \"PrivateCaption\"){max-width=420px align=left}",
     );
     let url = "/blog/bundle/";
     for html in [
@@ -1101,15 +1109,25 @@ async fn images_and_toc() {
         request(&app, url, Some("wrong"), 403).await,
         request(&app, "/rss.xml", None, 200).await,
     ] {
-        absent(&html, &["PrivateHeading", "dGVzdA==", "data-max-width"]);
+        absent(
+            &html,
+            &[
+                "PrivateHeading",
+                "PrivateCaption",
+                "dGVzdA==",
+                "data-max-width",
+                "data-align",
+            ],
+        );
     }
     let unlocked = request(&app, url, Some("P@ssw0rd"), 200).await;
     assert!(unlocked.contains("PrivateHeading") && unlocked.contains("dGVzdA=="));
     assert!(unlocked.contains("data-max-width=\"420px\""));
+    assert!(unlocked.contains("data-align=\"left\"") && unlocked.contains("PrivateCaption"));
     request(&app, "/blog/bundle/images/a%20b.png", None, 404).await;
 }
 
-// B39. 같은 이미지의 각 사용처에만 크기를 적용하고 허용한 값만 내보낸다.
+// B39, B59. 같은 이미지의 각 사용처에만 크기를 적용하고 허용한 값만 내보낸다.
 #[tokio::test]
 async fn image_widths() {
     let (dir, app) = fixture();
@@ -1118,7 +1136,11 @@ async fn image_widths() {
         "sizes/index.md",
         "title: Sizes\nvisibility: public",
         r#"
-![A & B](test.png "A & B"){width=75% max-width=480px}
+![A & B](test.png "A & B"){width=75% max-width=480px align=right}
+
+![middle](test.png "중앙 <caption>"){align=center}
+
+앞 ![inline](test.png "inline title"){align=left} 뒤
 
 [![linked](test.png){max-width=50%}](https://example.org/)
 
@@ -1126,9 +1148,9 @@ async fn image_widths() {
 
 ![remote](https://example.org/test.png?q=1&n=2){width=320}
 
-![ignored](test.png){width=0 max-width=101%}
+![ignored](test.png){width=0 max-width=101% align=side}
 
-![ignored](test.png){width="50%; color:red" max-width=-1px style=bad onclick=bad}
+![ignored](test.png){width="50%; color:red" max-width=-1px style=bad onclick=bad align="left; color:red"}
 
 ![denied](../test.png){width=66%}
 
@@ -1139,9 +1161,14 @@ async fn image_widths() {
     let page = request(&app, "/blog/sizes/", None, 200).await;
     assert!(
         page.contains(
-            r#"alt="A &amp; B" title="A &amp; B" data-width="75%" data-max-width="480px""#
+            r#"alt="A &amp; B" title="A &amp; B" data-width="75%" data-max-width="480px" data-align="right""#
         )
     );
+    assert!(page.contains(
+        r#"data-align="center" /><span class="image-caption">중앙 &lt;caption&gt;</span>"#
+    ));
+    assert!(page.contains(r#"data-align="left" /> 뒤"#));
+    assert_eq!(page.matches("class=\"image-caption\"").count(), 2);
     assert!(page.contains(r#"alt="linked" data-max-width="50%" /></a>"#));
     assert!(page.contains(r#"alt="plain" />"#));
     assert!(page.contains(

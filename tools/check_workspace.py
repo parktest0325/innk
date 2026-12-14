@@ -71,13 +71,25 @@ def check_hugo(site):
         path = site / ("content/" + name + ".md")
         path.parent.mkdir(exist_ok=True, parents=True)
         path.write_text(f"---\ntitle: EXCLUDED-HUGO\n{fields}\n---\nNOT-FOR-INDEX", encoding="utf-8")
+    # B59. Legacy floating images and unrelated fragments must still work.
+    with (site / "content/blog/menu-only.md").open("a", encoding="utf-8") as legacy:
+        legacy.write("\n\n![old](/old.png#float-left-w60)\n\n![bad](/old.png#center-w101)\n\n"
+                     "![block](/x.png#left-size320px-w80)\n\n![other](/old.png?v=3#symbol)\n")
     subprocess.run(["hugo", "--quiet", "--destination", "result"], cwd=site, check=True)
     result = site / "result"
     page = (result / "blog/guide/index.html").read_text(encoding="utf-8")
     check("Hugo title" in page and "HUGO-BODY" in page, "Hugo post missing")
     written = post_date(site / "content/blog/guide.md")
     check(f'datetime="{written}"' in page, "Hugo date changed")
-    image = re.search(r'<img [^>]*src="(/blog/[0-9a-f-]+\.png)"', page)
+    # B58..B60. Check published markup, not just paths in an INN document.
+    image = re.search(r'<img [^>]*src="(/blog/guide\.md/[0-9a-f-]+\.png)"', page)
+    check('class="img-right" style="width:75%;max-width:min(100%,480px);"' in page
+          and 'title="Guide &amp; diagram"' in page and '<figcaption>Guide &amp; diagram</figcaption>' in page
+          and '🚀 └─' in page, "Hugo layout, caption or Unicode missing")
+    legacy = (result / "blog/menu-only/index.html").read_text(encoding="utf-8")
+    check('class="img-float-left" style="max-width:60%;"' in legacy and "max-width:101%" not in legacy
+          and 'class="img-left" style="width:320px;max-width:80%;"' in legacy
+          and 'src="/old.png?v=3#symbol"' in legacy, "Hugo legacy or unrecognized fragment changed")
     check(image and (result / image[1].lstrip("/")).is_file(), "Hugo image missing")
     check(not (result / "blog/draft").exists(), "Hugo draft published")
     check(not (result / "blog/start").exists(), "Hugo old URL still present")
@@ -127,7 +139,10 @@ def responses(port, written):
     check(f'datetime="{written}"' in public, "innk date changed")
     search = fetch("/blog/?q=BODY")
     check("Innk title" in search and "Innk protected" not in search, "unexpected body search results")
-    check("INNK-BODY" in public and image in public and "60%" in public, "moved innk post or image missing")
+    check("INNK-BODY 🚀 └─" in public and image in public
+          and 'data-width="480px" data-max-width="60%" data-align="right"' in public
+          and '<span class="image-caption">Guide &amp; diagram</span>' in public,
+          "moved innk post, image layout, caption or Unicode missing")
     for path, marker in [("/blog/unlisted/", "UNLISTED-BODY"), ("/projects/one/", "PROJECT-BODY")]:
         page = fetch(path)
         check(marker in page and image in page, "direct address or image unavailable at " + path)

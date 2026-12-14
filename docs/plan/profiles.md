@@ -9,7 +9,7 @@
 | 사이트 기준 | Markdown 폴더 | 사이트 루트 | 서버 실행 디렉터리 |
 | 글 기준 경로 | 선택한 위치 | 기본 `content/` 또는 TOML의 `contentDir` | TOML의 `content_dir` |
 | 새 일반 글 | 본문 | YAML의 `title`, `date`, `draft: true` | YAML의 `id`, `title`, `date`, `visibility: draft` |
-| 첨부 | 상대경로 | 기본 `static/` 아래 저장, 사이트 루트 기준 URL | `글.assets/` 또는 묶음의 `images/` |
+| 첨부 | 상대경로 | [`staticDir/글경로.md/`](../implementation/b58.md) 또는 SSH의 `image_path/글경로.md/`, 사이트 루트 기준 URL | `글.assets/` 또는 묶음의 `images/` |
 | 공개 상태 | 없음 | 사이트의 `draft` 및 테마 규칙 | `draft`, `private`, `public` |
 | 글 식별 | 경로 | 기존 필드와 경로 | 일반 글의 영구 UUID. URL은 이동하면 바뀐다. |
 
@@ -68,6 +68,10 @@ series_order: 1
 - `private`은 직접 주소로 열 수 있다. 본문을 잠그려면 `protected: true`와 공통 설정을 사용하거나 `password_hash`를 둔다. 개별 해시가 우선한다. 평문 비밀번호를 Markdown에 기록하지 않는다.
 - 기존 ID를 편집·이동 중 바꾸지 않는다. 복사본을 새 글로 만드는 경우에만 새 ID가 필요하다. 외부 수정은 저장 직전에 확인하고 사용자에게 알린다.
 - Markdown 원문을 기준으로 삼는다. 지원하지 않는 Hugo 메타데이터 형식은 원문으로 편집하고 자동 변환하지 않는다.
+
+## 이미지 편집과 문자
+
+[이미지 도구](../implementation/b59.md)는 `image_syntax`에 따라 innk의 속성, Hugo의 URL 조각, 일반 Markdown의 대체 문구와 제목을 사용한다. [문자 팔레트](../implementation/b60.md)는 모든 사이트에 같은 유니코드 문자를 넣는다.
 
 ## 호환 검증
 

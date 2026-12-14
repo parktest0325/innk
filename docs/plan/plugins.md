@@ -21,6 +21,7 @@ INN의 사이트 설정과 설치본이 실행 범위를 정한다. 기존 예�
 - [x] **PLG-05 · 백업** — 콘텐츠·테마·설정과 SQLite 백업을 별도 폴더에 복원해 글 ID, 첨부, 댓글, 조회 수를 확인한다. 운영 cron에는 등록하지 않는다.
 
 - [x] **PLG-06 · [로컬 즉시 실행](../implementation/b57.md)**에서 Hugo와 innk의 이미지 검사와 백업을 설치·실행하고 실제 앱에서 내려받은 파일을 복원했다. 로컬은 `local_manual`을 선언한 플러그인만 사용하며 예약과 파일 훅을 실행하지 않는다.
+- [x] **PLG-07 · [B59 이미지 링크 호환](../implementation/b59.md)** [검사와 정리](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/tests/test_compatibility.py)에서 쿼리·정렬·이스케이프한 제목과 글 경로를 분리하고 참조 중인 파일을 보존했다.
 
 ## 각 플러그인의 순서
 

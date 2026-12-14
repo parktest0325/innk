@@ -105,8 +105,24 @@ comrak::create_formatter!(ArticleHtml, {
                     write!(context, " data-{name}=\"{size}\"")?;
                 }
             }
+            // B59. Never emit arbitrary attributes or CSS from a Markdown document.
+            if let Some((_, align)) = attrs.pairs.iter().rev().find(|(key, _)| key == "align")
+                && matches!(align.as_str(), "left" | "center" | "right")
+            {
+                write!(context, " data-align=\"{align}\"")?;
+            }
         }
         context.write_str(" />")?;
+        // Captions belong only to standalone images, never inside links or inline text.
+        if !image.title.is_empty()
+            && node.previous_sibling().is_none()
+            && node.next_sibling().is_none()
+            && node.parent().is_some_and(|p| matches!(p.data().value, NodeValue::Paragraph))
+        {
+            context.write_str("<span class=\"image-caption\">")?;
+            context.escape(&image.title)?;
+            context.write_str("</span>")?;
+        }
     },
 });
 
