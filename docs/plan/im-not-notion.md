@@ -53,6 +53,7 @@
 - [x] **CMS-34 · [연결을 유지하는 원격 사이트 설정](../implementation/b68.md)** 연결 관리에서 다른 서버의 사이트 설정이나 단축키를 읽어도 작업 중인 글과 SSH 연결을 유지합니다. 설정을 읽지 못하면 해당 입력 화면에 이유를 표시합니다. [inspect_without_detaching](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_multisite.py)
 - [x] **CMS-35 · [숨기기 버튼과 글 목록의 공개 상태](../implementation/b69.md)** 공개 글과 숨긴 글은 같은 버튼으로 전환합니다. innk는 YAML의 visibility를 바꾸고 Hugo는 지정한 숨김 폴더로 이동합니다. 글 목록에 숨김·초안을 표시하고 초안 공개는 글 속성에서만 선택합니다. [실제 공개 응답](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_visibility.py)
 - [x] **CMS-36 · [선택한 블로그 서버만 재시작하기](../implementation/b70.md)** 왼쪽 전원 버튼에서 현재 연결의 innk 또는 Hugo만 재시작합니다. Windows 예제와 원격 미리보기는 기존 포트와 실행 옵션을 유지합니다. 서버 파일과 다른 사이트의 프로세스를 보존합니다. [INN 버튼](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_restart.py)
+- [x] **CMS-37 · [플러그인 원본과 설치본 동기화](../implementation/b71.md)** 플러그인 탭에서 원본과 설치본을 비교합니다. 양방향 전송 전에 덮어쓸 대상을 확인하고 두 폴더를 다시 대조합니다. 한쪽에서 삭제한 일반 파일은 동기화하고 숨김 파일과 사용 설정은 각 위치에 남깁니다. [변경 중단·양방향 복사](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_plugins.py)
 
 ## 후속 판단
 

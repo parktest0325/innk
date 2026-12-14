@@ -78,6 +78,7 @@
 | [B68](#b68) | [연결을 유지하는 원격 사이트 설정](implementation/b68.md) | [switchEditTab·saveServer](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/SettingsPopup.svelte), [inspect_site·save_config](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/commands/config_command.rs), [inspect·save](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/config_service/preview.rs) | [inspect_without_detaching](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_multisite.py), [계정별 저장](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/sftp.rs), [문서 응답](../src/tests.rs) |
 | [B69](#b69) | [숨기기 버튼과 글 목록의 공개 상태](implementation/b69.md) | [toggleHidden](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/topbar/TopBar.svelte), [saveVisibility·saveContent](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte), [editor_entries](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/mod.rs), [publication](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/inn-agent/src/frontmatter.rs), [목록 표시](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/TreeNode.svelte) | [실제 공개 응답](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_visibility.py), [YAML 보존](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/frontmatter.test.mjs), [검색과 저장](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/workspace.rs), [원격 전송](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_agent.py), [문서 응답](../src/tests.rs) |
 | [B70](#b70) | [선택한 블로그 서버만 재시작하기](implementation/b70.md) | [control·launcher](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/server_service.rs), [preview·managed·unmanaged](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/server_control.py), [handleReboot](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/RebootPopup.svelte), [PreviewServers](../tools/remote_preview/preview.py), [Find-PreviewProcess](../tools/local_preview/template/servers.ps1) | [INN 버튼](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_restart.py), [SSH 대상](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/server_control.py), [Windows 실행기](../tools/local_preview/check.py), [Linux 실행기](../tools/remote_preview/test_restart.py), [문서 응답](../src/tests.rs) |
+| [B71](#b71) | [플러그인 원본과 설치본 동기화](implementation/b71.md) | [prepareSync·synchronize](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/PluginPanel.svelte), [compute_local_hash·key](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/plugin_service/sync.rs), [digest](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/plugin_service/digest.py), [install_plugin·pull_plugin](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/plugin_service.rs) | [변경 중단·양방향 복사](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_plugins.py), [원격 실서버 검증](../tools/remote_preview/check_sync.py), [로컬 실행](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_local_plugins.py), [문서 응답](../src/tests.rs) |
 
 ## B01
 
@@ -377,6 +378,10 @@ INN에서 글을 열면 오른쪽에 전체 글의 축소판과 현재 화면 �
 ## B70
 
 왼쪽 전원 버튼에서 현재 연결의 innk 또는 Hugo만 재시작합니다. Windows 예제와 원격 미리보기는 기존 포트와 실행 옵션을 유지합니다. 서버 파일과 다른 사이트의 프로세스를 보존합니다.
+
+## B71
+
+플러그인 탭에서 원본과 설치본을 비교합니다. 양방향 전송 전에 덮어쓸 대상을 확인하고 두 폴더를 다시 대조합니다. 한쪽에서 삭제한 일반 파일은 동기화하고 숨김 파일과 사용 설정은 각 위치에 남깁니다.
 
 ## 변경 기록 방법
 
