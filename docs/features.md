@@ -76,6 +76,7 @@
 | [B66](#b66) | [이모지 미리보기와 시작 탭](implementation/b66.md) | [initialCharacterCategory·characterHistory](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/characters.ts), [searchItems·select·anchor](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/CharacterPalette.svelte), [previewCharacter·characterPreview·insertCharacter](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/characterCompletion.ts), [pickCharacter](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte) | [여러 커서와 실행 취소](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/frontmatter.test.mjs), [check_preview·check_favorites](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_inserts.py), [late_image](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_dialogs.py), [문서 응답](../src/tests.rs) |
 | [B67](#b67) | [작업 탭과 밝은 화면·어두운 화면](implementation/b67.md) | [createToolTabs](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/toolTabs.ts), [activate·closeTab](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/topbar/TabBar.svelte), [ToolPanels](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/ToolPanels.svelte), [terminalColors](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/TerminalPane.svelte), [색상](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/styles.css) | [탭 전환·PTY 종료](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_capabilities.py), [밝기와 하단 색상](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_editor.py), [플러그인 재개](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_plugins.py), [문서 응답](../src/tests.rs) |
 | [B68](#b68) | [연결을 유지하는 원격 사이트 설정](implementation/b68.md) | [switchEditTab·saveServer](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/SettingsPopup.svelte), [inspect_site·save_config](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/commands/config_command.rs), [inspect·save](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/config_service/preview.rs) | [inspect_without_detaching](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_multisite.py), [계정별 저장](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/sftp.rs), [문서 응답](../src/tests.rs) |
+| [B69](#b69) | [숨기기 버튼과 글 목록의 공개 상태](implementation/b69.md) | [toggleHidden](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/topbar/TopBar.svelte), [saveVisibility·saveContent](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte), [editor_entries](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/mod.rs), [publication](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/inn-agent/src/frontmatter.rs), [목록 표시](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/TreeNode.svelte) | [실제 공개 응답](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_visibility.py), [YAML 보존](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/frontmatter.test.mjs), [검색과 저장](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/workspace.rs), [원격 전송](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_agent.py), [문서 응답](../src/tests.rs) |
 
 ## B01
 
@@ -367,6 +368,10 @@ INN에서 글을 열면 오른쪽에 전체 글의 축소판과 현재 화면 �
 ## B68
 
 연결 관리에서 다른 서버의 사이트 설정이나 단축키를 읽어도 작업 중인 글과 SSH 연결을 유지합니다. 설정을 읽지 못하면 해당 입력 화면에 이유를 표시합니다.
+
+## B69
+
+공개 글과 숨긴 글은 같은 버튼으로 전환합니다. innk는 YAML의 visibility를 바꾸고 Hugo는 지정한 숨김 폴더로 이동합니다. 글 목록에 숨김·초안을 표시하고 초안 공개는 글 속성에서만 선택합니다.
 
 ## 변경 기록 방법
 
