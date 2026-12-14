@@ -71,6 +71,8 @@
 | [B61](#b61) | [INN 읽기·편집 본문 미니맵](implementation/b61.md) | [화면 연결](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte), [observe·draw·move](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/Minimap.svelte), [minimapLayout·thumbTop·scrollAt](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/minimap.ts), [paintMinimap](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/paintMinimap.ts) | [좌표](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/frontmatter.test.mjs), [check_navigation·check_layout](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_minimap.py), [문서 응답](../src/tests.rs) |
 | [B62](#b62) | [SSH 테스트 배포와 원격 편집 검사](implementation/b62.md) | [package·deploy·verify](../tools/remote_preview/deploy.py), [server·check·wait_for_editor](../tools/remote_preview/check_sites.py), [포트 전달 미리보기](../tools/remote_preview/preview.py), [공통 HTTP 검사](../tools/local_preview/sites.py) | [Windows 원격 편집과 충돌](../tools/remote_preview/check_editor.py), [배포 실패와 기존 폴더 보호](../tools/remote_preview/test_deploy.py), [문서 응답](../src/tests.rs) |
 | [B63](#b63) | [한 SSH 계정의 여러 사이트 연결](implementation/b63.md) | [ConnectionFields](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/ConnectionFields.svelte), [ServerEntry](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/types/config/server_entry.rs), [relative_site_dir·site_directory·save_site](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/config_service.rs), [ServerConfig](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/types/config/server_config.rs) | [경로 검사](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/config_service.rs), [Windows 연결·재시작](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_multisite.py), [문서 응답](../src/tests.rs) |
+| [B64](#b64) | [이모지와 특수문자를 커서 아래에 표시](implementation/b64.md) | [openPalette·pickCharacter](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte), [reveal·place](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/CharacterPalette.svelte), [insertCharacter](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/characterCompletion.ts) | [palette·좌표 및 포커스](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_dialogs.py), [문자 입력과 실행 취소](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_inserts.py), [문서 응답](../src/tests.rs) |
+| [B65](#b65) | [INN의 저장·삭제 확인창과 도구 창](implementation/b65.md) | [Popup](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/component/Popup.svelte), [present·positionMenu](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/component/dialogs.ts), [ConfirmModal](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/component/ConfirmModal.svelte), [confirmLeave·finishDecision·cancelDecision](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte), [confirmDelete](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/FileControlSection.svelte), [창 닫기](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/App.svelte), [closeTab](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/topbar/TabBar.svelte), [공통 스타일](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/styles.css) | [decisions·conflict·delete](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_dialogs.py), [서버 도구](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_capabilities.py), [플러그인](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_local_plugins.py), [원격 충돌](../tools/remote_preview/check_editor.py), [문서 응답](../src/tests.rs) |
 
 ## B01
 
@@ -342,6 +344,14 @@ INN에서 글을 열면 오른쪽에 전체 글의 축소판과 현재 화면 �
 ## B63
 
 같은 SSH 계정에 블로그가 여러 개 있으면 연결별로 **사이트 설정 폴더**를 지정합니다. 폴더마다 `.inn_server_config.json`에 엔진과 실행 경로, 단축키와 에이전트 설정을 저장합니다. 비워 두면 기존 SFTP 홈 설정을 유지합니다. `INN.local.exe`의 연결 목록과 마지막으로 연 사이트는 실행 파일 옆의 `INN.local.client.json`에 남습니다.
+
+## B64
+
+편집 중 Ctrl+. 또는 상태 표시줄의 웃는 얼굴로 커서 바로 아래에서 문자를 고릅니다. 창 크기와 커서 위치에 따라 왼쪽이나 위로 옮깁니다. 선택 영역을 그대로 사용하고 취소하면 본문에 포커스를 돌려줍니다.
+
+## B65
+
+저장·삭제와 도구 창은 편집기 테마, 제목 표시줄, 버튼과 키보드 동작을 공유합니다. 파일을 바꾸거나 탭·연결·앱을 닫기 전에 저장 여부를 물을 때 자동 저장을 멈춥니다. 삭제는 대상 경로를 보여주고 처음에 취소 버튼을 선택합니다. 저장 충돌 시 편집본을 유지합니다.
 
 ## 변경 기록 방법
 

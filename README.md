@@ -39,11 +39,11 @@ python tools/local_preview/check.py
 
 로컬에서는 같은 메뉴에서 **로컬 폴더**를 골라 이 프로젝트 폴더를 등록합니다. 문서 블로그는 **사이트 → 설정 파일**에 `docs/preview.toml`을 지정하세요. 설정이 없는 폴더는 일반 Markdown으로 엽니다. [편집과 저장](docs/implementation/b43.md) · [연결과 자동 로그인](docs/implementation/b45.md) · [검색과 태그](docs/implementation/b46.md) · [드래그앤드롭](docs/implementation/b47.md) · [서버별 설정 예시](docs/plan/profiles.md)
 
-탭 오른쪽의 [사이트 보기](docs/implementation/b48.md)는 현재 글 주소를 엽니다. 글이 없을 때만 홈으로 이동합니다. 글 작업 버튼은 [글 속성](docs/implementation/b49.md) 하나입니다. 본문을 더블 클릭해 편집하고 이미지는 붙여넣습니다. 변경 사항은 5초마다 자동 저장되며 `Ctrl+S`로 저장을 확인할 수 있습니다.
+탭 오른쪽의 [사이트 보기](docs/implementation/b48.md)는 현재 글 주소를 엽니다. 글이 없을 때만 홈으로 이동합니다. 글 작업 버튼은 [글 속성](docs/implementation/b49.md) 하나입니다. 본문을 더블 클릭해 편집하고 이미지는 붙여넣습니다. 변경 사항은 5초마다 자동 저장됩니다. `Ctrl+S`로 [저장 창](docs/implementation/b65.md)을 열면 결정을 기다리는 동안 자동 저장이 멈춥니다. 글을 닫을 때 **저장**, **저장 안 함**, **취소**를 선택할 수 있습니다.
 
 이미지를 누르면 [정렬, 너비, 대체 문구와 설명](docs/implementation/b59.md)을 편집하거나 파일을 교체할 수 있습니다. **본문에서 제거**는 원본 파일을 남깁니다. 새 Hugo 이미지는 [글별 정적 폴더](docs/implementation/b58.md)에 저장합니다. Hugo의 정적 파일은 공개되므로 보호할 이미지는 innk 글에 첨부하세요.
 
-편집 중 **Ctrl+.** 또는 **⌘+.**나 하단의 웃는 얼굴로 [이모지와 특수문자](docs/implementation/b60.md)를 검색합니다. `:rocket:`은 🚀로 입력됩니다. 코드 블록과 인라인 코드에서는 짧은 이름이 그대로 유지됩니다.
+편집 중 **Ctrl+.** 또는 **⌘+.**나 하단의 웃는 얼굴로 [커서 아래](docs/implementation/b64.md)에서 [이모지와 특수문자](docs/implementation/b60.md)를 검색합니다. `:rocket:`은 🚀로 입력됩니다. 코드 블록과 인라인 코드에서는 짧은 이름이 그대로 유지됩니다.
 
 [INN 편집기 테마](docs/implementation/b50.md)는 왼쪽 아래 모니터·해·달 아이콘으로 시스템, 밝게, 어둡게를 전환합니다. 파일 아이콘은 탐색기, 돋보기는 연결한 폴더 전체 검색입니다. [현재 글 찾기와 바꾸기](docs/implementation/b51.md)는 편집 중 `Ctrl+F`와 `Ctrl+H`로 엽니다. 이 설정은 방문자용 블로그에 적용되지 않습니다.
 
@@ -53,7 +53,7 @@ python tools/local_preview/check.py
 
 [INN의 연결별 도구](docs/implementation/b54.md)는 블로그 종류와 접속 방식에 따라 달라집니다. SSH로 연결하면 터미널과 원격 파일 탐색기를 사용할 수 있습니다. 재시작은 등록한 SSH Hugo에서 사용합니다.
 
-[플러그인과 예약](docs/implementation/b55.md)은 SSH의 Hugo·innk에서 공통으로 관리합니다. INN의 **플러그인**에서 [플러그인 저장소](https://git.dongkim.dev/blog/im-not-notion-plugins)를 스캔하고 사이트에 맞는 작업을 설치합니다. innk는 이미지 링크 검사와 백업을 지원합니다. 예약은 서버 계정의 cron이 담당합니다. `crontab`, `flock`과 Python 3.8 이상이 필요하며 innk 백업은 Python 3.11 이상 또는 `tomli`가 필요합니다. 편집기와 블로그를 닫아도 등록한 예약은 남습니다.
+[플러그인과 예약](docs/implementation/b55.md)은 SSH의 Hugo·innk에서 공통으로 관리합니다. INN의 **플러그인**에서 [플러그인 저장소](https://git.dongkim.dev/blog/im-not-notion-plugins)의 경로를 입력하고 **폴더 읽기**를 누른 뒤 사이트에 맞는 작업을 설치합니다. innk는 이미지 링크 검사와 백업을 지원합니다. 예약은 서버 계정의 cron이 담당합니다. `crontab`, `flock`과 Python 3.8 이상이 필요하며 innk 백업은 Python 3.11 이상 또는 `tomli`가 필요합니다. 편집기와 블로그를 닫아도 등록한 예약은 남습니다.
 
 [테마 규약](docs/implementation/b56.md)에 따라 `post.html`에서 서버가 보낸 `series_previous`와 `series_next`로 이동 링크를 배치합니다. 공개 범위와 비밀번호 확인은 서버에서 처리합니다.
 

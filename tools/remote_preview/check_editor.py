@@ -253,26 +253,15 @@ def exercise(ui, sftp, engine, agent, ports, served, post_info, sample):
     code.press("Control+End")
     page.keyboard.insert_text("stale edits")
     code.press("Control+s")
-    ui.button("Yes").click()
+    ui.button("저장").click()  # B65
     reload = ui.button("파일 다시 읽기")
     expect(reload).to_be_visible()
     assert read(sftp, new_path) == (moved + external).encode()
-    # A native OS modal is outside WebView2. Acknowledge only this test article's reload.
-    page.evaluate("""() => {
-        const request = window.fetch.bind(window);
-        window.fetch = (resource, init) => {
-            const url = new URL(resource instanceof Request ? resource.url : resource, location.href);
-            if (url.hostname === 'ipc.localhost' && decodeURIComponent(url.pathname) === '/plugin:dialog|ask'
-                && JSON.parse(init.body).message === '편집한 내용을 버리고 저장된 파일을 다시 읽을까요?') {
-                window.fetch = request;
-                return Promise.resolve(new Response("true", {
-                    headers: {"Content-Type": "application/json", "Tauri-Response": "ok"}
-                }));
-            }
-            return request(resource, init);
-        };
-    }""")
+    # B65. Confirm the actual reload prompt for this test article in the WebView.
     reload.click()
+    confirm = page.get_by_role("dialog", name="파일 다시 읽기", exact=True)
+    expect(confirm).to_contain_text(slug + ".md")
+    confirm.get_by_role("button", name="다시 읽기", exact=True).click()
     expect(preview).to_contain_text(external.strip())
     expect(preview).not_to_contain_text("stale edits")
     print(engine, transport, "conflict and reload OK")

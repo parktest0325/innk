@@ -46,6 +46,8 @@
 - [x] **CMS-27 · [본문 미니맵](../implementation/b61.md)** 읽기와 편집에서 전체 축소판, 현재 구간, 클릭과 드래그 이동을 [실제 Windows 앱](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_minimap.py)으로 확인했다.
 - [x] **CMS-28 · [실제 SSH 편집](../implementation/b62.md)** [Windows INN](../../tools/remote_preview/check_editor.py)에서 두 엔진과 `inn-agent`·SFTP 각각의 저장, 이미지 이동, 검색과 버전 충돌을 확인했다.
 - [x] **CMS-29 · [원격 사이트 설정 폴더](../implementation/b63.md)** 같은 계정에 등록된 Hugo와 innk의 연결을 분리하고 [앱 재시작](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_multisite.py), 로컬 및 원격 전환과 각 글의 URL을 확인했다.
+- [x] **CMS-30 · [커서 아래 이모지와 특수문자](../implementation/b64.md)** 선택 영역, 스크롤, 창 크기와 포커스 복귀를 확인했다.
+- [x] **CMS-31 · [INN 확인창과 도구 창](../implementation/b65.md)** 저장·삭제, 파일과 연결 전환, 테마, 플러그인과 서버 도구에 같은 창을 적용하고 [Windows 앱](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_dialogs.py)에서 검증했다.
 
 ## 후속 판단
 
