@@ -12,11 +12,11 @@ from check_editor import exists, put_new, read
 from playwright.sync_api import expect, sync_playwright
 
 
-def login(ui, args, password, engine):
+def login(ui, args, password, engine, root="inn-remote-test"):
     label = "INN QA " + engine
     ui.choose("연결 추가")
     for key, value in (("연결 이름", label), ("호스트", args.host), ("포트", str(args.port)),
-                       ("사용자 이름", args.user), ("사이트 설정 폴더", "inn-remote-test/" + engine)):
+                       ("사용자 이름", args.user), ("사이트 설정 폴더", root + "/" + engine)):
         ui.field(key).fill(value)
     try:
         ui.field("비밀번호").fill(password)
@@ -25,6 +25,11 @@ def login(ui, args, password, engine):
     ui.button("연결 정보만 저장").click()
     ui.page.get_by_title(label + " 연결", exact=True).click()
     ui.connected(label)
+
+
+def site_id(engine, site, config):
+    packed = json.dumps([engine, site, config], ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(packed.encode()).hexdigest()
 
 
 def plugin_dir(sftp, engine):
@@ -37,7 +42,7 @@ def plugin_dir(sftp, engine):
     if engine == "hugo":
         return home + "/.inn_plugins"
     name = details.get("config_path", "") or "config.toml"
-    key = hashlib.sha256(json.dumps([engine, site, name], separators=(",", ":")).encode()).hexdigest()
+    key = site_id(engine, site, name)
     return home + "/.inn_plugins/sites.d/" + key
 
 
