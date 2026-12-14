@@ -457,7 +457,7 @@ async fn article(
             } else {
                 Vec::new()
             };
-            let series_posts = posts.series(&post.entry);
+            let series = posts.series(&post.entry);
             let login = blog.accounts.view(author.as_ref(), new_guest.as_ref().or(guest.as_ref()), &post.entry.url);
             let seo = (unlisted.is_none() && !post.entry.protected).then(|| blog.meta(
                 &post.entry.url, &post.entry.title,
@@ -467,7 +467,12 @@ async fn article(
             let blocked = blog.store.is_blocked(author.as_ref())?;
             let render = |view_count: Option<i64>| blog.theme().render(
                 "post.html",
-                context! {site_title, section, seo, post => post.entry, body => document.html, toc => document.toc, series_posts, menu, filter, messages, comments_enabled, login, blocked, view_count},
+                // B56. Neither series navigation nor visibility depends on the template.
+                context! {
+                    site_title, section, seo, post => post.entry, body => document.html, toc => document.toc,
+                    series_posts => series.posts, series_previous => series.previous, series_next => series.next,
+                    menu, filter, messages, comments_enabled, login, blocked, view_count,
+                },
             );
             let page = match post.id.filter(|_| blog.config.features.visits) {
                 Some(id) => blog.store.with_post_views(id, increment, render)?,

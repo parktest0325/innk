@@ -2,11 +2,15 @@
 import argparse
 from html import unescape
 import http.client
+import json
 import os
 from pathlib import Path
 import re
 import shutil
+import sqlite3
 import subprocess
+import sys
+import tarfile
 import tempfile
 import tomllib
 from urllib.parse import urlencode, urlsplit
@@ -41,7 +45,8 @@ def generate(folder, editor, theme):
         f'post_password_hash = "{shared}"\n', encoding="utf-8")
     (hugo / "hugo.toml").write_text(
         'title = "Editor test"\nbaseURL = "http://localhost/"\ntheme = "im-not-notion-theme"\n'
-        'languageCode = "ko-kr"\n[outputs]\nhome = ["HTML","RSS","JSON"]\n', encoding="utf-8")
+        'languageCode = "ko-kr"\nenableRobotsTXT = true\n[outputs]\nhome = ["HTML","RSS","JSON"]\n'
+        '[params]\nprivateRoot = "hidden"\nprivateListing = ["/blog/"]\n', encoding="utf-8")
     subprocess.run(["cargo", "test", "--locked", "--manifest-path", "src-tauri/Cargo.toml",
                     "--test", "render_sites", "--", "--ignored"],
                    cwd=editor, env={**os.environ, "INN_EDITOR_FIXTURES": str(folder)}, check=True)
@@ -57,6 +62,13 @@ def post_date(path):
 
 
 def check_hugo(site):
+    # B56. A menu-only article and a hidden path must never reach the static search index.
+    for name, fields in [("blog/menu-only", "showMenu: true"),
+                         ("blog/unlisted", "showList: true\nvisibility: private"),
+                         ("hidden/blog/removed", "showList: true")]:
+        path = site / ("content/" + name + ".md")
+        path.parent.mkdir(exist_ok=True, parents=True)
+        path.write_text(f"---\ntitle: EXCLUDED-HUGO\n{fields}\n---\nNOT-FOR-INDEX", encoding="utf-8")
     subprocess.run(["hugo", "--quiet", "--destination", "result"], cwd=site, check=True)
     result = site / "result"
     page = (result / "blog/guide/index.html").read_text(encoding="utf-8")
@@ -67,7 +79,19 @@ def check_hugo(site):
     check(image and (result / image[1].lstrip("/")).is_file(), "Hugo image missing")
     check(not (result / "blog/draft").exists(), "Hugo draft published")
     check(not (result / "blog/start").exists(), "Hugo old URL still present")
-    print("Hugo OK - post, date, static image, draft, move")
+    index = json.loads((result / "index.json").read_text(encoding="utf-8"))
+    check([item["title"] for item in index] == ["Hugo title"] and "HUGO-BODY" in index[0]["content"],
+          "Unexpected Hugo search contents")
+    for path in ["index.html", "index.xml", "index.json", "blog/index.html", "blog/index.xml",
+                 "blog/guide/index.html", "robots.txt", "sitemap.xml"]:
+        text = (result / path).read_text(encoding="utf-8")
+        for token in ["EXCLUDED-HUGO", "NOT-FOR-INDEX", "/blog/menu-only/", "/hidden/",
+                      "/blog/unlisted/", "HUGO-DRAFT"]:
+            check(token not in text, f"Unlisted Hugo content in {path}")
+        check("/blog/guide/" in text, f"Visible article missing from {path}")
+    check("NOT-FOR-INDEX" in (result / "blog/menu-only/index.html").read_text(encoding="utf-8"),
+          "Unlisted Hugo post must remain directly accessible")
+    print("Hugo OK - post, date, image, draft, move, listing, related links, JSON, RSS, sitemap, robots")
 
 
 def responses(port, written):
@@ -116,7 +140,65 @@ def responses(port, written):
         check(marker not in fresh and image not in fresh, "unlock carried across requests")
 
 
-def check_innk(site, exe):
+def plugin_backup(site, plugins, port, exe):
+    """B55. Exercise installed sources against a running, disposable innk database."""
+    home = site.parent / "plugin-home"
+    home.mkdir()
+    context = dict(engine="innk", site_id="a" * 64, base_path=str(site),
+                   content_dir="articles", config_path="config.toml")
+
+    def invoke(name, trigger):
+        request = dict(type="input", trigger=trigger, context=context)
+        if trigger == "cron":
+            request["trigger_id"] = "weekly-backup"
+        output = subprocess.run([sys.executable, "-B", plugins / name / "main.py"], cwd=home,
+                                input=json.dumps(request) + "\n", capture_output=True, encoding="utf-8",
+                                env={**os.environ, "HOME": str(home), "USERPROFILE": str(home), "PYTHONUTF8": "1"},
+                                check=True, timeout=30)
+        reply = json.loads(output.stdout)
+        check(reply["success"], f"{name} failed: {reply.get('error')}")
+        return reply
+
+    result = invoke("verify-image-link", "manual")
+    check("ok 5" in result["message"] and "missing 0" in result["message"]
+          and "unsupported 0" in result["message"], "Editor attachments did not match the plugin")
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+    try:
+        conn.request("POST", "/comments/blog/notes/guide/",
+                     urlencode({"name": "Fixture", "message": "RESTORE-THIS-COMMENT"}),
+                     {"Content-Type": "application/x-www-form-urlencoded"})
+        check(conn.getresponse().status == 303, "Unable to write the test comment")
+    finally:
+        conn.close()
+    result = invoke("blog-backup", "cron")
+    archive = Path(result["actions"][0]["content"]["items"][0]["path"])
+    check(archive.resolve().is_relative_to(home.resolve()), "Unexpected backup destination")
+    restored = site.parent / "restored"
+    with tarfile.open(archive) as backup:
+        backup.extractall(restored, filter="data")
+    for source in [site / "config.toml", *list((site / "articles").rglob("*")),
+                   *list((site / "themes").rglob("*"))]:
+        if source.is_file():
+            check((restored / source.relative_to(site)).read_bytes() == source.read_bytes(),
+                  "Configuration, theme, ID or attachment changed during backup")
+    query = ("SELECT messages.topic, post_views.views FROM messages JOIN post_views "
+             "ON post_views.post_id=messages.topic WHERE messages.message='RESTORE-THIS-COMMENT'")
+    original, saved = (sqlite3.connect(root / "data/blog.sqlite3") for root in (site, restored))
+    try:
+        row = original.execute(query).fetchone()
+        check(row and row[1] >= 1 and saved.execute(query).fetchone() == row,
+              "The post ID, comment or view count did not survive backup")
+    finally:
+        original.close()
+        saved.close()
+    print("B55 innk OK - plugin image verification, live backup, restored IDs, comments and views")
+    check_innk(restored, exe, restored=True)
+
+
+def check_innk(site, exe, plugins=None, restored=False):
+    if plugins:
+        with (site / "config.toml").open("a", encoding="utf-8") as config:
+            config.write('database = "data/blog.sqlite3"\n[features]\ncomments = true\nvisits = true\n')
     env = {k: v for k, v in os.environ.items() if not k.startswith("BLOG_")}
     before = {p: p.read_bytes() for p in (site / "articles").rglob("*.md")}
     subprocess.run([exe, "check"], cwd=site, env=env, check=True)
@@ -126,6 +208,15 @@ def check_innk(site, exe):
             url = urlsplit(proc.stderr.readline().strip())
             check(url.hostname == "127.0.0.1" and url.port, "innk did not start on loopback")
             responses(url.port, post_date(site / "articles/notes/guide.md"))
+            if plugins:
+                plugin_backup(site, plugins, url.port, exe)
+            if restored:
+                conn = http.client.HTTPConnection("127.0.0.1", url.port, timeout=10)
+                try:
+                    conn.request("GET", "/blog/notes/guide/")
+                    check(b"RESTORE-THIS-COMMENT" in conn.getresponse().read(), "Restored comment not rendered")
+                finally:
+                    conn.close()
         finally:
             proc.terminate()
             proc.wait(timeout=10)
@@ -136,13 +227,14 @@ def check_innk(site, exe):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    _, sites = parse_sites(parser, ROOT)
+    parser.add_argument("--plugins", type=Path, help="Also test a trusted im-not-notion-plugins checkout")
+    args, sites = parse_sites(parser, ROOT)
     subprocess.run(["cargo", "build", "--locked", "--target-dir", ROOT / "target"], cwd=ROOT, check=True)
     exe = ROOT / "target/debug" / ("innk.exe" if os.name == "nt" else "innk")
     with tempfile.TemporaryDirectory(prefix="innk-workspace-") as tmp:
         innk, hugo = generate(Path(tmp), sites.editor, sites.hugo_theme)
         check_hugo(hugo)
-        check_innk(innk, exe)
+        check_innk(innk, exe, args.plugins.resolve() if args.plugins else None)
 
 
 if __name__ == "__main__":

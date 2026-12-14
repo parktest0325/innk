@@ -8,6 +8,7 @@ Hugo의 Go 템플릿과 innk의 MiniJinja 템플릿은 각 사이트에서 유�
 
 - [x] **THEME-01 · 기준 자료** — [기존 설정](../../../inn/hugo-blog2/hugo.toml), [별도 설정](../../../inn/hugo.toml), [테마 예시](../../../inn/im-not-notion-theme/exampleSite/hugo.toml)를 구분한다. 구형 콘텐츠의 `bookHidden`과 새 테마의 `showMenu`·`showList`가 같다고 가정하지 않는다.
 - [x] **THEME-02 · 새 글** — 두 프로필에서 만든 글로 제목, 날짜, Markdown 본문, 이미지 링크와 새 주소를 실제 출력에서 확인한다. innk의 [공개 범위 검증](innk.md)을 함께 수행한다.
+- [x] **THEME-05 · [B56 공개 범위와 테마 역할](../implementation/b56.md)** — innk의 `Catalog::series`에서 이전·다음 글을 결정하고 기본 테마는 위치와 모양을 담당한다. Hugo는 [공개 카탈로그](https://git.dongkim.dev/blog/im-not-notion-theme/-/blob/master/layouts/partials/catalog.html)를 캐시해 목록, 검색, 피드, 메뉴와 프로젝트에서 재사용한다. [정적 파일 검사](https://git.dongkim.dev/blog/im-not-notion-theme/-/blob/master/tests/check_catalog.py)와 [교체 테마 검사](../../src/tests.rs)로 확인한다.
 - [ ] **THEME-03 · 이전 후보** — [복사본](migration.md)에서 코드 블록, 탭, 접기, 이미지 너비, 섹션과 프로젝트 설명을 대조한다. 표현이 달라진 부분은 원문과 함께 기록한다.
 - [ ] **THEME-04 · 선택적 이식** — 실제로 필요한 디자인만 별도 결정한다. 이번 호환 작업에서 두 사이트의 외관을 일괄 변경하지 않는다.
 

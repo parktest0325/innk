@@ -39,7 +39,7 @@ fn listing_order_and_search_scope() {
     assert_eq!(list("tag: Rust"), ["A", "Z", "B"]);
     assert_eq!(list("series: Guide"), ["Z", "A", "B"]);
     assert_eq!(
-        titles(&catalog.series(catalog.entries()[0])),
+        titles(&catalog.series(catalog.entries()[0]).posts),
         list("series: Guide")
     );
     assert_eq!(

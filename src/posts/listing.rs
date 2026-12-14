@@ -79,6 +79,14 @@ impl Order {
     }
 }
 
+// B20, B28, B56. The list and adjacent links share the public series order.
+#[derive(Default)]
+pub struct Series<'a> {
+    pub posts: Vec<&'a Entry>,
+    pub previous: Option<&'a Entry>,
+    pub next: Option<&'a Entry>,
+}
+
 pub struct Page<'a> {
     pub heading: String,
     pub entries: Vec<&'a Entry>,
@@ -160,13 +168,23 @@ impl Catalog {
         self.order.projects.iter().map(|&idx| &self.posts[idx])
     }
 
-    pub fn series(&self, entry: &Entry) -> Vec<&Entry> {
-        entry
+    pub fn series(&self, entry: &Entry) -> Series<'_> {
+        let Some(positions) = entry
             .series
             .as_ref()
             .and_then(|label| self.order.series.get(&label.value))
-            .map(|positions| self.selected(positions))
-            .unwrap_or_default()
+        else {
+            return Series::default();
+        };
+        let posts = self.selected(positions);
+        let Some(index) = posts.iter().position(|post| post.url == entry.url) else {
+            return Series::default();
+        };
+        Series {
+            previous: index.checked_sub(1).map(|i| posts[i]),
+            next: posts.get(index + 1).copied(),
+            posts,
+        }
     }
 
     pub fn page(&self, filter: &Filter, per_page: usize) -> Option<Page<'_>> {

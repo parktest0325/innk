@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | 서버 선택 | [설정 서비스](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/config_service.rs)의 `connect_saved_server` | 서버 홈의 `cms_config.engine`을 따른다. 생략된 기존 설정은 Hugo다. |
 | 파일 작업 | [Workspace](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/mod.rs)와 [Store](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/store.rs) | [프로필](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/profile.rs)이 [Hugo](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/profile/hugo.rs) 또는 [innk](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/profile/innk.rs)에 경로와 저장 검사를 맡긴다. |
-| 편집 | [세션](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/session.ts), [공통 편집기](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte), [글 속성](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/frontmatter.ts) | 본문과 저장 절차를 공유한다. 등록된 Hugo 사이트에는 기존 섹션 트리와 설치·실행·숨김·플러그인 도구가 연결된다. |
+| 편집 | [세션](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/session.ts), [공통 편집기](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte), [글 속성](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/frontmatter.ts) | 본문과 저장 절차를 공유한다. 등록된 Hugo 사이트에는 기존 섹션 트리와 설치·실행·숨김이 연결된다. SSH 사이트는 엔진별 플러그인을 지원한다. |
 | 첨부와 이동 | [첨부 처리](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/assets.rs) | innk는 글에 귀속된 파일을 옮긴다. Hugo는 정적 파일 경로와 등록된 사이트의 기존 동기화 방식을 유지한다. |
 
 ## 확인한 작업
@@ -37,9 +37,11 @@
 - [x] **CMS-20 · [원문 캐시와 원격 변경분 저장](../implementation/b53.md)**에서 해시 확인, 변경 구간 적용, 원격 검색, Hugo 목록과 이미지 복사를 구현한다. [테마·플러그인과 기능 분담](agent.md)에 이관 근거와 보류 항목을 기록한다.
 - [x] **CMS-21 · [엔진과 저장소 분리](../implementation/b54.md)**에서 `BlogEngine`, `Storage`와 `ContentTree`를 분리한다. [내부 명령](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/docs/internal/IPC_API.md)을 통일하고 [Windows 전환 테스트](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_capabilities.py)로 문서별 필드와 연결별 도구를 검증한다.
 
+- [x] **CMS-09 · 플러그인 연동** — [지원 엔진과 입력](plugins.md)을 확인하고 이미지 검사와 백업을 innk에도 연결했다.
+- [x] **CMS-22 · [SSH 플러그인과 서버 예약](../implementation/b55.md)**에서 사이트별 실행 정보, 수동·파일 훅·서버 cron, 고정 예약 ID와 설치 교체를 구현했다.
+
 ## 후속 판단
 
-- [ ] **CMS-09 · 플러그인 연동** — [지원 엔진과 입력](plugins.md)을 검증한 작업만 innk에도 연결한다. 현재 기존 도구는 등록된 Hugo 서버에서만 사용한다.
 - [ ] **CMS-10 · Hugo 전용 작업 정리** — 공통 편집기에 중복되던 읽기·저장·이미지 첨부 명령은 제거했다. 구형 Hugo 섹션 생성, 숨김, 이동, 이미지 참조 동기화는 실제 사용자 사이트에서 호환성을 확인하기 전까지 유지한다.
 
 Windows 앱과 임시 로컬 사이트·루프백 SSH에서 검증했다. Linux 실행 파일은 WSL x86-64와 QEMU ARM64에서 별도로 확인했다. 실제 운영 서버, 설치 마법사의 서버 변경, 원격 플러그인 실행과 cron 등록은 검증 범위에 포함하지 않았다.

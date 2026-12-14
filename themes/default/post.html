@@ -11,10 +11,16 @@
     {% else %}{{ labels.tags(post) }}{% endif %}
     {# B20, B21. 시리즈와 목차는 테마에서 필요한 위치에 배치한다. #}
     {% if post.series %}
+    {% set links = namespace(prev=series_previous|default(none), next=series_next|default(none)) %}
     <details class="outline series">
       <summary>시리즈 · {{ post.series.name }}{% if post.series_order %} · {{ post.series_order }}편{% endif %}</summary>
       <a class="series-link" href="{{ post.series.url }}">시리즈 전체 보기</a>
       <ol>{% for part in series_posts %}
+        {# B56 이전 서버가 공개 목록만 보낼 때 같은 줄의 이웃을 사용한다. #}
+        {% if series_previous is not defined and series_next is not defined and part.url == post.url %}
+          {% set links.prev = loop.previtem|default(none) %}
+          {% set links.next = loop.nextitem|default(none) %}
+        {% endif %}
         <li><a href="{{ part.url }}"{% if part.url == post.url %} aria-current="page"{% endif %}>{{ part.title }}</a></li>
       {% endfor %}</ol>
     </details>
@@ -29,28 +35,22 @@
     {% endif %}
     <div class="body">{{ body|safe }}</div>
   </article>
-  {# B28. 위쪽 시리즈 목록과 같은 순서로 현재 글의 양옆만 연결한다. #}
-  {% if post.series and series_posts|length > 1 %}
-    {% for part in series_posts %}
-      {% if part.url == post.url %}
-      <nav class="series-nav" aria-label="{{ post.series.name }} 시리즈 이동">
-        {% if not loop.first %}
-        {% set previous = series_posts[loop.index0 - 1] %}
-        <a rel="prev" href="{{ previous.url }}">
-          <span>이전 글</span>
-          <strong>{{ previous.title }}</strong>
-        </a>
-        {% endif %}
-        {% if not loop.last %}
-        {% set following = series_posts[loop.index] %}
-        <a rel="next" href="{{ following.url }}">
-          <span>다음 글</span>
-          <strong>{{ following.title }}</strong>
-        </a>
-        {% endif %}
-      </nav>
-      {% endif %}
-    {% endfor %}
+  {# B28, B56. 서버가 정한 순서대로 댓글 위에 이동 링크를 둔다. #}
+  {% if post.series and (links.prev or links.next) %}
+  <nav class="series-nav" aria-label="{{ post.series.name }} 시리즈 이동">
+    {% if links.prev %}
+    <a rel="prev" href="{{ links.prev.url }}">
+      <span>이전 글</span>
+      <strong>{{ links.prev.title }}</strong>
+    </a>
+    {% endif %}
+    {% if links.next %}
+    <a rel="next" href="{{ links.next.url }}">
+      <span>다음 글</span>
+      <strong>{{ links.next.title }}</strong>
+    </a>
+    {% endif %}
+  </nav>
   {% endif %}
   {% if comments_enabled %}
   <section id="comments">

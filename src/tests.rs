@@ -111,7 +111,7 @@ async fn innk_editor_workspace() {
     assert!(xml.contains("<link>https://example.org/blog/notes/guide/</link>"));
 }
 
-// B01–B54. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
+// B01–B56. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
 #[tokio::test]
 async fn documentation_preview() {
     let mut config = Config::load("docs/preview.toml").unwrap();
@@ -161,8 +161,8 @@ async fn documentation_preview() {
         }
         count += 1;
     }
-    assert!(count >= 54);
-    // B45–B54. The published guide must describe the same editor operations as the feature index.
+    assert!(count >= 56);
+    // B45–B56. The published guide must describe the same editor operations as the feature index.
     for (path, marker) in [
         ("/blog/b43/", "buildImageDecorations"),
         ("/blog/b45/", "remember_workspace"),
@@ -189,6 +189,12 @@ async fn documentation_preview() {
         ("/blog/b54/", "WorkspaceCapabilities"),
         ("/blog/b54/", "with_tool"),
         ("/blog/b54/", "windows_capabilities.py"),
+        ("/blog/b55/", "CronScheduler"),
+        ("/blog/b55/", "run_job.py"),
+        ("/blog/b55/", "windows_plugins.py"),
+        ("/blog/b56/", "series_previous"),
+        ("/blog/b56/", "series_next"),
+        ("/blog/b56/", "catalog.html"),
     ] {
         assert!(request(&app, path, None, 200).await.contains(marker));
     }
@@ -1267,6 +1273,121 @@ async fn markdown_and_links() {
             "visibility:",
         ],
     );
+}
+
+// B56. Only a server that predates both adjacent fields needs a display fallback.
+#[test]
+fn theme_series_compatibility() {
+    use minijinja::context;
+    let root = tempfile::tempdir().unwrap();
+    for (index, name) in [(1, "First"), (2, "Middle"), (3, "Last")] {
+        write(
+            root.path(),
+            &format!("{name}.md"),
+            &format!("title: {name}\nvisibility: public\nseries: Guide\nseries_order: {index}"),
+            "Text",
+        );
+    }
+    let catalog = posts::Catalog::load(root.path()).unwrap();
+    let post = &catalog.get("blog/Middle/").unwrap().entry;
+    let series_posts = catalog.series(post).posts;
+    let folder = copy_theme();
+    fs::write(
+        folder.path().join("base.html"),
+        "{% block main %}{% endblock %}",
+    )
+    .unwrap();
+    let theme = theme::Theme::load(folder.path()).unwrap();
+    let common =
+        context! {post, series_posts, body => "Text", toc => false, comments_enabled => false};
+    let legacy = theme.render("post.html", common.clone()).unwrap();
+    assert!(legacy.contains("rel=\"prev\"") && legacy.contains("rel=\"next\""));
+    let current = theme
+        .render(
+            "post.html",
+            context! {series_previous => (), series_next => (), ..common},
+        )
+        .unwrap();
+    absent(&current, &["series-nav", "rel=\"prev\"", "rel=\"next\""]);
+}
+
+// B56. A replacement theme gets navigation from the server and no protected content before unlock.
+#[tokio::test]
+async fn theme_public_data() {
+    let dir = tempfile::tempdir().unwrap();
+    let theme = copy_theme();
+    for (file, title, fields) in [
+        ("a", "First", "visibility: public"),
+        ("b", "Middle", "visibility: public"),
+        ("c", "Last", "visibility: public"),
+        ("d", "Unlisted", "visibility: private"),
+        ("e", "Draft", "visibility: draft"),
+        ("f", "Locked", "visibility: public\nprotected: true"),
+        (
+            "projects/p",
+            "Locked project",
+            "visibility: public\nprotected: true",
+        ),
+    ] {
+        write(
+            dir.path(),
+            &format!("{file}.md"),
+            &format!("title: {title}\nseries: Test\n{fields}"),
+            &format!("## Body{file}"),
+        );
+    }
+    for (file, template) in [
+        (
+            "post.html",
+            "{{ series_previous.title if series_previous else '-' }}/{{ post.title }}/{{ series_next.title if series_next else '-' }}|{% for p in series_posts %}{{ p.title }}{% endfor %}|{{ body }}",
+        ),
+        (
+            "unlock.html",
+            "{{ post.title }}{% if body is defined or toc is defined or series_posts is defined or series_next is defined or series_previous is defined or messages is defined or post.password_hash is defined or post.markdown is defined or post.series %}LEAK{% endif %}",
+        ),
+        (
+            "index.html",
+            "{% for p in posts %}{{ p.title }}{% if p.markdown is defined or p.body is defined or p.password_hash is defined %}LEAK{% endif %}{% endfor %}",
+        ),
+        (
+            "projects.html",
+            "{% for p in projects %}{{ p.entry.title }}{% if p.body or p.entry.markdown is defined or p.entry.password_hash is defined %}LEAK{% endif %}{% endfor %}",
+        ),
+    ] {
+        fs::write(theme.path().join(file), template).unwrap();
+    }
+    let app = app_with_shared_hash(dir.path(), theme.path(), Some(hash().into()));
+    for (url, expected) in [
+        ("/blog/", "FirstMiddleLastLocked"),
+        ("/blog/?q=Bodyf", ""),
+        ("/projects/", "Locked project"),
+        ("/blog/f/", "Locked"),
+        ("/projects/p/", "Locked project"),
+    ] {
+        assert_eq!(request(&app, url, None, 200).await, expected);
+    }
+    for (file, prefix) in [
+        ("a", "-/First/Middle|FirstMiddleLast|"),
+        ("b", "First/Middle/Last|FirstMiddleLast|"),
+        ("c", "Middle/Last/-|FirstMiddleLast|"),
+        ("d", "-/Unlisted/-||"),
+    ] {
+        let page = request(&app, &format!("/blog/{file}/"), None, 200).await;
+        assert!(page.starts_with(prefix), "{page}");
+    }
+    request(&app, "/blog/e/", None, 404).await;
+    let locked = "/blog/f/";
+    assert_eq!(request(&app, locked, Some("wrong"), 403).await, "Locked");
+    let page = request(&app, locked, Some("P@ssw0rd"), 200).await;
+    assert!(page.starts_with("-/Locked/-||") && page.contains("Bodyf"));
+    assert_eq!(request(&app, locked, None, 200).await, "Locked");
+    for url in ["/rss.xml", "/sitemap.xml"] {
+        let text = request(&app, url, None, 200).await;
+        absent(
+            &text,
+            &["Unlisted", "Draft", "Bodyf", "Bodyprojects", "$argon2"],
+        );
+    }
 }
 
 // B02
