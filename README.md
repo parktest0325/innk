@@ -47,7 +47,7 @@ python tools/local_preview/check.py
 
 편집 중 **Ctrl+.** 또는 **⌘+.**나 하단의 웃는 얼굴로 [커서 아래](docs/implementation/b64.md)에서 [이모지와 특수문자](docs/implementation/b60.md)를 검색합니다. 즐겨찾기 → 최근 → 전체 순으로 항목이 있는 탭이 먼저 열립니다. 방향키나 마우스로 고르면 [본문에서 미리 볼 수 있습니다](docs/implementation/b66.md). Enter로 확정하고 Esc로 취소합니다. `:rocket:`은 🚀로 입력됩니다. 코드 블록과 인라인 코드에서는 짧은 이름이 그대로 유지됩니다.
 
-INN에서는 [터미널·원격 파일 탐색기·플러그인 탭](docs/implementation/b67.md)과 글을 오갈 수 있습니다. [다른 사이트의 설정](docs/implementation/b68.md)을 읽는 동안에도 작업 중인 연결이 유지됩니다.
+INN에서는 [터미널·원격 파일 탐색기·플러그인 탭](docs/implementation/b67.md)과 글을 오갈 수 있습니다. [왼쪽 도구 버튼의 세로선](docs/implementation/b78.md)은 현재 탭이면 파란색, 열어 둔 다른 탭이면 회색입니다. [다른 사이트의 설정](docs/implementation/b68.md)을 읽는 동안에도 작업 중인 연결이 유지됩니다.
 
 [숨기기와 숨김 해제](docs/implementation/b69.md)는 innk 글의 `public`과 `private`을 전환합니다. 초안은 글 속성에서 공개 범위를 선택합니다.
 

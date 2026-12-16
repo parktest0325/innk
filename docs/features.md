@@ -85,6 +85,7 @@
 | [B75](#b75) | [방문 지도에서 접속지와 서버 사이의 경로 보기](implementation/b75.md) | [visit_map::start · external_ip](../src/visit_map.rs), [Store::set_destination](../src/storage/visits.rs), [VisitMap.wheel](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/visits/VisitMap.svelte), [MapDestination.save](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/visits/MapDestination.svelte), [drawTrails](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/visits/trails.ts) | [서버 위치 분리](../src/tests.rs), [응답 형식](../src/visit_map.rs), [지도 좌표](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/visit-map.test.mjs), [실제 앱](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_visits.py), [배포 파일](../tools/remote_preview/test_deploy.py) |
 | [B76](#b76) | [INN 디버그 빌드 아이콘](implementation/b76.md) | [build.rs · main](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/build.rs), [main · set_default_window_icon](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/main.rs), [아이콘 생성](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tools/debug-icon.mjs) | [실행 파일과 창 아이콘](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_icons.py), [문서 미리보기](../src/tests.rs) |
 | [B77](#b77) | [INN 탐색기에서 폴더 펼치기와 접기](implementation/b77.md) | [TreeNode.onFileClick](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/TreeNode.svelte), [createContentTree.selectNode](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/contentTree.ts) | [펼침 상태와 목록 요청](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/content-tree.test.mjs), [Windows에서 폴더 선택](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_editor.py), [문서 미리보기](../src/tests.rs) |
+| [B78](#b78) | [INN 왼쪽 도구 버튼에서 열린 탭 확인하기](implementation/b78.md) | [createToolTabs · select와 close](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/toolTabs.ts), [Buttons · inBackground](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/Buttons.svelte), [작업 표시줄 색상](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/styles.css) | [check_tool_markers · Windows 화면](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_capabilities.py), [문서 미리보기](../src/tests.rs) |
 
 ## B01
 
@@ -412,6 +413,10 @@ Windows에서 INN을 디버그로 빌드하면 기존 로고 오른쪽 아래에
 ## B77
 
 INN 왼쪽 탐색기에서 폴더 이름이나 아이콘을 누르면 선택한 폴더가 펼쳐집니다. 선택한 폴더를 다시 누르면 현재 글을 유지한 채 접습니다. 등록된 Hugo 섹션을 처음 선택할 때는 `_index.md`가 있으면 함께 엽니다. 왼쪽 화살표로 글을 바꾸지 않고 접고 펼칠 수 있습니다.
+
+## B78
+
+INN 왼쪽에서 터미널, 원격 파일 탐색기, 플러그인, 방문 통계 버튼 옆의 세로선으로 탭 상태를 확인합니다. 현재 보고 있는 도구는 파란색, 열어 둔 다른 도구는 회색입니다. 탭을 닫으면 선이 사라집니다.
 
 ## 변경 기록 방법
 

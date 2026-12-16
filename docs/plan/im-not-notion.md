@@ -60,6 +60,7 @@
 - [x] **CMS-41 · [방문 지도에서 접속지와 서버 사이의 경로 보기](../implementation/b75.md)** 최근 7일 표시와 기한 없는 보관을 분리했습니다. 서버 외부 IP 추정, 기기별 좌표 보정, 경로 재생, 휠 확대·축소와 이동을 지원합니다. [지도 검사](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/visit-map.test.mjs)
 - [x] **CMS-42 · [INN 디버그 빌드 아이콘](../implementation/b76.md)** Windows 디버그 빌드의 실행 파일과 창에만 빨간 폴더 몬스터를 표시합니다. [두 빌드 비교](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_icons.py)
 - [x] **CMS-43 · [INN 탐색기에서 폴더 펼치기와 접기](../implementation/b77.md)** 폴더를 선택하면 펼치고 같은 폴더를 다시 누르면 접습니다. 화살표는 선택을 바꾸지 않습니다. [실제 편집기 검사](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_editor.py)
+- [x] **CMS-44 · [INN 왼쪽 도구 버튼에서 열린 탭 확인하기](../implementation/b78.md)** 도구 버튼 옆에 현재 탭은 파란 선, 열려 있는 다른 탭은 회색 선을 표시합니다. [테마와 탭 전환 검사](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_capabilities.py)
 
 ## 후속 판단
 
