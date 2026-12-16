@@ -282,7 +282,8 @@ async fn documentation_preview() {
         ("/blog/b76/", "windows_icons.py"),
         ("/blog/b76/", "data:image/png;base64,"),
         ("/blog/b77/", "onFileClick"),
-        ("/blog/b77/", "openFolder"),
+        ("/blog/b77/", "selectNode"),
+        ("/blog/b77/", "같은 폴더를 다시 누르면 접힙니다"),
         ("/blog/b77/", "check_section_folder"),
     ] {
         assert!(
