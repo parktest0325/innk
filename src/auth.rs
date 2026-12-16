@@ -38,14 +38,22 @@ impl Protection {
         !matches!(self, Self::Open)
     }
 
+    // B82. Resolve the same effective hash for both individual reads and owner-issued links.
+    pub(crate) fn effective_hash<'a>(&'a self, shared: Option<&'a str>) -> Option<&'a str> {
+        match self {
+            Self::Open => None,
+            Self::Shared => shared,
+            Self::Locked(hash) => Some(hash),
+        }
+    }
+
     // B42. 개별 해시가 있으면 해당 값만 검증한다. 공통 해시가 없으면 잠금을 유지한다.
     pub fn allows(&self, password: Option<&str>, shared_hash: Option<&str>) -> bool {
-        let hash = match self {
-            Self::Open => return true,
-            Self::Shared => shared_hash,
-            Self::Locked(hash) => Some(hash.as_str()),
-        };
-        hash.zip(password)
+        if matches!(self, Self::Open) {
+            return true;
+        }
+        self.effective_hash(shared_hash)
+            .zip(password)
             .is_some_and(|(hash, pw)| verify_password(hash, pw))
     }
 }

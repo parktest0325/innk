@@ -265,3 +265,15 @@ textarea { resize: vertical; min-height: 7rem }
 .all-posts { display: flex; align-items: center; gap: .55rem; width: fit-content; margin: 2rem auto; padding: .65rem 1.2rem; background: var(--tint); color: var(--accent); border-radius: 8px; font-weight: 650; font-size: .93rem }
 .all-posts:hover { background: #dfe8ff }
 @media (max-width: 800px) { .single { padding-top: 1.5rem } }
+
+/* B82. A visitor can find every shared article even if the list spans several pages. */
+.shared-access { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:12px; margin:0 0 24px; padding:16px 20px; border-radius:10px; background:var(--tint); font-size:.93rem }
+.shared-access details { flex:1 1 200px; min-width:0 }
+.shared-access summary { font-weight:650; cursor:pointer }
+.shared-access ul { margin-top:8px; max-height:14rem; overflow:auto }
+.shared-access li + li { margin-top:.35rem }
+.shared-access a { color:var(--accent) }
+.shared-access a:hover { text-decoration:underline }
+.shared-access button { color:var(--muted); background:none; padding:0; border:0; font:inherit; font-size:.85rem; cursor:pointer }
+.shared-access button:hover { color:var(--accent) }
+article > .shared-access { margin-top:16px; padding:10px 16px }

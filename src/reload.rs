@@ -106,12 +106,23 @@ fn files(dir: &Path, content: bool) -> Result<Files> {
 
 // B40. 요청마다 변경을 확인한다. HTML, 인증 결과와 DB 값은 공유하지 않는다.
 #[derive(Default)]
-pub struct CatalogCache(Mutex<Option<(Files, Arc<Catalog>)>>);
+pub struct CatalogCache {
+    current: Mutex<Option<(Files, Arc<Catalog>)>>,
+    site: Option<url::Url>,
+}
 
 impl CatalogCache {
+    // B81. The configured site, never the client's Host header, identifies absolute blog links.
+    pub fn for_site(base: &str) -> Result<Self> {
+        Ok(Self {
+            site: Some(url::Url::parse(base)?),
+            ..Self::default()
+        })
+    }
+
     pub fn current(&self, root: &Path) -> Result<Arc<Catalog>> {
         let mut current = self
-            .0
+            .current
             .lock()
             .map_err(|_| anyhow::anyhow!("글 목록 잠금 오류"))?;
         let mut before = files(root, true)?;
@@ -123,7 +134,7 @@ impl CatalogCache {
         // 읽는 동안 파일이 변경되었거나 ID가 발급되면 새 목록으로 다시 확인한다.
         *current = None;
         for _ in 0..3 {
-            let catalog = Arc::new(Catalog::load(root)?);
+            let catalog = Arc::new(Catalog::load(root)?.with_site(self.site.clone()));
             let after = files(root, true)?;
             if before == after {
                 *current = Some((after, Arc::clone(&catalog)));
@@ -225,7 +236,7 @@ async fn change(State(current): State<Current>, Query(seen): Query<Revision>) ->
 
 // GET으로 연 HTML에서만 동작한다. 비밀번호나 댓글 제출 응답은 다시 전송하지 않는다.
 async fn inject(State(current): State<Current>, req: Request, next: Next) -> Response {
-    let get = req.method() == Method::GET;
+    let get = req.method() == Method::GET && !req.uri().path().starts_with("/_share/");
     let revision = current.borrow().revision;
     let response = next.run(req).await;
     if !get

@@ -211,6 +211,7 @@ pub struct Accounts {
     flows: Tickets<Flow>,
     sessions: Tickets<Author>,
     guests: Tickets<Guest>,
+    shares: Tickets<i64>,
 }
 
 impl Accounts {
@@ -242,6 +243,7 @@ impl Accounts {
             flows: Tickets::new(),
             sessions: Tickets::new(),
             guests: Tickets::new(),
+            shares: Tickets::new(),
         }
     }
     pub fn routes(self: &Arc<Self>) -> Router {
@@ -282,6 +284,23 @@ impl Accounts {
             .headers_mut()
             .append(header::SET_COOKIE, cookie.parse().unwrap());
     }
+    // B82. Public reads carry a separate short-lived ticket, never the owner link or password.
+    pub fn share_id(&self, headers: &HeaderMap) -> Option<i64> {
+        self.shares.get(self.cookie(headers, "share")?)
+    }
+
+    pub fn set_share(&self, headers: &HeaderMap, response: &mut Response, link: Option<i64>) {
+        if let Some(old) = self.cookie(headers, "share") {
+            self.shares.take(old);
+        }
+        if let Some(link) = link {
+            const AGE: u64 = 8 * 3600;
+            self.set(response, "share", self.shares.insert(link, AGE), AGE);
+        } else {
+            self.set(response, "share", Uuid::nil(), 0);
+        }
+    }
+
     pub fn author(&self, headers: &HeaderMap) -> Option<Author> {
         self.sessions.get(self.cookie(headers, "session")?)
     }

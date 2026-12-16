@@ -26,3 +26,14 @@ button {border:1px solid #ffc9c5; color:#a32d23; background:#fff5f4; padding:.45
 .actions summary {color:#a32d23; cursor:pointer}
 .actions label {display:block; margin:.65rem 0}
 .restore {background:#f1f5ff; border-color:#cfdbf7; color:#2849b4}
+
+/* B82 */
+.share-form {display:flex; align-items:end; flex-wrap:wrap; gap:1rem; margin-top:1rem}
+.share-form label,#created label {display:grid; gap:.3rem; font-weight:600; font-size:.9rem}
+.share-form label:not(:last-of-type) {flex:1 1 155px}
+.share-form input,#created input {width:100%; min-width:0; padding:.55rem; border:1px solid #b7c5dc; border-radius:6px; font:inherit; font-weight:400}
+.share-form input[type=number] {width:6rem}
+.share-form button {color:#fff; background:#2d54d2; border-color:#2d54d2; padding:.6rem 1rem; font-size:.95rem}
+#created input {font:14px/1.5 monospace; user-select:all}
+#created {border-color:#2d54d2}
+[role=alert] {color:#922e21}

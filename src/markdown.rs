@@ -195,7 +195,8 @@ pub fn render(body: &str, source: &Path, catalog: &Catalog) -> Document {
             },
             NodeValue::Image(image) => match inline_image(&image.url, source) {
                 Some(data) => image.url = data,
-                None if image.url.starts_with("https://") => {}
+                None if image.url.starts_with("https://")
+                    && catalog.visible_absolute(&image.url) => {}
                 None => omit.push(node),
             },
             _ => {}
@@ -238,12 +239,12 @@ pub fn render(body: &str, source: &Path, catalog: &Catalog) -> Document {
 }
 
 fn resolve(href: &str, source: &Path, catalog: &Catalog) -> Option<String> {
-    if href.starts_with('#')
-        || ["https://", "http://", "mailto:"]
-            .iter()
-            .any(|s| href.starts_with(s))
-    {
+    if href.starts_with('#') || href.starts_with("mailto:") {
         return Some(href.to_owned());
+    }
+    if href.starts_with("https://") || href.starts_with("http://") {
+        // B81. Omit the whole node, including its label, from HTML, headings, excerpts and search.
+        return catalog.visible_absolute(href).then(|| href.to_owned());
     }
     let (path, fragment) = href.split_at(href.find('#').unwrap_or(href.len()));
     let path = percent_decode_str(path).decode_utf8().ok()?;

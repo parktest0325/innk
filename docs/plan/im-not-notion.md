@@ -61,6 +61,8 @@
 - [x] **CMS-42 · [INN 디버그 빌드 아이콘](../implementation/b76.md)** Windows 디버그 빌드의 실행 파일과 창에만 빨간 폴더 몬스터를 표시합니다. [두 빌드 비교](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_icons.py)
 - [x] **CMS-43 · [INN 탐색기에서 폴더 펼치기와 접기](../implementation/b77.md)** 폴더를 선택하면 펼치고 같은 폴더를 다시 누르면 접습니다. 화살표는 선택을 바꾸지 않습니다. [실제 편집기 검사](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_editor.py)
 - [x] **CMS-44 · [INN 왼쪽 도구 버튼에서 열린 탭 확인하기](../implementation/b78.md)** 도구 버튼 옆에 현재 탭은 파란 선, 열려 있는 다른 탭은 회색 선을 표시합니다. [테마와 탭 전환 검사](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_capabilities.py)
+- [x] **CMS-45 · [INN 자물쇠와 보호 글 표시](../implementation/b79.md)** 공통·개별 비밀번호 설정과 해제, 탐색기와 검색 결과의 보호 표시, [변경분 전송 확인](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_agent.py)
+- [x] **CMS-46 · [공개·숨김·초안 바로 선택](../implementation/b80.md)** 하나의 아이콘으로 원하는 상태를 직접 선택합니다. [원격 저장과 공개 응답](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_visibility.py)
 
 ## 후속 판단
 

@@ -14,6 +14,8 @@ theme = "default"                   # 페이지당 글 수와 태그 표시 수�
 hot_reload = false                  # 로컬 개발 시 true로 설정
 # 공통 보호 글을 쓰면 innk hash-password --shared 출력 한 줄을 이 위치에 넣으세요.
 # post_password_hash = "<Argon2id 해시>"
+# B79·B80. INN의 자물쇠와 공개 범위 메뉴에서 글별 보호와 공개 상태를 따로 정합니다.
+# B82. 관리 페이지 /shares/에서 발급한 링크는 database에 저장합니다. 운영에서는 base_url에 실제 HTTPS 주소를 지정하세요.
 
 database = "data/blog.sqlite3"
 management_port = 8090 # 관리 페이지는 127.0.0.1 전용

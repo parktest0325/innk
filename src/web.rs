@@ -1,4 +1,5 @@
 //! [B01–B42](../docs/features.md)
+mod sharing;
 use axum::{
     Form, Router,
     extract::{ConnectInfo, DefaultBodyLimit, Path, Query, Request, State},
@@ -108,7 +109,7 @@ pub(crate) fn routers_with_accounts(
     let features = config.features;
     theme.set_features(features);
     let geoip = config.geoip_db.as_deref().filter(|_| features.visits);
-    let catalog = Arc::new(reload::CatalogCache::default());
+    let catalog = Arc::new(reload::CatalogCache::for_site(&config.base_url)?);
     let initial = catalog.current(&config.content_dir)?;
     let store = Arc::new(Store::open(config.database.as_deref(), geoip)?);
     store.migrate_comments(initial.legacy_topics())?;
@@ -145,7 +146,8 @@ pub(crate) fn routers_with_accounts(
     if features.visits {
         public = public.layer(middleware::from_fn_with_state(blog.clone(), count_view));
     }
-    let mut public = public.with_state(blog.clone());
+    // B82. Do not include link redemption in public visit history.
+    let mut public = public.merge(sharing::public()).with_state(blog.clone());
     if features.comments || features.guestbook {
         public = public
             .layer(middleware::from_fn_with_state(
@@ -162,6 +164,7 @@ pub(crate) fn routers_with_accounts(
     }
     // 이 라우터는 main에서 별도의 루프백 리스너에만 연결한다.
     let management = Router::new()
+        .merge(sharing::management())
         .route("/", get(dashboard))
         .route(
             "/manage.css",
@@ -189,8 +192,15 @@ pub(crate) async fn headers(req: Request, next: Next) -> Response {
     {
         return StatusCode::FORBIDDEN.into_response();
     }
+    let share = req.uri().path().starts_with("/_share/");
     let mut response = next.run(req).await;
     let headers = response.headers_mut();
+    if share {
+        headers.insert(
+            "x-robots-tag",
+            HeaderValue::from_static("noindex, nofollow"),
+        );
+    }
     headers.insert(
         header::CACHE_CONTROL,
         HeaderValue::from_static("private, no-store"),
@@ -229,16 +239,22 @@ async fn with_posts(
 }
 
 // B13. 이전 필터 북마크에서도 블로그 메뉴가 열리도록 쿼리를 유지한다.
-async fn home(State(blog): App, uri: Uri, Query(filter): Query<Filter>) -> Response {
+async fn home(
+    State(blog): App,
+    headers: HeaderMap,
+    uri: Uri,
+    Query(filter): Query<Filter>,
+) -> Response {
     if filter.is_active() {
         return Redirect::permanent(&format!("/blog/?{}", uri.query().unwrap_or_default()))
             .into_response();
     }
-    with_posts(blog, |blog, posts| {
+    with_posts(blog, move |blog, posts| {
         let page = blog.theme().render(
             "home.html",
             context! {
                 site_title => blog.config.site_title, section => "home", posts => posts.entries(),
+                shared_pages => blog.shared_pages(posts, &headers)?,
                 view_counts => blog.list_views(posts)?,
                 seo => blog.meta("/", &blog.config.site_title, &format!("{}의 최신 글과 프로젝트", blog.config.site_title), None)
             },
@@ -248,7 +264,7 @@ async fn home(State(blog): App, uri: Uri, Query(filter): Query<Filter>) -> Respo
     .await
 }
 
-async fn index(State(blog): App, Query(mut filter): Query<Filter>) -> Response {
+async fn index(State(blog): App, headers: HeaderMap, Query(mut filter): Query<Filter>) -> Response {
     // B26. 빈 검색은 원래 목록으로, 유효한 범위의 검색 결과가 없으면 200으로 응답한다.
     filter.q = filter.q.trim().to_owned();
     if filter.q.chars().count() > 100 {
@@ -270,6 +286,7 @@ async fn index(State(blog): App, Query(mut filter): Query<Filter>) -> Response {
             "index.html",
             context! {
                 site_title => blog.config.site_title, section => "blog", posts => entries, menu, filter, heading, excerpts, scope_url, pagination, seo,
+                shared_pages => blog.shared_pages(posts, &headers)?,
                 view_counts => blog.list_views(posts)?
             },
         )?;
@@ -432,7 +449,16 @@ async fn article(
         let section = if post.entry.project { "projects" } else { "blog" };
         let menu = (!post.entry.project).then(|| posts.menu());
         let filter = Filter::default();
-        let mut response = if let Some(document) = post.read(posts, password.as_deref(), blog.config.post_password_hash.as_deref()) {
+        // B82. A link is a read grant for published protected posts only.
+        let granted = if unlisted.is_none() && post.entry.protected && password.is_none() && submission.is_none() {
+            Some(blog.shared_pages(posts, &headers)?)
+        } else {
+            None
+        };
+        let through_link = granted.as_ref().is_some_and(|pages| pages.contains_key(post.entry.url.as_str()));
+        let mut response = if let Some(document) = post.read(
+            posts, password.as_deref(), blog.config.post_password_hash.as_deref(), granted.as_ref()
+        ) {
             let author = blog.accounts.author(&headers);
             let guest = blog.accounts.guest(&headers);
             let mut new_guest = None;
@@ -464,7 +490,7 @@ async fn article(
             let login = blog.accounts.view(author.as_ref(), new_guest.as_ref().or(guest.as_ref()), &post.entry.url);
             let seo = (unlisted.is_none() && !post.entry.protected).then(|| blog.meta(
                 &post.entry.url, &post.entry.title,
-                post.description.as_deref().unwrap_or(&document.summary), post.og_image.as_deref()
+                post.description.as_deref().unwrap_or(&document.summary), post.og_image.as_deref().filter(|url| posts.visible_absolute(url))
             ));
             // B38. 조회 수 트랜잭션 전에 댓글 관련 DB 조회를 모두 마친다.
             let blocked = blog.store.is_blocked(author.as_ref())?;
@@ -473,6 +499,7 @@ async fn article(
                 // B56. Neither series navigation nor visibility depends on the template.
                 context! {
                     site_title, section, seo, post => post.entry, body => document.html, toc => document.toc,
+                    through_link,
                     series_posts => series.posts, series_previous => series.previous, series_next => series.next,
                     menu, filter, messages, comments_enabled, login, blocked, view_count,
                 },
@@ -501,7 +528,7 @@ async fn article(
                 path: post.entry.url.clone(),
                 title: post.entry.title.clone(),
                 post_id: post.id,
-                kind: if password.is_some() { "unlock" }
+                kind: if password.is_some() || through_link { "unlock" }
                     else if post.entry.protected { "locked" }
                     else { "post" },
             });
@@ -594,20 +621,21 @@ async fn sign(
 }
 
 // B12
-async fn projects(State(blog): App) -> Response {
-    with_posts(blog, |blog, posts| {
+async fn projects(State(blog): App, headers: HeaderMap) -> Response {
+    with_posts(blog, move |blog, posts| {
+        let shared_pages = blog.shared_pages(posts, &headers)?;
         let projects: Vec<_> = posts
             .projects()
             .map(|p| {
                 context! {
-                    entry => p.entry, body => p.read(posts,None,None).map(|d| d.html)
+                    entry => p.entry, body => p.read(posts, None, None, None).map(|d| d.html)
                 }
             })
             .collect();
         let page = blog.theme().render(
             "projects.html",
             context! {
-                site_title => blog.config.site_title, section => "projects", projects,
+                site_title => blog.config.site_title, section => "projects", projects, shared_pages,
                 seo => blog.meta("/projects/", "프로젝트", &format!("{}의 개인 프로젝트 소개", blog.config.site_title), None)
             },
         )?;

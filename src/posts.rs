@@ -3,7 +3,7 @@ mod listing;
 pub use listing::Page;
 
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     fs,
     io::Write,
     path::{Path, PathBuf},
@@ -12,8 +12,9 @@ use std::{
 
 use anyhow::{Context, Result, bail, ensure};
 use chrono::NaiveDate;
-use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
+use percent_encoding::{NON_ALPHANUMERIC, percent_decode_str, utf8_percent_encode};
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 use crate::{auth::Protection, markdown, navigation::Label};
@@ -77,18 +78,32 @@ pub struct Post {
 }
 
 impl Post {
+    // B82. Neither the PHC value nor the Markdown path is stored in a share.
+    fn share_key(&self, hash: &str) -> [u8; 32] {
+        let key = self
+            .id
+            .map(|id| id.to_string())
+            .unwrap_or_else(|| self.entry.url.clone());
+        Sha256::digest(format!("innk-post-v1\0{key}\0{hash}").as_bytes()).into()
+    }
+
     pub fn read(
         &self,
         catalog: &Catalog,
         password: Option<&str>,
         shared_hash: Option<&str>,
+        shared_pages: Option<&SharedPages<'_>>,
     ) -> Option<markdown::Document> {
-        if !self.protection.allows(password, shared_hash) {
+        let granted = shared_pages.is_some_and(|pages| pages.contains_key(self.entry.url.as_str()));
+        if !granted && !self.protection.allows(password, shared_hash) {
             return None;
         }
         Some(markdown::render(&self.markdown, &self.source, catalog))
     }
 }
+
+// B82. Only current public articles can enter this request-local view.
+pub type SharedPages<'a> = BTreeMap<&'a str, &'a str>;
 
 #[derive(Default)]
 pub struct Catalog {
@@ -100,6 +115,9 @@ pub struct Catalog {
     // B22. 직접 주소를 열 때만 조회한다. 목록과 링크 변환에는 사용하지 않는다.
     unlisted: BTreeMap<String, Post>,
     sources: BTreeMap<PathBuf, String>,
+    // B81. Internal only. No draft or private paths enter the public link index.
+    site: Option<url::Url>,
+    excluded: BTreeSet<String>,
     // B16. 비공개 글도 중복 검사와 기존 댓글 이전에 포함한다.
     ids: BTreeMap<Uuid, String>,
 }
@@ -150,6 +168,36 @@ impl Catalog {
         &self.ids
     }
 
+    // B82. Verify each distinct salt once at issuance, never during regular navigation.
+    pub fn matching_protected(
+        &self,
+        password: &str,
+        shared: Option<&str>,
+    ) -> Vec<(&str, [u8; 32])> {
+        let mut checked = BTreeMap::new();
+        self.posts
+            .iter()
+            .filter_map(|post| {
+                let hash = post.protection.effective_hash(shared)?;
+                let valid = *checked
+                    .entry(hash)
+                    .or_insert_with(|| crate::auth::verify_password(hash, password));
+                valid.then(|| (post.entry.title.as_str(), post.share_key(hash)))
+            })
+            .collect()
+    }
+
+    pub fn shared_pages(&self, keys: &BTreeSet<[u8; 32]>, shared: Option<&str>) -> SharedPages<'_> {
+        self.posts
+            .iter()
+            .filter_map(|post| {
+                let hash = post.protection.effective_hash(shared)?;
+                keys.contains(&post.share_key(hash))
+                    .then_some((post.entry.url.as_str(), post.entry.title.as_str()))
+            })
+            .collect()
+    }
+
     // B38. 목록에는 공개 일반 글의 조회 수만 경로별로 전달한다.
     pub fn public_views(
         &self,
@@ -189,6 +237,38 @@ impl Catalog {
         self.sources.get(source).map(String::as_str)
     }
 
+    pub fn with_site(mut self, site: Option<url::Url>) -> Self {
+        self.site = site;
+        self
+    }
+
+    // B81. A fully qualified link to this blog needs the same publication check as a relative one.
+    // Treat http/https, the previous address without /blog/, queries and fragments consistently.
+    pub fn visible_absolute(&self, raw: &str) -> bool {
+        let Some(site) = &self.site else { return true };
+        let Ok(url) = url::Url::parse(raw) else {
+            return false;
+        };
+        fn host(url: &url::Url) -> Option<&str> {
+            url.host_str().map(|name| name.trim_end_matches('.'))
+        }
+        if host(&url) != host(site) || url.port() != site.port() {
+            return true;
+        }
+        let Ok(path) = percent_decode_str(url.path()).decode_utf8() else {
+            return false;
+        };
+        let key = path.trim_matches('/');
+        let route = format!("{key}/");
+        if matches!(key, "" | "blog" | "projects" | "guestbook") || self.get(&route).is_some() {
+            return true;
+        }
+        if key == "_share" || key.starts_with("blog/") || key.starts_with("projects/") {
+            return false;
+        }
+        !self.excluded.contains(&route)
+    }
+
     fn scan(&mut self, root: &Path, dir: &Path, check: bool) -> Result<()> {
         for item in fs::read_dir(dir).with_context(|| dir.display().to_string())? {
             let item = item?;
@@ -217,6 +297,15 @@ impl Catalog {
                     if let Some(other) = self.ids.insert(id, legacy.to_owned()) {
                         bail!("글 ID 중복: {id} ({other}, {legacy}). 복사한 글의 id를 지우세요.");
                     }
+                }
+                if visibility != Visibility::Public {
+                    if let Some(legacy) = key.strip_prefix("blog/") {
+                        self.excluded.insert(legacy.to_owned());
+                    }
+                    self.excluded.insert(format!(
+                        "{}/",
+                        relative.to_string_lossy().replace('\\', "/")
+                    ));
                 }
                 if visibility == Visibility::Draft {
                     continue;

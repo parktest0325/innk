@@ -1,6 +1,15 @@
 {% extends "base.html" %}
 {% block title %}{% if filter.q|default('') %}{{ filter.q }} 검색 결과 · {% endif %}{{ heading or '블로그' }}{% if pagination.current > 1 %} · {{ pagination.current }}페이지{% endif %} · {{ site_title }}{% endblock %}
 {% block main %}
+  {% if shared_pages is defined and shared_pages %}
+  <section class="shared-access" aria-label="공유받은 글">
+    <details open>
+      <summary>공유받은 글 {{ shared_pages|length }}개</summary>
+      <ul>{% for url, title in shared_pages|items %}<li><a href="{{ url }}">{{ title }}</a></li>{% endfor %}</ul>
+    </details>
+    <form method="post" action="/_share/end"><button type="submit">공유 열람 종료</button></form>
+  </section>
+  {% endif %}
   <div class="list-heading">
     {% if filter.q|default('') %}
     <div>

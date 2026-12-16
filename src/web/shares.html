@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>보호 글 공유 · {{ site_title }}</title>
+  <link rel="stylesheet" href="/manage.css">
+</head>
+<body>
+  <header><strong>{{ site_title }}</strong><a href="/">로컬 관리</a></header>
+  <main>
+    {% if link %}
+    <section id="created">
+      <h1>공유 링크를 만들었습니다</h1>
+      <p>링크는 이 화면에서만 복사할 수 있습니다. 링크를 받은 사람은 아래 글을 비밀번호 없이 읽을 수 있습니다.</p>
+      <label>공유 주소<input type="text" readonly value="{{ link }}" spellcheck="false"></label>
+      <p>공유한 글 {{ titles|length }}개</p>
+      <ul>{% for title in titles %}<li>{{ title }}</li>{% endfor %}</ul>
+    </section>
+    {% endif %}
+    <section>
+      <h1>보호 글 공유</h1>
+      <p>지금 같은 비밀번호를 쓰는 공개 보호 글과 공개 보호 프로젝트를 묶습니다. 숨긴 글과 초안, 나중에 추가한 글은 포함하지 않습니다.</p>
+      <p>공유 주소를 아는 누구나 열 수 있습니다. 전달하기 전에 글 목록을 확인하세요.</p>
+      {% if not persistent %}<p class="flag">데이터베이스 경로가 없어 서버를 재시작하면 링크가 사라집니다.</p>{% endif %}
+      {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+      <form action="/shares/" method="post" class="share-form" autocomplete="off">
+        <label>관리용 이름<input name="label" placeholder="예) 상반기 지원서" required maxlength="64"></label>
+        <label>글 비밀번호<input name="password" type="password" autocomplete="new-password" required></label>
+        <label>유효 기간(일)<input name="days" type="number" min="1" max="365" value="30" required></label>
+        <button type="submit">링크 만들기</button>
+      </form>
+    </section>
+    <section>
+      <h2>사용 중인 공유 링크</h2>
+      <p>취소하면 이미 열어 본 사람도 다음 요청부터 비밀번호를 입력해야 합니다.</p>
+      {% for item in links %}
+      <article>
+        <div>
+          <strong>{{ item.label }}</strong>
+          <p>발급 당시 {{ item.count }}개 · {{ item.expires }} UTC 만료</p>
+        </div>
+        <form method="post" action="/shares/{{ item.id }}/revoke"><button type="submit">공유 취소</button></form>
+      </article>
+      {% else %}
+      <p>사용 중인 링크가 없습니다.</p>
+      {% endfor %}
+    </section>
+  </main>
+</body>
+</html>

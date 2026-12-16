@@ -21,6 +21,7 @@ pub struct Features {
     pub visits: bool,
 }
 
+mod shares;
 mod visits;
 pub use visits::Visit;
 mod messages;
@@ -97,6 +98,7 @@ impl Store {
             );",
         )?;
         visits::initialize(&db)?;
+        shares::initialize(&db)?;
         let cities = geoip.map(Reader::open_readfile).transpose()?;
         Ok(Self {
             db: Mutex::new(db),

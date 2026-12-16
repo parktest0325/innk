@@ -76,7 +76,7 @@
 | [B66](#b66) | [이모지 미리보기와 시작 탭](implementation/b66.md) | [initialCharacterCategory·characterHistory](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/characters.ts), [searchItems·select·anchor](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/CharacterPalette.svelte), [previewCharacter·characterPreview·insertCharacter](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/characterCompletion.ts), [pickCharacter](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte) | [여러 커서와 실행 취소](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/frontmatter.test.mjs), [check_preview·check_favorites](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_inserts.py), [late_image](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_dialogs.py), [문서 응답](../src/tests.rs) |
 | [B67](#b67) | [작업 탭과 밝은 화면·어두운 화면](implementation/b67.md) | [createToolTabs](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/toolTabs.ts), [activate·closeTab](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/topbar/TabBar.svelte), [ToolPanels](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/ToolPanels.svelte), [terminalColors](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/TerminalPane.svelte), [색상](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/styles.css) | [탭 전환·PTY 종료](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_capabilities.py), [밝기와 하단 색상](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_editor.py), [플러그인 재개](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_plugins.py), [문서 응답](../src/tests.rs) |
 | [B68](#b68) | [연결을 유지하는 원격 사이트 설정](implementation/b68.md) | [switchEditTab·saveServer](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/SettingsPopup.svelte), [inspect_site·save_config](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/commands/config_command.rs), [inspect·save](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/config_service/preview.rs) | [inspect_without_detaching](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_multisite.py), [계정별 저장](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/sftp.rs), [문서 응답](../src/tests.rs) |
-| [B69](#b69) | [숨기기 버튼과 글 목록의 공개 상태](implementation/b69.md) | [toggleHidden](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/topbar/TopBar.svelte), [saveVisibility·saveContent](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte), [editor_entries](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/mod.rs), [publication](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/inn-agent/src/frontmatter.rs), [목록 표시](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/TreeNode.svelte) | [실제 공개 응답](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_visibility.py), [YAML 보존](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/frontmatter.test.mjs), [검색과 저장](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/workspace.rs), [원격 전송](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_agent.py), [문서 응답](../src/tests.rs) |
+| [B69](#b69) | [숨기기 버튼과 글 목록의 공개 상태](implementation/b69.md) | [toggleHidden](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/topbar/TopBar.svelte), [saveMetadata·saveContent](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte), [editor_entries](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/mod.rs), [publication](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/inn-agent/src/frontmatter.rs), [목록 표시](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/TreeNode.svelte) | [실제 공개 응답](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_visibility.py), [YAML 보존](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/frontmatter.test.mjs), [검색과 저장](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/workspace.rs), [원격 전송](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_agent.py), [문서 응답](../src/tests.rs) |
 | [B70](#b70) | [선택한 블로그 서버만 재시작하기](implementation/b70.md) | [control·launcher](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/server_service.rs), [preview·managed·unmanaged](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/server_control.py), [handleReboot](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/RebootPopup.svelte), [PreviewServers](../tools/remote_preview/preview.py), [Find-PreviewProcess](../tools/local_preview/template/servers.ps1) | [INN 버튼](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_restart.py), [SSH 대상](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/server_control.py), [Windows 실행기](../tools/local_preview/check.py), [Linux 실행기](../tools/remote_preview/test_restart.py), [문서 응답](../src/tests.rs) |
 | [B71](#b71) | [플러그인 원본과 설치본 동기화](implementation/b71.md) | [prepareSync·synchronize](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/PluginPanel.svelte), [compute_local_hash·key](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/plugin_service/sync.rs), [digest](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/plugin_service/digest.py), [install_plugin·pull_plugin](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/plugin_service.rs) | [변경 중단·양방향 복사](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_plugins.py), [원격 실서버 검증](../tools/remote_preview/check_sync.py), [로컬 실행](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_local_plugins.py), [문서 응답](../src/tests.rs) |
 | [B72](#b72) | [사이트별 테마 배포와 복구](implementation/b72.md) | [PluginSite::from_settings](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/plugin_service/site.rs), [deploy · apply](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/deploy-theme/main.py), [sources](../tools/local_preview/package.py) | [Windows 양쪽 엔진](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_deploy_theme.py), [배포 실패와 Git](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/tests/test_deploy_theme.py), [번들 검증](../tools/local_preview/check.py), [INN 원격 검사](../tools/remote_preview/check_plugins.py), [문서 응답](../src/tests.rs) |
@@ -86,6 +86,10 @@
 | [B76](#b76) | [INN 디버그 빌드 아이콘](implementation/b76.md) | [build.rs · main](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/build.rs), [main · set_default_window_icon](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/main.rs), [아이콘 생성](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tools/debug-icon.mjs) | [실행 파일과 창 아이콘](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_icons.py), [문서 미리보기](../src/tests.rs) |
 | [B77](#b77) | [INN 탐색기에서 폴더 펼치기와 접기](implementation/b77.md) | [TreeNode.onFileClick](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/TreeNode.svelte), [createContentTree.selectNode](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/contentTree.ts) | [펼침 상태와 목록 요청](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/content-tree.test.mjs), [Windows에서 폴더 선택](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_editor.py), [문서 미리보기](../src/tests.rs) |
 | [B78](#b78) | [INN 왼쪽 도구 버튼에서 열린 탭 확인하기](implementation/b78.md) | [createToolTabs · select와 close](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/toolTabs.ts), [Buttons · inBackground](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/Buttons.svelte), [작업 표시줄 색상](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/styles.css) | [check_tool_markers · Windows 화면](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_capabilities.py), [문서 미리보기](../src/tests.rs) |
+| [B79](#b79) | [INN 자물쇠와 보호 글 표시](implementation/b79.md) | [PostProtection · toggle, submit](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/topbar/PostProtection.svelte), [setProtection](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/frontmatter.ts), [hash_post_password](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/profile/innk.rs), [post_state](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/inn-agent/src/frontmatter.rs), [TreeNode](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/TreeNode.svelte) | [글 속성](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/frontmatter.test.mjs), [비밀번호 저장](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/workspace.rs), [앱과 서버](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_visibility.py), [에이전트](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_agent.py) |
+| [B80](#b80) | [INN에서 공개·숨김·초안 전환](implementation/b80.md) | [PostVisibility · choose](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/topbar/PostVisibility.svelte), [togglePublication](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/frontmatter.ts), [saveMetadata · mergeSavedHeader](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte) | [YAML 전환](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/frontmatter.test.mjs), [Windows 화면과 실제 응답](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_visibility.py) |
+| [B81](#b81) | [공개 글에서 비공개·초안 링크 제외](implementation/b81.md) | [Catalog · visible_absolute](../src/posts.rs), [resolve · render · search_text](../src/markdown.rs), [article](../src/web.rs), [CatalogCache · for_site](../src/reload.rs) | [public_links_follow_visibility_without_title_or_url_leaks](../src/tests.rs) |
+| [B82](#b82) | [지원서용 보호 글 공유 링크](implementation/b82.md) | [issue · redeem · revoke](../src/web/sharing.rs), [issue_share · share_keys](../src/storage/shares.rs), [matching_protected · shared_pages](../src/posts.rs), [set_share](../src/login.rs), [발급 화면](../src/web/shares.html), [열람 시작](../src/web/join.js), [공유 목록](../themes/default/index.html) | [shared_read_is_scoped_and_revocable](../src/tests.rs), [만료](../src/storage/shares.rs) |
 
 ## B01
 
@@ -100,11 +104,11 @@
 | 파일 | 전달 값 및 역할 |
 | --- | --- |
 | [home.html](../themes/default/home.html) | 홈에 최근 글 세 편 표시. 블로그와 [posts.html](../themes/default/posts.html) 공유 |
-| [index.html](../themes/default/index.html) | `posts`에 현재 페이지의 글, `heading`에 선택 이름, `pagination`에 건수와 이동 링크 전달 |
+| [index.html](../themes/default/index.html) | `posts`에 현재 페이지의 글, `heading`에 선택 이름, `pagination`에 건수와 이동 링크 전달. `shared_pages`에 [공유](#b82)로 열리는 제목·주소 전달 |
 | [navigation.html](../themes/default/navigation.html) | `menu.total`, `menu.categories`, `menu.tags`와 현재 `filter`로 메뉴 출력 |
 | [labels.html](../themes/default/labels.html) | 목록과 본문에 공통으로 쓰는 카테고리 경로와 태그 링크 |
 | [unlock.html](../themes/default/unlock.html) | `post`와 실패 여부 `failed`. `post.url`로 `password`를 POST하는 폼 |
-| [post.html](../themes/default/post.html) | `post`, 읽기 허용된 HTML `body`, `toc`, `series_posts`, `login`과 댓글. 본문에만 `safe` 적용 |
+| [post.html](../themes/default/post.html) | `post`, 읽기 허용된 HTML `body`, `toc`, `series_posts`, `login`과 댓글, 공유로 연 경우 `through_link`. 본문에만 `safe` 적용 |
 | [base.html](../themes/default/base.html) | 공통 상단 메뉴와 블로그 전용 사이드바, RSS 자동 발견 태그 |
 | [style.css](../themes/default/style.css) | `GET /style.css`에서 제공하는 스타일시트 |
 | [article.js](../themes/default/article.js) | `GET /article.js`에서 제공하는 코드 복사와 이미지 확대 스크립트 |
@@ -120,7 +124,7 @@
 
 `hash-password` 명령으로 만든 Argon2id 해시를 `password_hash`에 넣습니다. 개별 해시가 없으면 [공통 보호 설정](#b42)을 따릅니다. 빈 값과 해시 형식 오류는 일반 글로 처리하지 않습니다.
 
-보호 글의 GET은 입력 폼을 반환합니다. 같은 주소로 보낸 POST에서 비밀번호가 틀리면 403과 입력 폼을, 맞으면 본문을 반환합니다. 동시에 두 건까지 검증하고 초과 요청에는 429를 반환합니다. 열람 상태를 쿠키로 저장하지 않습니다. 응답은 `Cache-Control: private, no-store`를 사용합니다.
+[공유 링크](#b82)의 열람 권한이 없으면 보호 글의 GET은 입력 폼을 반환합니다. 같은 주소로 보낸 POST에서 비밀번호가 틀리면 403과 입력 폼을, 맞으면 본문을 반환합니다. 동시에 두 건까지 검증하고 초과 요청에는 429를 반환합니다. 일반 비밀번호 제출은 열람 쿠키를 발급하지 않습니다. 응답은 `Cache-Control: private, no-store`를 사용합니다.
 
 ## B05
 
@@ -196,7 +200,7 @@
 
 ## B23
 
-`POST /comments/blog/{글 경로}/`와 `POST /guestbook/`에서 작성자 계정으로 수정·삭제합니다. 익명·닉네임 사용자는 작성 시 설정한 삭제 비밀번호를 직접 입력하거나 [기억한 정보](#b27)로 삭제할 수 있습니다. 보호 글은 글 비밀번호도 확인합니다.
+`POST /comments/blog/{글 경로}/`와 `POST /guestbook/`에서 작성자 계정으로 수정·삭제합니다. 익명·닉네임 사용자는 작성 시 설정한 삭제 비밀번호를 직접 입력하거나 [기억한 정보](#b27)로 삭제할 수 있습니다. 보호 글에 댓글을 쓰려면 공유 링크로 읽는 중에도 글 비밀번호를 확인합니다.
 
 ## B24
 
@@ -300,7 +304,7 @@ Windows에서 `start.cmd`를 실행하면 [Hugo](http://127.0.0.1:1313/)와 [inn
 
 ## B49
 
-Hugo와 innk에서 글 작업 버튼은 **글 속성** 하나입니다. 본문 더블 클릭으로 편집하고 이미지는 붙여넣습니다. 변경 내용은 5초마다 자동 저장되며 `Ctrl+S`로 직접 저장할 수 있습니다. 하단 상태바에서 저장 상태를 확인하고 코드 줄 바꿈을 전환합니다.
+탭 오른쪽 **글 속성**으로 제목·날짜 등을 수정합니다. 연결에 따라 공개 범위·보호·사이트 보기 아이콘도 표시됩니다. 본문 더블 클릭으로 편집하고 이미지는 붙여넣습니다. 변경 내용은 5초마다 자동 저장되며 `Ctrl+S`로 직접 저장할 수 있습니다. 하단 상태바에서 저장 상태를 확인하고 코드 줄 바꿈을 전환합니다.
 
 ## B50
 
@@ -380,7 +384,7 @@ INN에서 글을 열면 오른쪽에 전체 글의 축소판과 현재 화면 �
 
 ## B69
 
-공개 글과 숨긴 글은 같은 버튼으로 전환합니다. innk는 YAML의 visibility를 바꾸고 Hugo는 지정한 숨김 폴더로 이동합니다. 글 목록에 숨김·초안을 표시하고 초안 공개는 글 속성에서만 선택합니다.
+innk는 [공개 범위 메뉴](#b80)에서 YAML의 `visibility`를 바꾸고, 등록한 Hugo는 눈 버튼으로 지정한 숨김 폴더와 원래 위치를 오갑니다. 글 목록의 숨김·초안과 [비밀번호 보호](#b79)는 함께 표시할 수 있습니다.
 
 ## B70
 
@@ -417,6 +421,22 @@ INN 왼쪽 탐색기에서 폴더 이름이나 아이콘을 누르면 선택한 
 ## B78
 
 INN 왼쪽에서 터미널, 원격 파일 탐색기, 플러그인, 방문 통계 버튼 옆의 세로선으로 탭 상태를 확인합니다. 현재 보고 있는 도구는 파란색, 열어 둔 다른 도구는 회색입니다. 탭을 닫으면 선이 사라집니다.
+
+## B79
+
+innk의 탭 오른쪽 자물쇠로 공통 비밀번호를 적용하거나 해제합니다. 공통 설정이 없으면 개별 비밀번호를 입력합니다. 글 속성에서도 개별 비밀번호를 설정·변경할 수 있습니다. 왼쪽 탐색기와 검색 결과에는 보라색 파일명과 자물쇠로 보호 글을 구분합니다.
+
+## B80
+
+innk의 공개 범위 아이콘을 누르고 **공개**, **숨김**, **초안** 중 하나를 선택합니다. 다른 상태를 거치지 않고 선택한 값만 저장합니다. 파일 위치와 보호 설정은 유지합니다. 숨긴 글은 직접 주소로 접근할 수 있고 초안은 404로 응답합니다.
+
+## B81
+
+공개 글에서 같은 사이트의 숨긴 글이나 초안을 가리키는 Markdown 링크와 그 링크 문구를 본문, 검색 색인, 요약과 목차에서 제외합니다. 처음엔 공개였어도 저장 후 새 요청에 현재 상태를 적용합니다. 검색엔진이 이미 수집한 사본과 공개 글에 일반 문장으로 쓴 내용은 별도 관리가 필요합니다.
+
+## B82
+
+로컬 관리의 `/shares/`에서 비밀번호가 같은 공개 보호 글과 공개 보호 프로젝트를 묶어 한시적으로 공유합니다. `/_share/`가 발급 코드를 별도 열람 쿠키로 교환합니다. 발급 후 새로 쓴 글, 비공개 글과 초안은 제외합니다. 관리자는 링크별로 취소할 수 있고 방문자는 `POST /_share/end`로 열람을 끝낼 수 있습니다.
 
 ## 변경 기록 방법
 
