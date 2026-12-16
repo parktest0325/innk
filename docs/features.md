@@ -83,6 +83,7 @@
 | [B73](#b73) | [Wayback 페이지 보관과 관리](implementation/b73.md) | [archive_url · manage](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/wayback/main.py), [inline_snapshot](../src/markdown.rs), [plugin_sources](../tools/local_preview/package.py) | [Windows 실행](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_wayback.py), [두 엔진의 보관과 관리](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/tests/test_wayback.py), [b73_wayback_download_is_scoped_to_the_article](../src/tests.rs), [INN 원격 검사](../tools/remote_preview/check_plugins.py), [문서 응답](../src/tests.rs) |
 | [B74](#b74) | [INN에서 방문 지도와 IP별 기록 보기](implementation/b74.md) | [count_view · article](../src/web.rs), [Store::record](../src/storage/visits.rs), [visitor_report](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/commands/ssh_command.rs), [read_report](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/visitor_report.py), [VisitorPanel](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/visits/VisitorPanel.svelte) | [통계 화면](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_visits.py), [읽기 전용 집계](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/test_visits.py), [b74_stored_visit_details · b74_migration_preserves_all_rows_and_indexes](../src/tests.rs), [verify_visit_history](../tools/local_preview/check.py), [INN 원격 검사](../tools/remote_preview/check_plugins.py), [문서 응답](../src/tests.rs) |
 | [B75](#b75) | [방문 지도에서 접속지와 서버 사이의 경로 보기](implementation/b75.md) | [visit_map::start · external_ip](../src/visit_map.rs), [Store::set_destination](../src/storage/visits.rs), [VisitMap.wheel](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/visits/VisitMap.svelte), [MapDestination.save](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/visits/MapDestination.svelte), [drawTrails](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/visits/trails.ts) | [서버 위치 분리](../src/tests.rs), [응답 형식](../src/visit_map.rs), [지도 좌표](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/visit-map.test.mjs), [실제 앱](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_visits.py), [배포 파일](../tools/remote_preview/test_deploy.py) |
+| [B76](#b76) | [INN 디버그 빌드 아이콘](implementation/b76.md) | [build.rs · main](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/build.rs), [main · set_default_window_icon](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/main.rs), [아이콘 생성](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tools/debug-icon.mjs) | [실행 파일과 창 아이콘](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_icons.py), [문서 미리보기](../src/tests.rs) |
 
 ## B01
 
@@ -402,6 +403,10 @@ innk에서 왼쪽 방문 통계 버튼을 누르면 접속 국가와 도시 지�
 ## B75
 
 INN의 방문 통계 지도에서 저장된 도시 좌표와 서버의 외부 IP로 추정한 위치 사이를 빛의 궤적으로 표시합니다. 도착 위치를 이 기기에서 연결별로 보정하거나 자동 위치로 복원할 수 있습니다. 지도에서 휠로 확대·축소한 뒤 드래그로 이동할 수 있습니다. 공개 블로그에는 통계 경로가 없습니다.
+
+## B76
+
+Windows에서 INN을 디버그로 빌드하면 기존 로고 오른쪽 아래에 예전 폴더의 빨간 몬스터가 표시됩니다. 실행 파일과 창에 같은 배지를 사용합니다. 릴리스 빌드는 파일명을 `INN.local.exe`로 바꿔도 기존 흑백 아이콘을 유지합니다.
 
 ## 변경 기록 방법
 
