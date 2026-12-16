@@ -59,6 +59,7 @@
 - [x] **CMS-40 · [INN에서 방문 지도와 IP별 기록 보기](../implementation/b74.md)** innk에서 왼쪽 방문 통계 버튼을 누르면 접속 국가와 도시 지도, 고유 IP 수, 페이지·본문 조회 수와 방문 기록을 확인합니다. IP와 경로 보관은 기본으로 꺼져 있으며 과거 글별·지역별 누적치도 볼 수 있습니다. [통계 화면](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_visits.py)
 - [x] **CMS-41 · [방문 지도에서 접속지와 서버 사이의 경로 보기](../implementation/b75.md)** 최근 7일 표시와 기한 없는 보관을 분리했습니다. 서버 외부 IP 추정, 기기별 좌표 보정, 경로 재생, 휠 확대·축소와 이동을 지원합니다. [지도 검사](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/visit-map.test.mjs)
 - [x] **CMS-42 · [INN 디버그 빌드 아이콘](../implementation/b76.md)** Windows 디버그 빌드의 실행 파일과 창에만 빨간 폴더 몬스터를 표시합니다. [두 빌드 비교](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_icons.py)
+- [x] **CMS-43 · [INN 탐색기에서 선택한 폴더 자동 펼침](../implementation/b77.md)** 폴더 선택 시 하위 목록과 해당하는 Hugo 섹션 글을 열고, 화살표로는 펼침 상태만 바꿉니다. [실제 편집기 검사](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_editor.py)
 
 ## 후속 판단
 

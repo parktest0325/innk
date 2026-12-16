@@ -84,6 +84,7 @@
 | [B74](#b74) | [INN에서 방문 지도와 IP별 기록 보기](implementation/b74.md) | [count_view · article](../src/web.rs), [Store::record](../src/storage/visits.rs), [visitor_report](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/commands/ssh_command.rs), [read_report](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/visitor_report.py), [VisitorPanel](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/visits/VisitorPanel.svelte) | [통계 화면](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_visits.py), [읽기 전용 집계](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/test_visits.py), [b74_stored_visit_details · b74_migration_preserves_all_rows_and_indexes](../src/tests.rs), [verify_visit_history](../tools/local_preview/check.py), [INN 원격 검사](../tools/remote_preview/check_plugins.py), [문서 응답](../src/tests.rs) |
 | [B75](#b75) | [방문 지도에서 접속지와 서버 사이의 경로 보기](implementation/b75.md) | [visit_map::start · external_ip](../src/visit_map.rs), [Store::set_destination](../src/storage/visits.rs), [VisitMap.wheel](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/visits/VisitMap.svelte), [MapDestination.save](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/visits/MapDestination.svelte), [drawTrails](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/visits/trails.ts) | [서버 위치 분리](../src/tests.rs), [응답 형식](../src/visit_map.rs), [지도 좌표](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/visit-map.test.mjs), [실제 앱](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_visits.py), [배포 파일](../tools/remote_preview/test_deploy.py) |
 | [B76](#b76) | [INN 디버그 빌드 아이콘](implementation/b76.md) | [build.rs · main](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/build.rs), [main · set_default_window_icon](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/main.rs), [아이콘 생성](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tools/debug-icon.mjs) | [실행 파일과 창 아이콘](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_icons.py), [문서 미리보기](../src/tests.rs) |
+| [B77](#b77) | [INN 탐색기에서 선택한 폴더 자동 펼침](implementation/b77.md) | [TreeNode.onFileClick](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/TreeNode.svelte), [createContentTree.openFolder](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/contentTree.ts) | [펼침 상태와 목록 요청](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/content-tree.test.mjs), [Windows에서 폴더 선택](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_editor.py), [문서 미리보기](../src/tests.rs) |
 
 ## B01
 
@@ -407,6 +408,10 @@ INN의 방문 통계 지도에서 저장된 도시 좌표와 서버의 외부 IP
 ## B76
 
 Windows에서 INN을 디버그로 빌드하면 기존 로고 오른쪽 아래에 예전 폴더의 빨간 몬스터가 표시됩니다. 실행 파일과 창에 같은 배지를 사용합니다. 릴리스 빌드는 파일명을 `INN.local.exe`로 바꿔도 기존 흑백 아이콘을 유지합니다.
+
+## B77
+
+INN 왼쪽 탐색기에서 폴더 이름이나 아이콘을 누르면 선택한 폴더가 펼쳐집니다. 이미 열려 있으면 그대로 유지합니다. 등록된 Hugo 섹션에 `_index.md`가 있으면 함께 열고, 없으면 기존 글을 유지합니다. 왼쪽 화살표로 글을 바꾸지 않고 접고 펼칠 수 있습니다.
 
 ## 변경 기록 방법
 

@@ -39,7 +39,7 @@ python tools/local_preview/check.py
 
 [관리 앱](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/docs/guide/WORKSPACES.md) 왼쪽 위에서 **연결 메뉴 → 연결 추가 → SSH 서버**를 엽니다. **사이트** 탭에서 `innk`를 선택하고 실행 폴더(예를 들어 `/srv/innk`)와 설정 경로를 저장하세요. 앱을 다시 실행하면 마지막으로 연결한 항목을 자동으로 엽니다. 기존 Hugo 등록도 사용할 수 있습니다. 같은 SSH 계정에 두 블로그가 있다면 [사이트 설정 폴더](docs/implementation/b63.md)를 연결마다 다르게 지정하세요.
 
-로컬에서는 같은 메뉴에서 **로컬 폴더**를 골라 이 프로젝트 폴더를 등록합니다. 문서 블로그는 **사이트 → 설정 파일**에 `docs/preview.toml`을 지정하세요. 설정이 없는 폴더는 일반 Markdown으로 엽니다. [편집과 저장](docs/implementation/b43.md) · [연결과 자동 로그인](docs/implementation/b45.md) · [검색과 태그](docs/implementation/b46.md) · [드래그앤드롭](docs/implementation/b47.md) · [서버별 설정 예시](docs/plan/profiles.md)
+로컬에서는 같은 메뉴에서 **로컬 폴더**를 골라 이 프로젝트 폴더를 등록합니다. 문서 블로그는 **사이트 → 설정 파일**에 `docs/preview.toml`을 지정하세요. 설정이 없는 폴더는 일반 Markdown으로 엽니다. [편집과 저장](docs/implementation/b43.md) · [연결과 자동 로그인](docs/implementation/b45.md) · [검색과 태그](docs/implementation/b46.md) · [폴더 선택과 펼침](docs/implementation/b77.md) · [드래그앤드롭](docs/implementation/b47.md) · [서버별 설정 예시](docs/plan/profiles.md)
 
 탭 오른쪽의 [사이트 보기](docs/implementation/b48.md)는 현재 글 주소를 엽니다. 글이 없을 때만 홈으로 이동합니다. 글 작업 버튼은 [글 속성](docs/implementation/b49.md) 하나입니다. 본문을 더블 클릭해 편집하고 이미지는 붙여넣습니다. 변경 사항은 5초마다 자동 저장됩니다. `Ctrl+S`로 [저장 창](docs/implementation/b65.md)을 열면 결정을 기다리는 동안 자동 저장이 멈춥니다. 글을 닫을 때 **저장**, **저장 안 함**, **취소**를 선택할 수 있습니다.
 
