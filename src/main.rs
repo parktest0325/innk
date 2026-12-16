@@ -9,6 +9,7 @@ mod reload;
 mod spam;
 mod storage;
 mod theme;
+mod visit_map;
 mod web;
 
 #[cfg(test)]
@@ -38,15 +39,23 @@ struct Config {
     hot_reload: bool,
     database: Option<PathBuf>,
     geoip_db: Option<PathBuf>,
-    // B74. Zero keeps the existing anonymous aggregate counters only.
+    // B74. Detailed recording and outbound server location lookup are both opt-in.
+    visit_details: Option<bool>,
+    visit_details_days: Option<u16>,
     #[serde(default)]
-    visit_details_days: u16,
+    visit_map_auto: bool,
     management_port: Option<u16>,
     #[serde(default)]
     features: storage::Features,
 }
 
 impl Config {
+    // B74. A previous positive day count means detailed collection was enabled.
+    fn records_visits(&self) -> bool {
+        self.visit_details
+            .unwrap_or(self.visit_details_days.is_some_and(|days| days > 0))
+    }
+
     // B41. 포트 바인딩, SQLite 초기화, 원본에 ID를 쓰는 동작 없이 검사한다.
     fn check(&self, production: bool) -> Result<usize> {
         let addr = self
@@ -107,6 +116,10 @@ impl Config {
     fn load(path: &str) -> Result<Self> {
         let mut config: Self =
             toml::from_str(&fs::read_to_string(path).with_context(|| path.to_owned())?)?;
+        ensure!(
+            config.visit_details_days.is_none() || config.visit_details.is_none(),
+            "visit_details_days 대신 visit_details 하나만 지정하세요"
+        );
         let url = Url::parse(&config.base_url)?;
         ensure!(
             matches!(url.scheme(), "http" | "https")

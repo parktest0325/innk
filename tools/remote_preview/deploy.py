@@ -65,6 +65,9 @@ def package(binaries, target):
     ):
         for name, data, mode in files(binaries):
             path = PurePosixPath(name)
+            # B75. A reused ZIP may have been created outside the Windows packager.
+            if ".mmdb" in name.lower() or "dbip-city" in name.lower():
+                raise ValueError(f"Keep the location database outside the preview archive: {name}")
             if (not re.fullmatch(r"[\w./-]+", name) or path.is_absolute() or name != str(path)
                     or any(part.startswith(".") for part in path.parts) or name in seen):
                 raise ValueError(f"Invalid package entry {name}")

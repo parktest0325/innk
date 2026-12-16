@@ -24,6 +24,13 @@ class Package(unittest.TestCase):
                 self.assertEqual([(item.name, item.mode) for item in archive],
                                  [("innk/innk", 0o700), ("sites.py", 0o600)])
 
+    def test_b75_excludes_geoip_assets(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(deploy, "files") as files:
+            for path in ("innk/data/city.mmdb", "hugo/themes/a/City.MMDB.gz", "innk/dbip-city-lite.csv.gz"):
+                files.return_value = [(path, b"fixture", 0o600)]
+                with self.subTest(path=path), self.assertRaisesRegex(ValueError, "location database"):
+                    deploy.package(None, Path(tmp) / "bad.tar.gz")
+
     def test_unexpected_archive_paths(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(deploy, "files") as files:
             for path in ("../config", "/other", "innk/.env", "innk//file", "innk/file"):

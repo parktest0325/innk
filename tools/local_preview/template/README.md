@@ -20,7 +20,11 @@
 
 innk의 왼쪽 **방문 통계** 버튼을 누르세요. Python 3과 표준 sqlite3 모듈이 필요합니다. 브라우저에서 첫 글과 보호 글을 연 뒤 통계 탭을 새로고침하면 IP별로 어떤 페이지를 열고 본문을 읽었는지 확인할 수 있습니다. 고유 IP는 실제 인원과 다를 수 있습니다.
 
-테스트 설정은 `visit_details_days = 30`으로 IP 원문·지역·경로·제목·시각을 30일간 보관합니다. `0`으로 바꾸고 재시작하면 새 상세 기록 수집이 중단됩니다. 이전 기록은 만료일까지 남습니다. DB와 백업은 외부에 공개하지 마세요. ZIP에는 위치 DB가 없습니다. 필요하면 [DB-IP City Lite](https://db-ip.com/db/download/ip-to-city-lite)를 풀어 `innk/data/city.mmdb`에 넣고 `innk/config.toml`의 `geoip_db` 항목을 활성화한 뒤 서버를 재시작하세요. 내부 네트워크에는 지도 좌표가 없습니다.
+처음 표시하는 기간은 **최근 7일**입니다. **전체 기간**에서 오래된 내역도 볼 수 있습니다. `visit_details = true`이면 IP 원문·지역·경로·제목·시각을 만료 없이 보관합니다. `false`로 바꾸고 재시작하면 새 상세 수집이 중단됩니다. 기존 DB와 백업은 외부에 공개하지 마세요.
+
+**B75** 지도는 휠로 확대·축소하고 드래그로 이동합니다. 예제 ZIP에는 위치 DB가 없습니다. [DB-IP City Lite](https://db-ip.com/db/download/ip-to-city-lite) MMDB를 직접 받아 압축을 풀고 `innk/data/city.mmdb`에 넣으세요. `innk/config.toml`에서 `geoip_db` 줄의 주석을 지우고 innk를 재시작하세요. 이후 접속부터 좌표가 있는 경우에만 지도에서 서버로 향하는 경로가 보입니다. 내부망에는 방문 좌표가 없습니다.
+
+`visit_map_auto = true`이면 위치 DB와 상세 수집이 켜진 서버가 [ipify](https://www.ipify.org/)에서 자기 외부 IP를 확인합니다. 외부 조회를 원하지 않으면 `false`로 지정하세요. 지도 아래 **도착 위치**에서 좌표를 보정하거나 **서버 IP로 복원**할 수 있습니다. 이 설정은 이 기기의 연결별로 저장합니다. IP Geolocation by [DB-IP](https://db-ip.com/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 ## 이미지 편집, 문자 입력과 미니맵 확인
 

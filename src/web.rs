@@ -28,7 +28,7 @@ struct Blog {
     config: Config,
     theme: reload::Current,
     checks: Arc<Semaphore>,
-    store: Store,
+    store: Arc<Store>,
     spam: crate::spam::Limiter,
 }
 
@@ -110,9 +110,12 @@ pub(crate) fn routers_with_accounts(
     let geoip = config.geoip_db.as_deref().filter(|_| features.visits);
     let catalog = Arc::new(reload::CatalogCache::default());
     let initial = catalog.current(&config.content_dir)?;
-    let store = Store::open(config.database.as_deref(), geoip)?;
+    let store = Arc::new(Store::open(config.database.as_deref(), geoip)?);
     store.migrate_comments(initial.legacy_topics())?;
     let theme = reload::start(&config, theme, Arc::clone(&catalog))?;
+    if config.visit_map_auto && config.records_visits() && geoip.is_some() {
+        crate::visit_map::start(&store);
+    }
     let blog = Arc::new(Blog {
         catalog,
         accounts,
@@ -122,22 +125,6 @@ pub(crate) fn routers_with_accounts(
         checks: Arc::new(Semaphore::new(2)),
         spam: crate::spam::Limiter::default(),
     });
-    // B74. Expiry continues on idle sites and after detailed collection is switched off.
-    if blog.config.database.is_some()
-        && let Ok(runtime) = tokio::runtime::Handle::try_current()
-    {
-        let weak = Arc::downgrade(&blog);
-        runtime.spawn(async move {
-            loop {
-                tokio::time::sleep(std::time::Duration::from_secs(3600)).await;
-                let Some(blog) = weak.upgrade() else { break };
-                let result = tokio::task::spawn_blocking(move || blog.store.prune_visits()).await;
-                if !matches!(result, Ok(Ok(()))) {
-                    eprintln!("방문 기록 만료 처리 실패");
-                }
-            }
-        });
-    }
     let mut public = Router::new()
         .route("/", get(home))
         .route("/blog/", get(index))
@@ -509,7 +496,7 @@ async fn article(
             (status, Html(page)).into_response()
         };
         // B74. A successful unlock is an article read. The password form is a different event.
-        if increment && blog.config.features.visits && blog.config.visit_details_days > 0 {
+        if increment && blog.config.features.visits && blog.config.records_visits() {
             response.extensions_mut().insert(Visit {
                 path: post.entry.url.clone(),
                 title: post.entry.title.clone(),
@@ -636,9 +623,8 @@ async fn count_view(State(blog): App, req: Request, next: Next) -> Response {
         .get::<ConnectInfo<SocketAddr>>()
         .map(|c| c.0.ip());
     let get = req.method() == Method::GET;
-    let days = blog.config.visit_details_days;
     // Never read a query, body, forwarded address, cookie or referer into the report.
-    let page = (get && days > 0).then(|| req.uri().path().to_owned());
+    let page = (get && blog.config.records_visits()).then(|| req.uri().path().to_owned());
     let mut response = next.run(req).await;
     let article = response.extensions_mut().remove::<Visit>();
     if (get || article.as_ref().is_some_and(|v| v.kind == "unlock"))
@@ -657,8 +643,7 @@ async fn count_view(State(blog): App, req: Request, next: Next) -> Response {
                 kind: "page",
             })
         });
-        let recorded =
-            tokio::task::spawn_blocking(move || blog.store.record(ip, visit, days)).await;
+        let recorded = tokio::task::spawn_blocking(move || blog.store.record(ip, visit)).await;
         if !matches!(recorded, Ok(Ok(()))) {
             eprintln!("방문 통계 저장 실패");
         }
@@ -732,7 +717,7 @@ async fn dashboard(State(blog): App) -> Response {
         env.add_template("management.html", include_str!("management.html"))?;
         let page = env.get_template("management.html")?.render(context! {
             site_title => blog.config.site_title, features, regions, views, post_views, messages, accounts => blog.store.accounts()?,
-            visit_details_days => blog.config.visit_details_days,
+            visit_details => blog.config.records_visits(),
             geo_enabled => blog.config.geoip_db.is_some()
         })?;
         Ok(Html(page).into_response())

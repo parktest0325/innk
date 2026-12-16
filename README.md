@@ -217,7 +217,8 @@ og_image: https://example.org/cover.png
 database = "data/blog.sqlite3"
 management_port = 8090
 # geoip_db = "data/city.mmdb"
-visit_details_days = 0 # INN에서 상세 기록을 보려면 보관할 일수를 지정
+visit_details = false # true이면 상세 방문 기록을 만료 없이 보관
+visit_map_auto = false # true이면 상세 수집 및 geoip_db 사용 시 서버 외부 IP로 지도 도착점 추정
 
 [features]
 comments = true
@@ -235,9 +236,15 @@ visits = true
 
 관리는 별도 로그인 없이 같은 컴퓨터에서 접근할 수 있습니다. 관리 포트를 프록시나 터널로 외부에 노출하지 마세요. `management_port`를 생략하면 관리 화면이 열리지 않습니다. 글을 옮길 때 `id`를 유지하면 댓글과 조회 수도 따라갑니다.
 
-위치 추정에는 [DB-IP City Lite](https://db-ip.com/db/download/ip-to-city-lite)의 MMDB 파일을 사용합니다. 압축 해제 후 `geoip_db`를 지정하세요. 파일을 지정하지 않으면 외부 지역은 미확인으로 집계합니다. 프록시 뒤에서는 프록시 주소로 집계됩니다. [지역 집계 방식](docs/implementation/b11.md)을 참고하세요.
+INN은 **최근 7일**부터 보여 줍니다. 기간 메뉴의 **전체 기간**에서 더 오래된 기록을 볼 수 있습니다. 서버의 SQLite에 저장한 기록에는 만료일이 없습니다. 원격 연결에서는 서버에서 조건별 집계를 실행하고 INN은 합계, 지도 지점과 현재 페이지의 상세 기록을 받습니다.
 
-기본값은 IP를 보관하지 않고 누적치만 남깁니다. `visit_details_days = 30`이면 이후 30일간 IP 원문, 추정 위치, 시각, 방문 경로, 글 ID와 제목을 저장합니다. Windows·Linux 테스트 예제는 30일을 사용합니다. 비공개 글의 경로도 포함되므로 DB와 백업의 접근 권한을 관리하세요. 검색어나 비밀번호, 쿠키는 통계에 포함되지 않습니다. 이전 누적치로 IP를 복원할 수 없으며 고유 IP 수는 실제 인원과 다를 수 있습니다.
+기본값은 IP를 보관하지 않고 누적치만 남깁니다. `visit_details = true`이면 IP 원문, 추정 위치, 시각, 방문 경로, 글 ID와 제목을 저장합니다. Windows·Linux 테스트 예제는 상세 수집을 켭니다. 비공개 글의 경로도 들어가므로 DB와 백업의 접근 권한을 관리하세요. 검색어·비밀번호·쿠키는 통계에 포함되지 않습니다. 이전 누적치로 IP를 복원할 수 없으며 고유 IP 수는 실제 인원과 다를 수 있습니다.
+
+기존 설치를 업데이트하기 전 SQLite를 백업하세요. 이전 `visit_details_days`의 양수는 수집 켬, 0은 끔으로 읽습니다. 두 설정을 동시에 적을 수 없습니다. 처음 시작할 때 남아 있는 기록의 만료 조건을 제거합니다. [이관과 집계 기준](docs/implementation/b74.md)을 참고하세요.
+
+[방문 지도](docs/implementation/b75.md)에서 휠로 확대·축소하고 점이나 국가를 클릭해 접속 기록을 좁힐 수 있습니다. 도시 추정에는 운영자가 [DB-IP City Lite](https://db-ip.com/db/download/ip-to-city-lite) MMDB를 직접 받아 `geoip_db`를 지정해야 합니다. INN과 innk에는 위치 DB를 포함하지 않습니다. 프록시를 거치면 연결 상대인 프록시 주소가 집계됩니다. [지역 집계 방식](docs/implementation/b11.md)을 참고하세요.
+
+`visit_map_auto = true`이면 상세 수집과 MMDB가 켜진 innk가 [ipify](https://www.ipify.org/)로 자기 외부 IP를 확인합니다. 방문자 IP를 외부로 보내지 않습니다. 지도는 추정한 접속지에서 서버로 향하는 경로를 재생합니다. 통신사 위치로 잡히면 지도 아래 **도착 위치**에서 위도·경도를 보정할 수 있습니다. 직접 지정한 값은 해당 기기의 INN에 연결별로 저장됩니다.
 
 ## 댓글과 방명록 로그인
 

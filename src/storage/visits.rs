@@ -1,4 +1,4 @@
-//! B11 · B74. Region totals and opt-in, expiring visit details for the INN workspace.
+//! B11 · B74. Region totals and opt-in visit details for the INN workspace.
 use super::Store;
 use anyhow::Result;
 use maxminddb::geoip2;
@@ -29,7 +29,6 @@ pub(super) fn initialize(db: &Connection) -> Result<()> {
         "CREATE TABLE IF NOT EXISTS visit_log (
             id INTEGER PRIMARY KEY,
             visited_at INTEGER NOT NULL,
-            expires_at INTEGER NOT NULL,
             ip TEXT NOT NULL,
             country TEXT NOT NULL,
             country_code TEXT,
@@ -42,12 +41,25 @@ pub(super) fn initialize(db: &Connection) -> Result<()> {
             title TEXT NOT NULL,
             kind TEXT NOT NULL CHECK(kind IN ('page','post','locked','unlock'))
          );
-         CREATE INDEX IF NOT EXISTS visit_expiry ON visit_log(expires_at);
          CREATE INDEX IF NOT EXISTS visit_time ON visit_log(visited_at,id);
          CREATE INDEX IF NOT EXISTS visit_ip ON visit_log(ip,visited_at);
          CREATE INDEX IF NOT EXISTS visit_post ON visit_log(post_id,visited_at);
-         DELETE FROM visit_log WHERE expires_at <= unixepoch();",
+         CREATE TABLE IF NOT EXISTS visit_destination (
+            id INTEGER PRIMARY KEY CHECK(id=1),
+            latitude REAL NOT NULL CHECK(latitude BETWEEN -90 AND 90),
+            longitude REAL NOT NULL CHECK(longitude BETWEEN -180 AND 180),
+            city TEXT NOT NULL
+         );",
     )?;
+    // B74. Preserve every surviving row, including those past the old cutoff.
+    if db.column_exists(None, "visit_log", "expires_at")? {
+        let tx = db.unchecked_transaction()?;
+        tx.execute_batch(
+            "DROP INDEX IF EXISTS visit_expiry;
+             ALTER TABLE visit_log DROP COLUMN expires_at;",
+        )?;
+        tx.commit()?;
+    }
     Ok(())
 }
 
@@ -95,7 +107,27 @@ impl Store {
         }
     }
 
-    pub fn record(&self, ip: IpAddr, visit: Option<Visit>, days: u16) -> Result<()> {
+    // B75. The server location is a single estimate, never a visitor or an IP history.
+    pub fn set_destination(&self, ip: Option<IpAddr>) -> Result<bool> {
+        let place = ip
+            .map(|addr| self.location(addr.to_canonical()))
+            .unwrap_or_default();
+        if let (Some(lat), Some(lon)) = (place.latitude, place.longitude)
+            && (-90.0..=90.0).contains(&lat)
+            && (-180.0..=180.0).contains(&lon)
+        {
+            self.db()?.execute(
+                "INSERT OR REPLACE INTO visit_destination(id,latitude,longitude,city) VALUES(1,?1,?2,?3)",
+                params![lat, lon, place.city],
+            )?;
+            Ok(true)
+        } else {
+            self.db()?.execute("DELETE FROM visit_destination", [])?;
+            Ok(false)
+        }
+    }
+
+    pub fn record(&self, ip: IpAddr, visit: Option<Visit>) -> Result<()> {
         let ip = ip.to_canonical();
         let place = self.location(ip);
         let mut db = self.db()?;
@@ -108,26 +140,17 @@ impl Store {
                 params![place.country, place.city],
             )?;
         }
-        if days > 0
-            && let Some(visit) = visit
-        {
-            tx.execute("DELETE FROM visit_log WHERE expires_at <= unixepoch()", [])?;
+        if let Some(visit) = visit {
             tx.execute(
                 "INSERT INTO visit_log
-                 (visited_at,expires_at,ip,country,country_code,region,city,latitude,longitude,path,post_id,title,kind)
-                 VALUES(unixepoch(),unixepoch()+?1*86400,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12)",
-                params![days, ip.to_string(), place.country, place.country_code, place.region, place.city,
+                 (visited_at,ip,country,country_code,region,city,latitude,longitude,path,post_id,title,kind)
+                 VALUES(unixepoch(),?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)",
+                params![ip.to_string(), place.country, place.country_code, place.region, place.city,
                     place.latitude, place.longitude, visit.path, visit.post_id.map(|id| id.to_string()),
                     visit.title, visit.kind],
             )?;
         }
         tx.commit()?;
-        Ok(())
-    }
-
-    pub fn prune_visits(&self) -> Result<()> {
-        self.db()?
-            .execute("DELETE FROM visit_log WHERE expires_at <= unixepoch()", [])?;
         Ok(())
     }
 }

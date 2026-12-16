@@ -18,8 +18,10 @@ hot_reload = false                  # 로컬 개발 시 true로 설정
 database = "data/blog.sqlite3"
 management_port = 8090 # 관리 페이지는 127.0.0.1 전용
 # geoip_db = "data/city.mmdb"
-# B74. INN 방문 통계용 IP·지역·시각·경로 보관 일수. 0은 상세 수집 끔, 누적 합계만 유지.
-visit_details_days = 0
+# B74. 상세 수집을 켜면 IP와 방문 경로를 만료 없이 저장합니다. INN에서 처음 보는 범위는 최근 7일입니다.
+visit_details = false
+# B75. 상세 수집과 geoip_db를 켠 경우 서버의 외부 IP를 ipify로 확인해 지도 도착점을 추정합니다.
+visit_map_auto = false
 # 익명 작성·삭제 정보는 마지막 활동부터 30분간 유지됩니다. docs/implementation/b25.md, b27.md 참고
 # Google·GitHub 로그인은 서버 환경 변수로 설정합니다. docs/implementation/b18.md 참고
 # BLOG_GOOGLE_CLIENT_ID, BLOG_GOOGLE_CLIENT_SECRET

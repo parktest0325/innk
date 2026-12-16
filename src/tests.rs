@@ -33,7 +33,9 @@ fn app_with_shared_hash(
         hot_reload: false,
         database: None,
         geoip_db: None,
-        visit_details_days: 0,
+        visit_details: None,
+        visit_details_days: None,
+        visit_map_auto: false,
         management_port: None,
         features: storage::Features::default(),
     };
@@ -112,7 +114,7 @@ async fn innk_editor_workspace() {
     assert!(xml.contains("<link>https://example.org/blog/notes/guide/</link>"));
 }
 
-// B01–B74. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
+// B01–B75. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
 #[tokio::test]
 async fn documentation_preview() {
     let mut config = Config::load("docs/preview.toml").unwrap();
@@ -162,8 +164,8 @@ async fn documentation_preview() {
         }
         count += 1;
     }
-    assert!(count >= 74);
-    // B45–B74. The published guide must describe the same editor operations as the feature index.
+    assert!(count >= 75);
+    // B45–B75. The published guide must describe the same editor operations as the feature index.
     for (path, marker) in [
         ("/blog/b43/", "buildImageDecorations"),
         ("/blog/b45/", "remember_workspace"),
@@ -263,11 +265,18 @@ async fn documentation_preview() {
         ("/blog/b73/", "inline_snapshot"),
         ("/blog/b73/", "snapshot.html"),
         ("/blog/b74/", "visitor_report"),
-        ("/blog/b74/", "visit_details_days"),
+        ("/blog/b74/", "visit_details = true"),
+        ("/blog/b74/", "최근 7일"),
+        ("/blog/b74/", "만료 없이"),
         ("/blog/b74/", "visit_log"),
         ("/blog/b74/", "region_views"),
         ("/blog/b74/", "Natural Earth"),
         ("/blog/b74/", "windows_visits.py"),
+        ("/blog/b75/", "visit_map_auto"),
+        ("/blog/b75/", "visit_destination"),
+        ("/blog/b75/", "서버 IP로 복원"),
+        ("/blog/b75/", "visit-map.test.mjs"),
+        ("/blog/b75/", "data:image/webp;base64,"),
     ] {
         assert!(
             request(&app, path, None, 200).await.contains(marker),
@@ -3161,7 +3170,7 @@ mod community {
 
     // B74. A TCP peer, a password form and an authorized read are distinct facts.
     #[tokio::test]
-    async fn b74_stored_visit_details_and_expiry() {
+    async fn b74_stored_visit_details() {
         let root = tempfile::tempdir().unwrap();
         let file = root.path().join("test.sqlite3");
         write(
@@ -3183,7 +3192,7 @@ mod community {
         config.content_dir = root.path().to_owned();
         config.database = Some(file.clone());
         config.base_url = "https://example.org".into();
-        config.visit_details_days = 7;
+        config.visit_details = Some(true);
         let (public, admin) = web::routers(
             config,
             theme::Theme::load(Path::new("themes/default")).unwrap(),
@@ -3223,22 +3232,27 @@ mod community {
                 ],
             );
         }
-        for route in ["/visit_log", "/visits", "/data/test.sqlite3"] {
+        for route in [
+            "/visit_log",
+            "/visit_destination",
+            "/visits",
+            "/data/test.sqlite3",
+        ] {
             call(&public, route, None, 404).await;
         }
         let admin_page = call(&admin, "/", None, 200).await;
-        assert!(admin_page.contains("7일간"));
+        assert!(admin_page.contains("만료 없이"));
         absent(&admin_page, &["10.2.3.4", "127.0.0.1", "do-not-store"]);
         let db = rusqlite::Connection::open(&file).unwrap();
-        let summary: (i64, i64, i64, i64, i64) = db
+        let summary: (i64, i64, i64, i64) = db
             .query_row(
-                "SELECT count(*), count(distinct ip), min(expires_at-visited_at), count(post_id),
+                "SELECT count(*), count(distinct ip), count(post_id),
              (SELECT sum(views) FROM region_views) FROM visit_log",
                 [],
-                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
             )
             .unwrap();
-        assert_eq!(summary, (4, 2, 7 * 86400, 3, 3));
+        assert_eq!(summary, (4, 2, 3, 3));
         let rows: Vec<String> = db.prepare("SELECT ip||','||path||','||kind||','||title||','||country FROM visit_log ORDER BY id")
             .unwrap().query_map([], |r| r.get(0)).unwrap().collect::<Result<_,_>>().unwrap();
         assert_eq!(
@@ -3250,25 +3264,126 @@ mod community {
                 "127.0.0.1,/blog/locked/,unlock,LockedTitle,로컬"
             ]
         );
-        db.execute(
-            "UPDATE visit_log SET expires_at = 0 WHERE kind='locked'",
-            [],
-        )
-        .unwrap();
+        db.execute("UPDATE visit_log SET visited_at=1", []).unwrap();
         call(&public, "/blog/", None, 200).await;
-        assert_eq!(
-            db.query_row("SELECT count(*) FROM visit_log", [], |r| r.get::<_, i64>(0))
-                .unwrap(),
-            4
-        );
-        db.execute("UPDATE visit_log SET expires_at = 0", [])
-            .unwrap();
         storage::Store::open(Some(&file), None).unwrap();
         assert_eq!(
             db.query_row("SELECT count(*) FROM visit_log", [], |r| r.get::<_, i64>(0))
                 .unwrap(),
-            0
+            5
         );
+    }
+
+    // B74. Old deadlines must have no effect, including when opening a site with collection off.
+    #[test]
+    fn b74_migration_preserves_all_rows_and_indexes() -> anyhow::Result<()> {
+        let root = tempfile::tempdir()?;
+        let file = root.path().join("visits.sqlite3");
+        let db = rusqlite::Connection::open(&file)?;
+        db.execute_batch(
+            "CREATE TABLE visit_log (
+                id INTEGER PRIMARY KEY, visited_at INTEGER NOT NULL, expires_at INTEGER NOT NULL,
+                ip TEXT NOT NULL, country TEXT NOT NULL, country_code TEXT, region TEXT, city TEXT NOT NULL,
+                latitude REAL, longitude REAL, path TEXT NOT NULL, post_id TEXT, title TEXT NOT NULL, kind TEXT NOT NULL);
+             CREATE INDEX visit_expiry ON visit_log(expires_at);
+             INSERT INTO visit_log(id,visited_at,expires_at,ip,country,city,path,title,kind) VALUES
+                (8,1,2,'192.0.2.1','a','b','/old/','first','post'),
+                (12,3,unixepoch()+86400,'192.0.2.2','c','d','/recent/','second','page');"
+        )?;
+        for _ in 0..2 {
+            let store = storage::Store::open(Some(&file), None)?;
+            let columns: String = db.query_row(
+                "SELECT group_concat(name) FROM pragma_table_info('visit_log')",
+                [],
+                |row| row.get(0),
+            )?;
+            assert_eq!(
+                columns,
+                "id,visited_at,ip,country,country_code,region,city,latitude,longitude,path,post_id,title,kind"
+            );
+            let fields: String = db.query_row(
+                "SELECT group_concat(id||','||visited_at||','||path||','||title,'|' ORDER BY id) FROM visit_log WHERE id<=12",
+                [], |row| row.get(0))?;
+            assert_eq!(fields, "8,1,/old/,first|12,3,/recent/,second");
+            store.record(
+                "127.0.0.1".parse()?,
+                Some(storage::Visit {
+                    path: "/".into(),
+                    post_id: None,
+                    title: String::new(),
+                    kind: "page",
+                }),
+            )?;
+        }
+        assert_eq!(
+            db.query_row("SELECT count(*) FROM visit_log", [], |r| r.get::<_, u32>(0))?,
+            4
+        );
+        assert_eq!(db.query_row("SELECT count(*) FROM pragma_index_list('visit_log') WHERE name IN ('visit_time','visit_ip','visit_post')", [], |r| r.get::<_, u32>(0))?, 3);
+        Ok(())
+    }
+
+    #[test]
+    fn b74_collection_config_and_b75_external_lookup_are_opt_in() {
+        let root = tempfile::tempdir().unwrap();
+        let file = root.path().join("test.toml");
+        let source = include_str!("../config.example.toml");
+        let parse = |setting: &str| {
+            fs::write(&file, source.replace("visit_details = false", setting)).unwrap();
+            Config::load(file.to_str().unwrap())
+        };
+        for setting in ["", "visit_details = false", "visit_details_days = 0"] {
+            let cfg = parse(setting).unwrap();
+            assert!(!cfg.records_visits() && !cfg.visit_map_auto);
+        }
+        for setting in ["visit_details_days = 30", "visit_details = true"] {
+            let cfg = parse(setting).unwrap();
+            assert!(cfg.records_visits() && !cfg.visit_map_auto);
+        }
+        for setting in [
+            "visit_details_days = -1",
+            "visit_details = 1",
+            "visit_details = false\nvisit_details_days = 30",
+        ] {
+            assert!(parse(setting).is_err());
+        }
+    }
+
+    // B75. The destination never contributes to page counts and stores no server IP.
+    #[test]
+    fn b75_server_destination_is_separate() -> anyhow::Result<()> {
+        let root = tempfile::tempdir()?;
+        let file = root.path().join("test.sqlite3");
+        let mmdb = Path::new("data/city.mmdb");
+        let store = storage::Store::open(Some(&file), mmdb.is_file().then_some(mmdb))?;
+        let db = rusqlite::Connection::open(&file)?;
+        let fields: String = db.query_row(
+            "SELECT group_concat(name) FROM pragma_table_info('visit_destination')",
+            [],
+            |r| r.get(0),
+        )?;
+        assert_eq!(fields, "id,latitude,longitude,city");
+        if mmdb.is_file() {
+            for _ in 0..2 {
+                assert!(store.set_destination(Some("8.8.8.8".parse()?))?);
+            }
+            assert_eq!(
+                db.query_row("SELECT count(*) FROM visit_destination", [], |r| r
+                    .get::<_, u32>(0))?,
+                1
+            );
+        }
+        for ip in [Some("10.0.0.1".parse()?), None, Some("::1".parse()?)] {
+            assert!(!store.set_destination(ip)?);
+        }
+        for table in ["visit_log", "region_views", "visit_destination"] {
+            assert_eq!(
+                db.query_row(&format!("SELECT count(*) FROM {table}"), [], |r| r
+                    .get::<_, u32>(0))?,
+                0
+            );
+        }
+        Ok(())
     }
 
     // B11, B74
@@ -3310,7 +3425,6 @@ mod community {
                         post_id: None,
                         kind: "page",
                     }),
-                    1,
                 )
                 .unwrap();
             let regions = store.regions().unwrap();

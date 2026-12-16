@@ -10,3 +10,8 @@
 __pycache__/
 
 /.previous-blog/
+
+# B75. Installed GeoIP data is separate from source and release packages.
+*.mmdb
+*.mmdb.gz
+dbip-city-*.csv*

@@ -120,6 +120,7 @@ def exercise(ui, engine, site, sftp, ports, served, jobs, aliases):
 
     if engine == "innk":
         ui.button("방문 통계").click()
+        expect(ui.page.get_by_label("통계 기간")).to_have_value("7")
         expect(ui.page.get_by_test_id("unique-visitors")).to_have_text("1")
         expect(ui.page.get_by_role("tabpanel", name="방문 통계")).to_contain_text("내부 네트워크")
         ui.button("방문 통계 탭 닫기").click()

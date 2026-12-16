@@ -136,6 +136,9 @@ def package(sites, install=None, plugins=None):
     try:
         with zipfile.ZipFile(temporary, "w", zipfile.ZIP_DEFLATED, compresslevel=4) as archive:
             for path, name in sources(hugo, sites, plugins):
+                # B75. Reject location databases copied into a theme's static files.
+                if ".mmdb" in name.lower() or "dbip-city" in name.lower():
+                    raise ValueError(f"Keep the location database outside the preview ZIP: {name}")
                 if not path.is_file():
                     raise FileNotFoundError(path)
                 if name.endswith(("/layouts/partials/head.html", "/layouts/partials/search.html")):

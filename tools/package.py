@@ -38,6 +38,9 @@ def package():
         archive = Path(tmp) / name
         with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as output:
             for file in sorted(stage.rglob("*")):
+                # B75. MMDB is supplied separately by the site operator.
+                if ".mmdb" in file.name.lower() or "dbip-city" in file.name.lower():
+                    raise ValueError(f"Keep the location database outside the release: {file.name}")
                 output.write(file, file.relative_to(stage))
         archive.replace(TARGET / name)
     print(TARGET / name)

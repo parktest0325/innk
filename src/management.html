@@ -24,7 +24,7 @@
         {% endfor %}
         </tbody>
       </table>
-      <p>{% if visit_details_days %}INN 통계용 IP와 방문 경로를 {{ visit_details_days }}일간 저장합니다.{% else %}새 방문의 IP 원문은 저장하지 않습니다.{% endif %} {% if geo_enabled %}<a href="https://db-ip.com">IP Geolocation by DB-IP</a>{% else %}위치 데이터가 없어 외부 접속은 미확인으로 표시됩니다.{% endif %}</p>
+      <p>{% if visit_details %}INN 통계용 IP와 방문 경로를 만료 없이 저장합니다.{% else %}새 방문의 IP 원문은 저장하지 않습니다.{% endif %} {% if geo_enabled %}<a href="https://db-ip.com">IP Geolocation by DB-IP</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>{% else %}위치 데이터가 없어 외부 접속은 미확인으로 표시됩니다.{% endif %}</p>
     </section>
     <section id="post-views">
       <details>

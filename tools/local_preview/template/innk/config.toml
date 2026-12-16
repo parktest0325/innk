@@ -6,8 +6,10 @@ content_dir = "content"
 theme = "default"
 hot_reload = true
 database = "data/blog.sqlite3"
-# B74. 테스트용 상세 방문 기록. 기존 설치의 기본값은 0입니다.
-visit_details_days = 30
+# B74. 상세 수집을 켜면 IP와 방문 경로를 만료 없이 저장합니다. INN에서 처음 보는 범위는 최근 7일입니다.
+visit_details = true
+# B75. 상세 수집과 geoip_db를 켠 경우 서버의 외부 IP를 ipify로 확인해 지도 도착점을 추정합니다.
+visit_map_auto = true
 # geoip_db = "data/city.mmdb"
 management_port = 8092
 post_password_hash = "$argon2id$v=19$m=19456,t=2,p=1$PD97QhT0/X6NCKBEVUYavQ$GXOYSg9ojyauhQAOhSf/oHXU+Ce+Mxf4ntvT9gUf9Ro"

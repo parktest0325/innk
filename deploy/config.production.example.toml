@@ -9,8 +9,10 @@ hot_reload = false
 # protected: true를 쓰는 경우 innk hash-password --shared 출력 한 줄을 여기에 추가합니다.
 # post_password_hash = "<운영용 Argon2id 해시>"
 database = "data/blog.sqlite3"
-# B74. 0이면 IP와 방문 경로는 기록하지 않습니다. 프록시 환경에서는 연결 상대를 확인하세요.
-visit_details_days = 0
+# B74. 상세 수집을 켜면 IP와 방문 경로를 만료 없이 저장합니다. INN에서 처음 보는 범위는 최근 7일입니다.
+visit_details = false
+# B75. 상세 수집과 geoip_db를 켠 경우 서버의 외부 IP를 ipify로 확인해 지도 도착점을 추정합니다.
+visit_map_auto = false
 # geoip_db = "data/city.mmdb"
 management_port = 8090
 

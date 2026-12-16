@@ -112,13 +112,13 @@ def verify_visit_history(folder, port):
     with closing(sqlite3.connect(db.as_uri() + "?mode=ro", uri=True)) as con:
         kinds = {row[0] for row in con.execute("SELECT DISTINCT kind FROM visit_log")}
         assert kinds == {"page", "post", "locked", "unlock"}, kinds
-        assert con.execute("SELECT DISTINCT expires_at - visited_at FROM visit_log").fetchall() == [(30 * 86400,)]
+        assert "expires_at" not in {row[1] for row in con.execute("PRAGMA table_info(visit_log)")}
         assert con.execute("SELECT DISTINCT ip,city FROM visit_log").fetchall() == [("127.0.0.1", "내부 네트워크")]
         assert not con.execute("SELECT 1 FROM visit_log WHERE instr(path, '?') OR path = '/rss.xml'").fetchone()
         assert con.execute("SELECT count(*) FROM visit_log WHERE kind='unlock'").fetchone()[0] == 1
     for path in ("/visits", "/visit_log", "/data/blog.sqlite3", "/data/city.mmdb"):
         fetch(port, path, 404)
-    print("B74 OK - persisted peer and paths, retention, denied direct database access")
+    print("B74 OK - persisted peer and paths, no expiration, denied direct database access")
 
 
 def verify(folder):
@@ -153,6 +153,8 @@ def verify(folder):
         for item in archive.namelist():
             assert not item.startswith(("run/", "innk/data/", "INN.plugins/")), item
             assert ".inn_config" not in item and ".sqlite" not in item
+            # B75. City databases belong to the installation, even with bundled themes.
+            assert ".mmdb" not in item.lower() and "dbip-city" not in item.lower(), item
         archive.extractall(folder)
     for name in ["INN.local.exe", "bin/innk.exe", "bin/hugo.exe", "start.cmd", "stop.cmd"]:
         assert (folder / name).is_file(), name
