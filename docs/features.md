@@ -93,6 +93,7 @@
 | [B83](#b83) | [INN 공개 범위 순환과 잠금 종류 선택](implementation/b83.md) | [PostAction · show, key](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/topbar/PostAction.svelte), [PostVisibility · choose](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/topbar/PostVisibility.svelte), [PostProtection · choose](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/topbar/PostProtection.svelte), [PostLabel](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/PostLabel.svelte), [PostLock · of](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/mod.rs), [search](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/search.rs) | [상태 갱신](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/content-tree.test.mjs), [목록과 검색](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/workspace.rs), [Windows 앱·innk](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_visibility.py), [원격 에이전트](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/agent_binary.py) |
 | [B84](#b84) | [큰 Wayback 보관본 전송](implementation/b84.md) | [Post::read](../src/posts.rs), [render](../src/markdown.rs), [Snapshot::open · html](../src/snapshot.rs), [article · projects](../src/web.rs), [inject](../src/reload.rs) | [b84_large_snapshot_stream · b84_project_snapshots_follow_their_own_links · documentation_preview](../src/tests.rs) |
 | [B85](#b85) | [Windows INN의 SSH 키 교환 호환성](implementation/b85.md) | [MSVC 빌드 설정](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/.cargo/config.toml), [open_session](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/ssh_service.rs) | [b85_windows_ssh_supports_ecdh](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/ssh_service.rs), [두 사이트 연결](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_multisite.py), [문서 확인](../src/tests.rs) |
+| [B86](#b86) | [글과 프로젝트에서 카테고리로 연결](implementation/b86.md) | [resolve · search_text](../src/markdown.rs), [Catalog::has_category](../src/posts/listing.rs), [visible_absolute](../src/posts.rs) | [b86_markdown_category_links_follow_public_menu](../src/tests.rs) |
 
 ## B01
 
@@ -452,6 +453,10 @@ innk 글에서 공개 범위와 자물쇠 아이콘을 우클릭하거나 `Shift
 ## B85
 
 Windows용 INN이 SSH 연결을 시작할 때 서버와 ECDH 방식으로 키를 교환할 수 있습니다. 기존에 저장한 서버 정보와 글 관리 방식은 유지됩니다.
+
+## B86
+
+글과 프로젝트의 Markdown에서 `/blog/?category=개발%2FRust`처럼 도메인 없이 카테고리로 연결합니다. 공개된 일반 글이 없는 분류로 연결된 링크와 문구는 화면과 검색 본문에서 제외합니다.
 
 ## 변경 기록 방법
 

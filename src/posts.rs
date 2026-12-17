@@ -259,8 +259,14 @@ impl Catalog {
             return false;
         };
         let key = path.trim_matches('/');
+        // B86. A same-site category URL must still point to a public menu entry.
+        if key == "blog" {
+            return url
+                .query_pairs()
+                .all(|(k, v)| k != "category" || self.has_category(&v));
+        }
         let route = format!("{key}/");
-        if matches!(key, "" | "blog" | "projects" | "guestbook") || self.get(&route).is_some() {
+        if matches!(key, "" | "projects" | "guestbook") || self.get(&route).is_some() {
             return true;
         }
         if key == "_share" || key.starts_with("blog/") || key.starts_with("projects/") {

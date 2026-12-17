@@ -164,6 +164,11 @@ impl Catalog {
         self.selected(&self.order.recent)
     }
 
+    // B86. Use the menu index, which omits private, draft and protected posts.
+    pub fn has_category(&self, path: &str) -> bool {
+        self.order.categories.contains_key(path)
+    }
+
     pub fn projects(&self) -> impl Iterator<Item = &Post> {
         self.order.projects.iter().map(|&idx| &self.posts[idx])
     }

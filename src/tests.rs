@@ -278,7 +278,7 @@ async fn innk_editor_workspace() {
     assert!(xml.contains("<link>https://example.org/blog/notes/guide/</link>"));
 }
 
-// B01–B85. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
+// B01–B86. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
 #[tokio::test]
 async fn documentation_preview() {
     let mut config = Config::load("docs/preview.toml").unwrap();
@@ -328,8 +328,8 @@ async fn documentation_preview() {
         }
         count += 1;
     }
-    assert!(count >= 85);
-    // B45–B85. The published guide must describe the same operations as the feature index.
+    assert!(count >= 86);
+    // B45–B86. The published guide must describe the same operations as the feature index.
     for (path, marker) in [
         ("/blog/b43/", "buildImageDecorations"),
         ("/blog/b45/", "remember_workspace"),
@@ -476,6 +476,10 @@ async fn documentation_preview() {
         ("/blog/b85/", "LIBSSH2_ECDSA_WINCNG"),
         ("/blog/b85/", "open_session"),
         ("/blog/b85/", "b85_windows_ssh_supports_ecdh"),
+        (
+            "/blog/b86/",
+            "b86_markdown_category_links_follow_public_menu",
+        ),
     ] {
         assert!(
             request(&app, path, None, 200).await.contains(marker),
@@ -803,6 +807,81 @@ async fn hot_reload() {
         &request(&app, "/rss.xml", None, 200).await,
         &["/_reload.js", "PrivateBody"],
     );
+}
+
+// B86. Imported project links must work before and after a domain switch.
+#[tokio::test]
+async fn b86_markdown_category_links_follow_public_menu() {
+    let (dir, router) = fixture();
+    let root = dir.path();
+    let body = r#"Intro [RelatedLabel](/blog/?category=dev%2FC%2B%2B+%26+Rust#part)
+[ParentLabel](/blog/?category=dev)
+[AbsoluteLabel](https://example.org/blog/?category=dev)
+[ExternalLabel](https://elsewhere.org/blog/?category=other)
+[UnknownLabel](/blog/?category=unknown)
+[DuplicateLabel](/blog/?category=dev&category=unknown)
+[WrongLabel](/blog/hidden/?category=dev)"#;
+    write(
+        root,
+        "ref.md",
+        "title: ReferencingPage\nvisibility: public",
+        body,
+    );
+    write(
+        root,
+        "projects/demo.md",
+        "title: Demo\nvisibility: public",
+        body,
+    );
+    let id = uuid::Uuid::new_v4();
+    let publish = |meta: &str| {
+        write(
+            root,
+            "guide.md",
+            &format!("id: {id}\ntitle: Guide\ncategory: dev/C++ & Rust\n{meta}"),
+            "guide contents",
+        )
+    };
+    publish("visibility: public");
+    let category = "/blog/?category=dev%2FC%2B%2B+%26+Rust";
+    assert!(
+        request(&router, category, None, 200)
+            .await
+            .contains("Guide")
+    );
+    for path in ["/blog/ref/", "/projects/", "/projects/demo/"] {
+        let page = request(&router, path, None, 200).await;
+        assert!(page.contains(&format!(r#"href="{category}#part">RelatedLabel</a>"#)));
+        assert!(page.contains(r#"href="/blog/?category=dev">ParentLabel</a>"#));
+        assert!(page.contains("AbsoluteLabel") && page.contains("ExternalLabel"));
+        absent(&page, &["UnknownLabel", "DuplicateLabel", "WrongLabel"]);
+    }
+    let query = "/blog/?q=RelatedLabel";
+    assert!(
+        request(&router, query, None, 200)
+            .await
+            .contains("ReferencingPage")
+    );
+    for meta in [
+        "visibility: private",
+        "visibility: draft",
+        &format!("visibility: public\npassword_hash: {}", hash()),
+    ] {
+        publish(meta);
+        request(&router, category, None, 404).await;
+        for path in ["/blog/ref/", "/projects/", "/projects/demo/"] {
+            let page = request(&router, path, None, 200).await;
+            assert!(page.contains("ExternalLabel"));
+            absent(
+                &page,
+                &["RelatedLabel", "ParentLabel", "AbsoluteLabel", category],
+            );
+        }
+        absent(
+            &request(&router, query, None, 200).await,
+            &["ReferencingPage"],
+        );
+    }
 }
 
 // B14

@@ -251,6 +251,14 @@ fn resolve(href: &str, source: &Path, catalog: &Catalog) -> Option<String> {
         return catalog.visible_absolute(href).then(|| href.to_owned());
     }
     let (path, fragment) = href.split_at(href.find('#').unwrap_or(href.len()));
+    // B86. Keep category links independent of the deployment host. Decode the
+    // query only after splitting it so an encoded '&' stays part of the label.
+    if let Some(query) = path.strip_prefix("/blog/?") {
+        let mut fields = url::form_urlencoded::parse(query.as_bytes());
+        let (key, value) = fields.next()?;
+        return (key == "category" && fields.next().is_none() && catalog.has_category(&value))
+            .then(|| href.to_owned());
+    }
     let path = percent_decode_str(path).decode_utf8().ok()?;
     let url = match path.as_ref() {
         "/" | "/blog/" | "/rss.xml" | "/projects/" | "/guestbook/" => path.as_ref(),
