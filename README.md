@@ -43,7 +43,7 @@ python tools/local_preview/check.py
 
 탭 오른쪽의 [사이트 보기](docs/implementation/b48.md)는 현재 글 주소를 엽니다. 글이 없을 때만 홈으로 이동합니다. 오른쪽에 [글 속성](docs/implementation/b49.md), 공개 범위, 비밀번호 보호와 사이트 보기를 아이콘으로 표시합니다. 마우스를 올리거나 Tab으로 이동하면 설명이 나옵니다. 본문을 더블 클릭해 편집하고 이미지는 붙여넣습니다. 변경 사항은 5초마다 자동 저장됩니다. `Ctrl+S`로 [저장 창](docs/implementation/b65.md)을 열면 결정을 기다리는 동안 자동 저장이 멈춥니다. 글을 닫을 때 **저장**, **저장 안 함**, **취소**를 선택할 수 있습니다.
 
-이미지를 누르면 [정렬, 너비, 대체 문구와 설명](docs/implementation/b59.md)을 편집하거나 파일을 교체할 수 있습니다. **본문에서 제거**는 원본 파일을 남깁니다. 새 Hugo 이미지는 [글별 정적 폴더](docs/implementation/b58.md)에 저장합니다. Hugo의 정적 파일은 공개되므로 보호할 이미지는 innk 글에 첨부하세요.
+이미지를 누르면 [정렬, 너비, 대체 문구와 설명](docs/implementation/b59.md)을 편집하거나 파일을 교체할 수 있습니다. innk에서는 [붙여넣은 파일](docs/implementation/b88.md)을 `글이름.assets/` 또는 `index.md` 옆의 `images/`에 저장합니다. 글을 옮기거나 이름을 바꾸면 첨부도 함께 이동합니다. 교체하거나 **본문에서 제거**한 뒤 저장하면 마지막 참조가 사라진 전용 첨부 파일도 지웁니다. 새 Hugo 이미지는 [글별 정적 폴더](docs/implementation/b58.md)에 저장합니다. Hugo의 정적 파일은 공개되므로 보호할 이미지는 innk 글에 첨부하세요.
 
 편집 중 **Ctrl+.** 또는 **⌘+.**나 하단의 웃는 얼굴로 [커서 아래](docs/implementation/b64.md)에서 [이모지와 특수문자](docs/implementation/b60.md)를 검색합니다. 즐겨찾기 → 최근 → 전체 순으로 항목이 있는 탭이 먼저 열립니다. 방향키나 마우스로 고르면 [본문에서 미리 볼 수 있습니다](docs/implementation/b66.md). Enter로 확정하고 Esc로 취소합니다. `:rocket:`은 🚀로 입력됩니다. 코드 블록과 인라인 코드에서는 짧은 이름이 그대로 유지됩니다.
 

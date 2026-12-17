@@ -95,6 +95,7 @@
 | [B85](#b85) | [Windows INN의 SSH 키 교환 호환성](implementation/b85.md) | [MSVC 빌드 설정](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/.cargo/config.toml), [open_session](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/ssh_service.rs) | [b85_windows_ssh_supports_ecdh](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/ssh_service.rs), [두 사이트 연결](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_multisite.py), [문서 확인](../src/tests.rs) |
 | [B86](#b86) | [글과 프로젝트에서 카테고리로 연결](implementation/b86.md) | [resolve · search_text](../src/markdown.rs), [Catalog::has_category](../src/posts/listing.rs), [visible_absolute](../src/posts.rs) | [b86_markdown_category_links_follow_public_menu](../src/tests.rs) |
 | [B87](#b87) | [이미지 파일 요청과 열람 권한](implementation/b87.md) | [Image::resolve · response](../src/images.rs), [image · article](../src/web.rs), [grant_images](../src/login.rs), [for_image](../src/reload.rs) | [b87_file_images_follow_the_current_article · shared_read_is_scoped_and_revocable](../src/tests.rs), [로컬과 SSH](../tools/local_preview/sites.py) |
+| [B88](#b88) | [INN에서 이미지 붙여넣기와 이동·삭제](implementation/b88.md) | [handlePaste · attach](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte), [imageChange](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/frontmatter.ts), [image_changes · finish_images · discard_images](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/assets.rs), [move_post](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/move_post.rs), [remove_entry](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/entries.rs) | [b88_upload_move_replace_undo_and_delete](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/workspace.rs), [삽입 위치](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/frontmatter.test.mjs), [Windows 앱](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_attachments.py), [문서 미리보기](../src/tests.rs) |
 
 ## B01
 
@@ -462,6 +463,10 @@ Windows용 INN이 SSH 연결을 시작할 때 서버와 ECDH 방식으로 키를
 ## B87
 
 본문에는 이미지 주소만 넣습니다. `GET /images/{글별 키}/{파일명}`은 현재 글이 참조하는 파일만 내려줍니다. 비공개·보호 글의 이미지는 해당 글을 열람한 브라우저에서만 볼 수 있습니다. 초안과 권한 없는 요청은 404입니다. 기본 테마 아이콘은 `/favicon.svg`에서 받습니다.
+
+## B88
+
+INN에서 innk 글에 붙여넣은 이미지는 `글이름.assets/` 또는 `index.md` 옆의 `images/`에 저장합니다. 글을 옮기거나 이름을 바꾸면 전용 폴더와 본문 링크도 따라갑니다. 교체·제거 후 저장할 때 마지막 참조가 사라진 첨부를 정리하며 같은 편집 화면에서 실행 취소하면 복원할 수 있습니다. 글을 삭제할 때는 전용 폴더에 다른 글이나 알 수 없는 파일이 없는지 먼저 확인합니다.
 
 ## 변경 기록 방법
 
