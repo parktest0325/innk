@@ -63,6 +63,7 @@
 - [x] **CMS-44 · [INN 왼쪽 도구 버튼에서 열린 탭 확인하기](../implementation/b78.md)** 도구 버튼 옆에 현재 탭은 파란 선, 열려 있는 다른 탭은 회색 선을 표시합니다. [테마와 탭 전환 검사](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_capabilities.py)
 - [x] **CMS-45 · [INN 자물쇠와 보호 글 표시](../implementation/b79.md)** 공통·개별 비밀번호 설정과 해제, 탐색기와 검색 결과의 보호 표시, [변경분 전송 확인](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_agent.py)
 - [x] **CMS-46 · [공개·숨김·초안 바로 선택](../implementation/b80.md)** 하나의 아이콘으로 원하는 상태를 직접 선택합니다. [원격 저장과 공개 응답](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_visibility.py)
+- [x] **CMS-47 · [상태 순환과 잠금 종류 선택](../implementation/b83.md)** 왼쪽 클릭으로 공개 범위를 바꾸고 우클릭으로 공개 범위나 잠금 종류를 고릅니다. [탐색기·검색 결과](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/PostLabel.svelte)와 [실제 앱 검사](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_visibility.py)
 
 ## 후속 판단
 

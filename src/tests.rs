@@ -328,8 +328,8 @@ async fn documentation_preview() {
         }
         count += 1;
     }
-    assert!(count >= 82);
-    // B45–B82. The published guide must describe the same editor operations as the feature index.
+    assert!(count >= 83);
+    // B45–B83. The published guide must describe the same editor operations as the feature index.
     for (path, marker) in [
         ("/blog/b43/", "buildImageDecorations"),
         ("/blog/b45/", "remember_workspace"),
@@ -465,6 +465,11 @@ async fn documentation_preview() {
         ("/blog/b82/", "matching_protected"),
         ("/blog/b82/", "share_keys"),
         ("/blog/b82/", "data:image/png;base64,"),
+        ("/blog/b83/", "공개 → 숨김 → 초안 → 공개"),
+        ("/blog/b83/", "PostAction"),
+        ("/blog/b83/", "PostLabel"),
+        ("/blog/b83/", "search_closed_folder"),
+        ("/blog/b83/", "data:image/png;base64,"),
     ] {
         assert!(
             request(&app, path, None, 200).await.contains(marker),

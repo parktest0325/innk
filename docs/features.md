@@ -90,6 +90,7 @@
 | [B80](#b80) | [INN에서 공개·숨김·초안 전환](implementation/b80.md) | [PostVisibility · choose](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/topbar/PostVisibility.svelte), [togglePublication](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/frontmatter.ts), [saveMetadata · mergeSavedHeader](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte) | [YAML 전환](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/frontmatter.test.mjs), [Windows 화면과 실제 응답](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_visibility.py) |
 | [B81](#b81) | [공개 글에서 비공개·초안 링크 제외](implementation/b81.md) | [Catalog · visible_absolute](../src/posts.rs), [resolve · render · search_text](../src/markdown.rs), [article](../src/web.rs), [CatalogCache · for_site](../src/reload.rs) | [public_links_follow_visibility_without_title_or_url_leaks](../src/tests.rs) |
 | [B82](#b82) | [지원서용 보호 글 공유 링크](implementation/b82.md) | [issue · redeem · revoke](../src/web/sharing.rs), [issue_share · share_keys](../src/storage/shares.rs), [matching_protected · shared_pages](../src/posts.rs), [set_share](../src/login.rs), [발급 화면](../src/web/shares.html), [열람 시작](../src/web/join.js), [공유 목록](../themes/default/index.html) | [shared_read_is_scoped_and_revocable](../src/tests.rs), [만료](../src/storage/shares.rs) |
+| [B83](#b83) | [INN 공개 범위 순환과 잠금 종류 선택](implementation/b83.md) | [PostAction · show, key](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/topbar/PostAction.svelte), [PostVisibility · choose](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/topbar/PostVisibility.svelte), [PostProtection · choose](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/topbar/PostProtection.svelte), [PostLabel](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/PostLabel.svelte), [PostLock · of](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/mod.rs), [search](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/search.rs) | [상태 갱신](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/content-tree.test.mjs), [목록과 검색](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/workspace.rs), [Windows 앱·innk](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_visibility.py), [원격 에이전트](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/agent_binary.py) |
 
 ## B01
 
@@ -424,11 +425,11 @@ INN 왼쪽에서 터미널, 원격 파일 탐색기, 플러그인, 방문 통계
 
 ## B79
 
-innk의 탭 오른쪽 자물쇠로 공통 비밀번호를 적용하거나 해제합니다. 공통 설정이 없으면 개별 비밀번호를 입력합니다. 글 속성에서도 개별 비밀번호를 설정·변경할 수 있습니다. 왼쪽 탐색기와 검색 결과에는 보라색 파일명과 자물쇠로 보호 글을 구분합니다.
+innk의 탭 오른쪽 자물쇠로 공통 비밀번호를 적용하거나 해제합니다. 공통 설정이 없으면 개별 비밀번호를 입력합니다. 글 속성에서도 개별 비밀번호를 설정·변경할 수 있습니다. 왼쪽 탐색기와 검색 결과에는 [공용과 개인 잠금](#b83)을 구분해 표시합니다.
 
 ## B80
 
-innk의 공개 범위 아이콘을 누르고 **공개**, **숨김**, **초안** 중 하나를 선택합니다. 다른 상태를 거치지 않고 선택한 값만 저장합니다. 파일 위치와 보호 설정은 유지합니다. 숨긴 글은 직접 주소로 접근할 수 있고 초안은 404로 응답합니다.
+innk의 공개 범위 아이콘은 한 번 누를 때마다 **공개 → 숨김 → 초안 → 공개** 순서로 바뀝니다. [우클릭](#b83)하면 중간 단계를 거치지 않고 선택한 값만 저장합니다. 파일 위치와 보호 설정은 유지합니다. 숨긴 글은 직접 주소로 접근할 수 있고 초안은 404로 응답합니다.
 
 ## B81
 
@@ -437,6 +438,10 @@ innk의 공개 범위 아이콘을 누르고 **공개**, **숨김**, **초안** 
 ## B82
 
 로컬 관리의 `/shares/`에서 비밀번호가 같은 공개 보호 글과 공개 보호 프로젝트를 묶어 한시적으로 공유합니다. `/_share/`가 발급 코드를 별도 열람 쿠키로 교환합니다. 발급 후 새로 쓴 글, 비공개 글과 초안은 제외합니다. 관리자는 링크별로 취소할 수 있고 방문자는 `POST /_share/end`로 열람을 끝낼 수 있습니다.
+
+## B83
+
+innk 글에서 공개 범위와 자물쇠 아이콘을 우클릭하거나 `Shift+F10`으로 열어 상태를 직접 선택합니다. 왼쪽 목록과 검색 결과에는 초안은 청록색 연필, 공용 잠금은 보라색 자물쇠, 개인 잠금은 분홍색 열쇠 구멍이 있는 자물쇠로 표시합니다. 글 하나에 공개 범위와 잠금 표시가 함께 나옵니다.
 
 ## 변경 기록 방법
 
