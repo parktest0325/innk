@@ -97,6 +97,7 @@ tags: [산책, 일상]
 - [이미지](docs/implementation/b19.md)가 많은 글은 `산책/index.md`와 `산책/images/walk.png`를 함께 두고 `![풍경](images/walk.png)`로 연결하세요. 기존처럼 `index.md` 옆에 두어도 됩니다. 단일 `산책.md`는 `![풍경](산책.assets/walk.png)`를 사용합니다. PNG, JPEG, GIF, WebP, SVG는 허용된 본문 안에만 포함됩니다. 외부 HTTPS 이미지는 원래 서버의 공개 범위를 따릅니다.
 - [이미지 너비](docs/implementation/b39.md)는 `![풍경](images/walk.png "산책길"){width=80% max-width=480px align=right}`처럼 지정합니다. `align`은 `left`, `center`, `right` 중 하나이며 기본 테마는 단독 이미지의 설명을 아래에 표시합니다. `width`와 `max-width`는 따로 쓸 수 있습니다. 기본 테마는 이미지 비율을 유지하고 본문 폭을 넘지 않게 표시합니다.
 - Markdown 제목으로 [목차](docs/implementation/b21.md)를 자동 생성합니다. 테마의 `post.html`에서 `toc`의 `level`, `title`, `id`를 이용해 원하는 위치에 배치하세요.
+- [Wayback 보관본](docs/implementation/b84.md)은 `index.md`와 같은 폴더에 있는 INN Wayback v3 형식의 `snapshot.html`입니다. 본문에서 `[보관본 내려받기](./snapshot.html)`로 연결합니다. 서버는 12 MiB가 넘는 기존 보관본도 글을 열 때 함께 전송합니다. 브라우저는 원본 크기의 약 4/3에 해당하는 Base64 데이터를 받습니다.
 
 ## 시리즈
 

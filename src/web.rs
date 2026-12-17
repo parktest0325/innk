@@ -508,7 +508,8 @@ async fn article(
                 Some(id) => blog.store.with_post_views(id, increment, render)?,
                 None => render(None)?,
             };
-            (new_guest.map(axum::Extension), Html(page)).into_response()
+            // B84. Send the attachment only after the post and its template succeeded.
+            (new_guest.map(axum::Extension), crate::snapshot::html(page, document.snapshot)).into_response()
         } else {
             let failed = password.is_some() || submission.is_some();
             let status = if failed {
@@ -624,12 +625,15 @@ async fn sign(
 async fn projects(State(blog): App, headers: HeaderMap) -> Response {
     with_posts(blog, move |blog, posts| {
         let shared_pages = blog.shared_pages(posts, &headers)?;
+        let mut snapshots = Vec::new();
         let projects: Vec<_> = posts
             .projects()
             .map(|p| {
-                context! {
-                    entry => p.entry, body => p.read(posts, None, None, None).map(|d| d.html)
-                }
+                let body = p.read(posts, None, None, None).map(|document| {
+                    snapshots.extend(document.snapshot);
+                    document.html
+                });
+                context! { entry => p.entry, body }
             })
             .collect();
         let page = blog.theme().render(
@@ -639,7 +643,7 @@ async fn projects(State(blog): App, headers: HeaderMap) -> Response {
                 seo => blog.meta("/projects/", "프로젝트", &format!("{}의 개인 프로젝트 소개", blog.config.site_title), None)
             },
         )?;
-        Ok(Html(page).into_response())
+        Ok(crate::snapshot::html(page, snapshots))
     })
     .await
 }

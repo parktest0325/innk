@@ -6,6 +6,7 @@ mod markdown;
 mod navigation;
 mod posts;
 mod reload;
+mod snapshot;
 mod spam;
 mod storage;
 mod theme;

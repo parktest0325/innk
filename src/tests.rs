@@ -278,7 +278,7 @@ async fn innk_editor_workspace() {
     assert!(xml.contains("<link>https://example.org/blog/notes/guide/</link>"));
 }
 
-// B01–B82. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
+// B01–B85. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
 #[tokio::test]
 async fn documentation_preview() {
     let mut config = Config::load("docs/preview.toml").unwrap();
@@ -328,8 +328,8 @@ async fn documentation_preview() {
         }
         count += 1;
     }
-    assert!(count >= 83);
-    // B45–B83. The published guide must describe the same editor operations as the feature index.
+    assert!(count >= 85);
+    // B45–B85. The published guide must describe the same operations as the feature index.
     for (path, marker) in [
         ("/blog/b43/", "buildImageDecorations"),
         ("/blog/b45/", "remember_workspace"),
@@ -426,7 +426,7 @@ async fn documentation_preview() {
         ("/blog/b72/", "windows_deploy_theme.py"),
         ("/blog/b73/", "Archive URL"),
         ("/blog/b73/", "Manage Archives"),
-        ("/blog/b73/", "inline_snapshot"),
+        ("/blog/b73/", "Snapshot::open"),
         ("/blog/b73/", "snapshot.html"),
         ("/blog/b74/", "visitor_report"),
         ("/blog/b74/", "visit_details = true"),
@@ -470,6 +470,12 @@ async fn documentation_preview() {
         ("/blog/b83/", "PostLabel"),
         ("/blog/b83/", "search_closed_folder"),
         ("/blog/b83/", "data:image/png;base64,"),
+        ("/blog/b84/", "Snapshot::open"),
+        ("/blog/b84/", "48 KiB"),
+        ("/blog/b84/", "b84_large_snapshot_stream"),
+        ("/blog/b85/", "LIBSSH2_ECDSA_WINCNG"),
+        ("/blog/b85/", "open_session"),
+        ("/blog/b85/", "b85_windows_ssh_supports_ecdh"),
     ] {
         assert!(
             request(&app, path, None, 200).await.contains(marker),
@@ -4024,4 +4030,105 @@ async fn b73_wayback_download_is_scoped_to_the_article() {
         &request(&router, hidden, None, 200).await,
         &["download=\"snapshot.html\""],
     );
+}
+
+// B84. Exercise the actual Axum body, including the development reload layer.
+#[tokio::test]
+async fn b84_large_snapshot_stream() {
+    use base64::{Engine, engine::general_purpose::STANDARD};
+    use futures_util::TryStreamExt;
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let url = "/blog/large/";
+    let link = "[one](./snapshot.html) [two](./snapshot.html)";
+    write(
+        root,
+        "large/index.md",
+        "title: HugeCopy\nvisibility: private",
+        link,
+    );
+    let mut original = b"<!-- INN Wayback v3 -->\n".to_vec();
+    original.resize(12 * 1024 * 1024 + 1, b'x');
+    original.extend_from_slice(b"END");
+    fs::write(root.join("large/snapshot.html"), &original).unwrap();
+    for hot_reload in [false, true] {
+        let mut config = Config::load("docs/preview.toml").unwrap();
+        config.content_dir = root.into();
+        config.features = storage::Features::default();
+        config.database = None;
+        config.hot_reload = hot_reload;
+        let router = web::routers(
+            config,
+            theme::Theme::load(Path::new("themes/default")).unwrap(),
+        )
+        .unwrap()
+        .0;
+        for path in ["/blog/", "/blog/?q=HugeCopy", "/rss.xml", "/sitemap.xml"] {
+            absent(
+                &request(&router, path, None, 200).await,
+                &[url, snapshot::Snapshot::PREFIX],
+            );
+        }
+        request(&router, "/blog/large/snapshot.html", None, 404).await;
+        let req = Request::get(url).body(Body::empty()).unwrap();
+        let res = router.oneshot(req).await.unwrap();
+        assert_eq!(res.status(), 200);
+        assert_eq!(res.headers()["x-robots-tag"], "noindex, nofollow");
+        assert_eq!(res.headers()[header::CACHE_CONTROL], "private, no-store");
+        let mut stream = res.into_body().into_data_stream();
+        let mut page = Vec::new();
+        while let Some(chunk) = stream.try_next().await.unwrap() {
+            assert!(chunk.len() <= 64 * 1024);
+            page.extend_from_slice(&chunk);
+        }
+        let page = String::from_utf8(page).unwrap();
+        assert_eq!(page.contains("/_reload.js"), hot_reload);
+        assert_eq!(page.matches("download=\"snapshot.html\"").count(), 1);
+        let encoded = page
+            .split_once(snapshot::Snapshot::PREFIX)
+            .unwrap()
+            .1
+            .split('"')
+            .next()
+            .unwrap();
+        assert!(STANDARD.decode(encoded).unwrap() == original);
+    }
+}
+
+// B84. Each public project must keep its own file even if a theme sorts projects differently.
+#[tokio::test]
+async fn b84_project_snapshots_follow_their_own_links() {
+    use base64::{Engine, engine::general_purpose::STANDARD};
+    let dir = tempfile::tempdir().unwrap();
+    let theme = copy_theme();
+    fs::write(
+        theme.path().join("projects.html"),
+        "{% for p in projects|reverse %}{{ p.entry.title }}={{ p.body|safe }}{% endfor %}",
+    )
+    .unwrap();
+    let mut expected = Vec::new();
+    for name in ["alpha", "beta"] {
+        let raw = format!("<!-- INN Wayback v3 -->{name}");
+        write(
+            dir.path(),
+            &format!("projects/{name}/index.md"),
+            &format!("title: {name}\nvisibility: public"),
+            "[open](./snapshot.html)",
+        );
+        fs::write(
+            dir.path().join(format!("projects/{name}/snapshot.html")),
+            &raw,
+        )
+        .unwrap();
+        expected.push(format!(
+            "{name}=<p><a download=\"snapshot.html\" href=\"{}{}\"",
+            snapshot::Snapshot::PREFIX,
+            STANDARD.encode(raw)
+        ));
+    }
+    let router = app(dir.path(), theme.path());
+    let page = request(&router, "/projects/", None, 200).await;
+    for link in expected {
+        assert!(page.contains(&link));
+    }
 }

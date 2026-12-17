@@ -10,6 +10,7 @@ axum = { version = "0.8", default-features = false, features = ["form", "http1",
 base64 = "0.22"
 chrono = { version = "0.4", default-features = false, features = ["std", "serde"] }
 comrak = { version = "0.55", default-features = false, features = ["attributes"] }
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
 minijinja = "2"
 maxminddb = "0.32"
 percent-encoding = "2"
@@ -21,7 +22,7 @@ syntect = { version = "5.3", default-features = false, features = ["default-synt
 serde = { version = "1", features = ["derive"] }
 serde_yaml_ng = "0.10"
 tempfile = "3"
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "sync", "time"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "sync", "time", "fs", "io-util"] }
 toml = "1"
 url = "2"
 uuid = { version = "1", features = ["v4", "serde"] }

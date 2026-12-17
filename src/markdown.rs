@@ -12,7 +12,7 @@ use std::{
     path::{Component, Path},
 };
 
-use crate::posts::Catalog;
+use crate::{posts::Catalog, snapshot::Snapshot};
 mod highlight;
 
 // B21. 같은 렌더링 단계에서 앵커와 테마용 목차를 만든다.
@@ -20,6 +20,7 @@ pub struct Document {
     pub html: String,
     pub toc: Vec<Heading>,
     pub summary: String,
+    pub snapshot: Option<Snapshot>,
 }
 
 #[derive(serde::Serialize)]
@@ -84,9 +85,9 @@ fn image_width(value: &str) -> Option<String> {
 // B19, B39. render가 허용한 이미지에만 너비 정보를 붙인다.
 // 대체 문구는 Comrak의 일반 텍스트 렌더러로 처리한다.
 comrak::create_formatter!(ArticleHtml, {
-    // B73. Only render() can create this URL. User-provided data URLs never reach this formatter.
+    // B73, B84. Only render() can create this slot. User-provided data URLs never reach this formatter.
     NodeValue::Link(ref link) => |context, node, entering| {
-        if !link.url.starts_with(SNAPSHOT_PREFIX) {
+        if !link.url.starts_with(Snapshot::PREFIX) {
             return comrak::html::format_node_default(context, node, entering);
         }
         if entering {
@@ -177,14 +178,16 @@ pub fn render(body: &str, source: &Path, catalog: &Catalog) -> Document {
     let arena = Arena::new();
     let root = comrak::parse_document(&arena, body, &options);
     let mut omit = Vec::new();
-    let mut attached = false;
+    let mut snapshot = None;
     for node in root.descendants() {
         match &mut node.data_mut().value {
             // B73. Authorize the article before reading its single, adjacent offline snapshot.
             NodeValue::Link(link) if link.url == "./snapshot.html" => {
-                if !attached && let Some(data) = inline_snapshot(source) {
-                    link.url = data;
-                    attached = true;
+                if snapshot.is_none()
+                    && let Some(file) = Snapshot::open(source)
+                {
+                    link.url = file.slot().to_owned();
+                    snapshot = Some(file);
                 } else {
                     omit.push(node);
                 }
@@ -235,6 +238,7 @@ pub fn render(body: &str, source: &Path, catalog: &Catalog) -> Document {
         html,
         summary,
         toc: headings.0.into_inner().unwrap(),
+        snapshot,
     }
 }
 
@@ -274,34 +278,6 @@ fn resolve(href: &str, source: &Path, catalog: &Catalog) -> Option<String> {
         }
     };
     Some(format!("{url}{fragment}"))
-}
-
-// B73. Never serve archived HTML from the site's origin or resolve a caller-specified file.
-const SNAPSHOT_PREFIX: &str = "data:application/octet-stream;base64,";
-
-fn inline_snapshot(source: &Path) -> Option<String> {
-    use std::io::Read;
-    const MAX: u64 = 12 * 1024 * 1024;
-    if !source.ends_with("index.md") {
-        return None;
-    }
-    let path = source.with_file_name("snapshot.html");
-    let metadata = path.symlink_metadata().ok()?;
-    if !metadata.is_file() || metadata.len() > MAX {
-        return None;
-    }
-    let mut bytes = Vec::new();
-    fs::File::open(path)
-        .ok()?
-        .take(MAX + 1)
-        .read_to_end(&mut bytes)
-        .ok()?;
-    if !bytes.starts_with(b"<!-- INN Wayback v3 -->") || bytes.len() as u64 > MAX {
-        return None;
-    }
-    let mut result = SNAPSHOT_PREFIX.to_owned();
-    STANDARD.encode_string(bytes, &mut result);
-    Some(result)
 }
 
 // B19. 글 폴더의 이미지 또는 단일 파일 전용 .assets 폴더만 읽는다.

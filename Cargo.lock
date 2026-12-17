@@ -776,6 +776,7 @@ dependencies = [
  "base64 0.22.1",
  "chrono",
  "comrak",
+ "futures-util",
  "maxminddb",
  "minijinja",
  "percent-encoding",

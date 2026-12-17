@@ -3,13 +3,14 @@ use crate::{Config, posts::Catalog, theme::Theme};
 use anyhow::{Result, ensure};
 use axum::{
     Router,
-    body::{Body, to_bytes},
+    body::Body,
     extract::{Query, Request, State},
     http::{Method, StatusCode, header},
     middleware::{self, Next},
     response::{IntoResponse, Response},
     routing::get,
 };
+use futures_util::{StreamExt, TryStreamExt, stream};
 use serde::Deserialize;
 use std::{
     collections::HashMap,
@@ -249,23 +250,33 @@ async fn inject(State(current): State<Current>, req: Request, next: Next) -> Res
         return response;
     }
     let (mut parts, body) = response.into_parts();
-    let Ok(bytes) = to_bytes(body, usize::MAX).await else {
-        return StatusCode::INTERNAL_SERVER_ERROR.into_response();
-    };
-    let html = String::from_utf8_lossy(&bytes);
-    let end = html.rfind("</body>").unwrap_or(html.len());
     let script = format!(
         r#"<script src="/_reload.js" data-page="{}" data-style="{}" defer></script>"#,
         revision.page, revision.style
     );
-    let body = format!("{}{}{}", &html[..end], script, &html[end..]);
+    // B17, B84. The final HTML fragment follows any streamed attachments.
+    // Keep one frame of lookahead so a preview never buffers an entire archive.
+    let body = stream::try_unfold(
+        (body.into_data_stream().peekable(), script),
+        |(mut frames, script)| async move {
+            let Some(mut chunk) = frames.try_next().await? else {
+                return Ok::<_, axum::Error>(None);
+            };
+            if std::pin::Pin::new(&mut frames).peek().await.is_none() {
+                let html = String::from_utf8_lossy(&chunk);
+                let end = html.rfind("</body>").unwrap_or(html.len());
+                chunk = format!("{}{}{}", &html[..end], script, &html[end..]).into();
+            }
+            Ok(Some((chunk, (frames, script))))
+        },
+    );
     parts.headers.remove(header::CONTENT_LENGTH);
     if let Some(policy) = parts.headers.get_mut(header::CONTENT_SECURITY_POLICY) {
         let mut value = policy.as_bytes().to_vec();
         value.extend_from_slice(b"; connect-src 'self'");
         *policy = header::HeaderValue::from_bytes(&value).expect("유효한 개발용 CSP");
     }
-    Response::from_parts(parts, Body::from(body))
+    Response::from_parts(parts, Body::from_stream(body))
 }
 
 pub fn attach(public: Router, current: Current) -> Router {
