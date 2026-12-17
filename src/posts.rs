@@ -73,11 +73,24 @@ pub struct Post {
     pub og_image: Option<String>,
     source: PathBuf,
     markdown: String,
+    pub images: crate::images::Collection,
     search: listing::Search,
     protection: Protection,
 }
 
 impl Post {
+    // B87. Only the owning document is rechecked on each image request.
+    pub fn current_images(&self, root: &Path) -> bool {
+        crate::images::current(root, &self.source, &self.images.revision)
+    }
+
+    pub fn image(&self, name: &str) -> Option<&crate::images::Image> {
+        self.images
+            .files
+            .get_or_init(|| markdown::image_files(&self.markdown, &self.source))
+            .get(name)
+    }
+
     // B82. Neither the PHC value nor the Markdown path is stored in a share.
     fn share_key(&self, hash: &str) -> [u8; 32] {
         let key = self
@@ -98,7 +111,12 @@ impl Post {
         if !granted && !self.protection.allows(password, shared_hash) {
             return None;
         }
-        Some(markdown::render(&self.markdown, &self.source, catalog))
+        Some(markdown::render(
+            &self.markdown,
+            &self.source,
+            catalog,
+            &self.images,
+        ))
     }
 }
 
@@ -114,6 +132,7 @@ pub struct Catalog {
     order: listing::Order,
     // B22. 직접 주소를 열 때만 조회한다. 목록과 링크 변환에는 사용하지 않는다.
     unlisted: BTreeMap<String, Post>,
+    image_owners: BTreeMap<String, String>,
     sources: BTreeMap<PathBuf, String>,
     // B81. Internal only. No draft or private paths enter the public link index.
     site: Option<url::Url>,
@@ -162,6 +181,14 @@ impl Catalog {
 
     pub fn unlisted(&self, path: &str) -> Option<&Post> {
         self.unlisted.get(path)
+    }
+
+    // B87. Never register a draft or use a request path as a local filename.
+    pub fn image_owner(&self, key: &str) -> Option<(&Post, bool)> {
+        let path = self.image_owners.get(key)?;
+        self.get(path)
+            .map(|p| (p, false))
+            .or_else(|| self.unlisted(path).map(|p| (p, true)))
     }
 
     pub fn legacy_topics(&self) -> &BTreeMap<Uuid, String> {
@@ -259,6 +286,14 @@ impl Catalog {
             return false;
         };
         let key = path.trim_matches('/');
+        // B81, B87. A manually pasted same-site image link follows its owner.
+        if let Some(image) = key.strip_prefix("images/") {
+            return image.split_once('/').is_some_and(|(key, name)| {
+                self.image_owner(key).is_some_and(|(p, private)| {
+                    !private && !p.entry.protected && p.image(name).is_some()
+                })
+            });
+        }
         // B86. A same-site category URL must still point to a public menu entry.
         if key == "blog" {
             return url
@@ -316,6 +351,12 @@ impl Catalog {
                 if visibility == Visibility::Draft {
                     continue;
                 }
+                ensure!(
+                    self.image_owners
+                        .insert(post.images.key.clone(), key.clone())
+                        .is_none(),
+                    "이미지 소유 글 중복: {key}"
+                );
                 ensure!(
                     !self.routes.contains_key(&key) && !self.unlisted.contains_key(&key),
                     "글 주소 중복: {key}"
@@ -499,6 +540,13 @@ fn parse(path: &Path, relative: &Path, check: bool) -> Result<(String, Post, Vis
         },
         source: path.to_owned(),
         markdown: body.to_owned(),
+        images: crate::images::Collection::new(
+            meta.id,
+            &key,
+            &text,
+            meta.visibility == Visibility::Private,
+            protected,
+        ),
         search: listing::Search::default(),
         protection: meta.password_hash,
     };

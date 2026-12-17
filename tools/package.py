@@ -28,7 +28,7 @@ def package():
             shutil.copy2(ROOT / "deploy" / filename, stage / filename)
         for file in (ROOT / THEME).iterdir():
             if file.is_file() and not file.is_symlink() and (
-                file.suffix == ".html" or file.name in {"theme.toml", "style.css", "article.js", "share.png"}
+                file.suffix == ".html" or file.name in {"theme.toml", "style.css", "article.js", "share.png", "favicon.svg"}
             ):
                 shutil.copy2(file, stage / THEME / file.name)
         # 현재 개발 환경의 로그인 설정에 의존하지 않고 빈 디렉터리에서 검사한다.

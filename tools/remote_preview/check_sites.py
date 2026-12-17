@@ -85,6 +85,11 @@ def wait_for_editor(hugo, innk):
                     if hashlib.sha256(body).hexdigest() == query["sha256"]:
                         break
                 elif all(marker.encode() in body for marker in query["contains"]):
+                    if "image" in query:
+                        assert b"data:image/" not in body
+                        image = body.split(b'<img src="', 1)[1].split(b'"', 1)[0].decode()
+                        assert image.startswith("/images/")
+                        assert hashlib.sha256(fetch(port, image)).hexdigest() == query["image"]
                     break
             except (AssertionError, OSError):
                 pass

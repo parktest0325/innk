@@ -212,6 +212,7 @@ pub struct Accounts {
     sessions: Tickets<Author>,
     guests: Tickets<Guest>,
     shares: Tickets<i64>,
+    images: Tickets<(String, [u8; 32])>,
 }
 
 impl Accounts {
@@ -244,6 +245,7 @@ impl Accounts {
             sessions: Tickets::new(),
             guests: Tickets::new(),
             shares: Tickets::new(),
+            images: Tickets::new(),
         }
     }
     pub fn routes(self: &Arc<Self>) -> Router {
@@ -287,6 +289,33 @@ impl Accounts {
     // B82. Public reads carry a separate short-lived ticket, never the owner link or password.
     pub fn share_id(&self, headers: &HeaderMap) -> Option<i64> {
         self.shares.get(self.cookie(headers, "share")?)
+    }
+
+    // B87. This ticket cannot unlock a page. The browser sends it only to
+    // the images of this article, and any article revision invalidates it.
+    pub fn has_images(&self, headers: &HeaderMap, images: &crate::images::Collection) -> bool {
+        self.cookie(headers, "images")
+            .and_then(|id| self.images.get(id))
+            .is_some_and(|(key, revision)| key == images.key && revision == images.revision)
+    }
+
+    pub fn grant_images(&self, response: &mut Response, images: &crate::images::Collection) {
+        const AGE: u64 = 600;
+        let id = self
+            .images
+            .insert((images.key.clone(), images.revision), AGE);
+        let secure = if self.base.starts_with("https://") {
+            "; Secure"
+        } else {
+            ""
+        };
+        let cookie = format!(
+            "{}images={id}; Path=/images/{}/; Max-Age={AGE}; HttpOnly; SameSite=Strict{secure}",
+            self.cookie_prefix, images.key
+        );
+        response
+            .headers_mut()
+            .append(header::SET_COOKIE, cookie.parse().unwrap());
     }
 
     pub fn set_share(&self, headers: &HeaderMap, response: &mut Response, link: Option<i64>) {

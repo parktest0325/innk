@@ -135,6 +135,8 @@ pub(crate) fn routers_with_accounts(
         .route("/style.css", get(css))
         .route("/article.js", get(article_js))
         .route("/share.png", get(share_image))
+        .route("/favicon.svg", get(favicon))
+        .route("/images/{key}/{*name}", get(image))
         .route("/projects/", get(projects))
         .route("/{*path}", get(post).post(unlock));
     if features.comments {
@@ -213,9 +215,18 @@ pub(crate) async fn headers(req: Request, next: Next) -> Response {
         header::REFERRER_POLICY,
         HeaderValue::from_static("no-referrer"),
     );
-    headers.insert(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static(
+    let policy = if headers
+        .get(header::CONTENT_TYPE)
+        .is_some_and(|v| v == "image/svg+xml")
+    {
+        "default-src 'none'; style-src 'unsafe-inline'; sandbox; frame-ancestors 'none'"
+    } else {
         "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data: https:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
-    ));
+    };
+    headers.insert(
+        header::CONTENT_SECURITY_POLICY,
+        HeaderValue::from_static(policy),
+    );
     response
 }
 
@@ -366,6 +377,42 @@ async fn share_image(State(blog): App) -> Response {
     }
 }
 
+async fn favicon(State(blog): App) -> Response {
+    match &blog.theme().favicon {
+        Some(bytes) => ([(header::CONTENT_TYPE, "image/svg+xml")], bytes.clone()).into_response(),
+        None => StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
+// B87. A normal image request never increments views or opens the whole article.
+async fn image(
+    State(blog): App,
+    Path((key, name)): Path<(String, String)>,
+    headers: HeaderMap,
+) -> Response {
+    tokio::task::spawn_blocking(move || {
+        let root = &blog.config.content_dir;
+        let catalog = blog.catalog.for_image(root, &key)?;
+        let (post, private) = catalog.image_owner(&key)?;
+        if (private || post.entry.protected) && !blog.accounts.has_images(&headers, &post.images) {
+            // An owner-issued share is checked again for each image, including revocation.
+            if private
+                || !blog
+                    .shared_pages(&catalog, &headers)
+                    .ok()?
+                    .contains_key(post.entry.url.as_str())
+            {
+                return None;
+            }
+        }
+        post.image(&name)?.response(root)
+    })
+    .await
+    .ok()
+    .flatten()
+    .unwrap_or_else(|| StatusCode::NOT_FOUND.into_response())
+}
+
 async fn post(
     State(blog): App,
     Path(path): Path<String>,
@@ -509,7 +556,12 @@ async fn article(
                 None => render(None)?,
             };
             // B84. Send the attachment only after the post and its template succeeded.
-            (new_guest.map(axum::Extension), crate::snapshot::html(page, document.snapshot)).into_response()
+            let mut result = (new_guest.map(axum::Extension), crate::snapshot::html(page, document.snapshot)).into_response();
+            if !through_link && (post.entry.protected || unlisted.is_some())
+                && post.images.files.get().is_some_and(|files| !files.is_empty()) {
+                blog.accounts.grant_images(&mut result, &post.images);
+            }
+            result
         } else {
             let failed = password.is_some() || submission.is_some();
             let status = if failed {

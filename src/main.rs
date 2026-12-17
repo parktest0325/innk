@@ -1,6 +1,7 @@
 //! [B02 설정](../docs/features.md#b02) · [B04 비밀번호](../docs/features.md#b04)
 mod auth;
 mod feed;
+mod images;
 mod login;
 mod markdown;
 mod navigation;

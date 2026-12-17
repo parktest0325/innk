@@ -1,18 +1,21 @@
 //! [B01](../docs/features.md#b01) · [B39](../docs/features.md#b39)
-use base64::{Engine, engine::general_purpose::STANDARD};
 use comrak::{
     Arena, Options,
     adapters::{HeadingAdapter, HeadingMeta},
     nodes::{NodeValue, Sourcepos},
 };
 use percent_encoding::percent_decode_str;
-use std::{fmt, fmt::Write, sync::Mutex};
 use std::{
-    fs,
+    collections::BTreeMap,
     path::{Component, Path},
 };
+use std::{fmt, fmt::Write, sync::Mutex};
 
-use crate::{posts::Catalog, snapshot::Snapshot};
+use crate::{
+    images::{Collection, Image},
+    posts::Catalog,
+    snapshot::Snapshot,
+};
 mod highlight;
 
 // B21. 같은 렌더링 단계에서 앵커와 테마용 목차를 만든다.
@@ -172,13 +175,14 @@ pub fn search_text(body: &str, source: &Path, catalog: &Catalog) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-pub fn render(body: &str, source: &Path, catalog: &Catalog) -> Document {
+pub fn render(body: &str, source: &Path, catalog: &Catalog, images: &Collection) -> Document {
     let options = options();
 
     let arena = Arena::new();
     let root = comrak::parse_document(&arena, body, &options);
     let mut omit = Vec::new();
     let mut snapshot = None;
+    let mut files = BTreeMap::new();
     for node in root.descendants() {
         match &mut node.data_mut().value {
             // B73. Authorize the article before reading its single, adjacent offline snapshot.
@@ -196,8 +200,12 @@ pub fn render(body: &str, source: &Path, catalog: &Catalog) -> Document {
                 Some(url) => link.url = url,
                 None => omit.push(node),
             },
-            NodeValue::Image(image) => match inline_image(&image.url, source) {
-                Some(data) => image.url = data,
+            // B87. Never load image bytes while formatting an article.
+            NodeValue::Image(image) => match Image::resolve(&image.url, source) {
+                Some(local) => {
+                    image.url = images.url(&local.name);
+                    files.insert(local.name.clone(), local);
+                }
                 None if image.url.starts_with("https://")
                     && catalog.visible_absolute(&image.url) => {}
                 None => omit.push(node),
@@ -208,6 +216,7 @@ pub fn render(body: &str, source: &Path, catalog: &Catalog) -> Document {
     for node in omit {
         node.detach();
     }
+    let _ = images.files.set(files);
     // B34. 표시되지 않는 내부 링크를 제거한 다음 첫 문단의 텍스트만 요약에 쓴다.
     let mut summary = String::new();
     for paragraph in root
@@ -288,46 +297,15 @@ fn resolve(href: &str, source: &Path, catalog: &Catalog) -> Option<String> {
     Some(format!("{url}{fragment}"))
 }
 
-// B19. 글 폴더의 이미지 또는 단일 파일 전용 .assets 폴더만 읽는다.
-fn inline_image(name: &str, source: &Path) -> Option<String> {
-    let decoded = percent_decode_str(name).decode_utf8().ok()?;
-    let name = decoded.strip_prefix("./").unwrap_or(&decoded);
-    let parts: Vec<_> = name.split('/').collect();
-    if parts.iter().any(|s| {
-        s.is_empty() || s.starts_with('.') || s.contains(['\\', ':']) || s.ends_with([' ', '.'])
-    }) {
-        return None;
-    }
-    if source.ends_with("index.md") {
-        if parts.len() > 1 && parts[0] != "images" {
-            return None;
-        }
-    } else if parts.len() < 2
-        || parts[0] != source.with_extension("assets").file_name()?.to_str()?
-    {
-        return None;
-    }
-    let mime = match name.rsplit_once('.')?.1.to_ascii_lowercase().as_str() {
-        "png" => "png",
-        "jpg" | "jpeg" => "jpeg",
-        "gif" => "gif",
-        "webp" => "webp",
-        "svg" => "svg+xml",
-        _ => return None,
-    };
-    let mut file = source.parent()?.to_owned();
-    for part in &parts[..parts.len() - 1] {
-        file.push(part);
-        if !file.symlink_metadata().ok()?.is_dir() {
-            return None;
-        }
-    }
-    file.push(parts.last()?);
-    if !file.symlink_metadata().ok()?.is_file() {
-        return None;
-    }
-    Some(format!(
-        "data:image/{mime};base64,{}",
-        STANDARD.encode(fs::read(file).ok()?)
-    ))
+// B87. The first request after a restart may be a direct public image URL.
+pub fn image_files(body: &str, source: &Path) -> BTreeMap<String, Image> {
+    let arena = Arena::new();
+    let root = comrak::parse_document(&arena, body, &options());
+    root.descendants()
+        .filter_map(|node| match &node.data().value {
+            NodeValue::Image(image) => Image::resolve(&image.url, source),
+            _ => None,
+        })
+        .map(|image| (image.name.clone(), image))
+        .collect()
 }

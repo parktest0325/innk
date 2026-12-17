@@ -26,7 +26,7 @@
 | [B16](#b16) | [고유 ID 자동 발급과 댓글 연결](implementation/b16.md) | [insert_id와 Catalog::scan](../src/posts.rs), [article과 dashboard](../src/web.rs), [Store::migrate_comments](../src/storage.rs) | [post_identity, comments_follow_post_id, legacy_comment_migration](../src/tests.rs) |
 | [B17](#b17) | [로컬 핫리로드](implementation/b17.md) | [start, inject와 change](../src/reload.rs), [브라우저 갱신](../src/reload.js), [routers](../src/web.rs) | [hot_reload](../src/tests.rs) |
 | [B18](#b18) | [익명·닉네임·계정 작성](implementation/b18.md) | [Accounts와 finish](../src/login.rs), [Store::apply](../src/storage/messages.rs), [작성 폼](../themes/default/messages.html) | [anonymous_messages](../src/tests.rs), [account_login](../src/login.rs) |
-| [B19](#b19) | [글별 이미지 폴더](implementation/b19.md) | [inline_image와 render](../src/markdown.rs), [Post::read](../src/posts.rs) | [images_and_toc](../src/tests.rs) |
+| [B19](#b19) | [글별 이미지 폴더](implementation/b19.md) | [Image::resolve](../src/images.rs), [render](../src/markdown.rs), [Post::read](../src/posts.rs) | [images_and_toc](../src/tests.rs) |
 | [B20](#b20) | [시리즈와 읽기 순서](implementation/b20.md) | [parse](../src/posts.rs), [Order::build와 Catalog::series](../src/posts/listing.rs), [목록](../themes/default/posts.html) | [series_order_and_visibility](../src/tests.rs) |
 | [B21](#b21) | [테마용 목차](implementation/b21.md) | [Headings::enter](../src/markdown.rs), [article](../src/web.rs), [본문](../themes/default/post.html) | [images_and_toc](../src/tests.rs) |
 | [B22](#b22) | [비공개 글 직접 열기](implementation/b22.md) | [Catalog::unlisted](../src/posts.rs), [article](../src/web.rs) | [private_by_direct_link_only](../src/tests.rs) |
@@ -94,6 +94,7 @@
 | [B84](#b84) | [큰 Wayback 보관본 전송](implementation/b84.md) | [Post::read](../src/posts.rs), [render](../src/markdown.rs), [Snapshot::open · html](../src/snapshot.rs), [article · projects](../src/web.rs), [inject](../src/reload.rs) | [b84_large_snapshot_stream · b84_project_snapshots_follow_their_own_links · documentation_preview](../src/tests.rs) |
 | [B85](#b85) | [Windows INN의 SSH 키 교환 호환성](implementation/b85.md) | [MSVC 빌드 설정](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/.cargo/config.toml), [open_session](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/ssh_service.rs) | [b85_windows_ssh_supports_ecdh](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/ssh_service.rs), [두 사이트 연결](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_multisite.py), [문서 확인](../src/tests.rs) |
 | [B86](#b86) | [글과 프로젝트에서 카테고리로 연결](implementation/b86.md) | [resolve · search_text](../src/markdown.rs), [Catalog::has_category](../src/posts/listing.rs), [visible_absolute](../src/posts.rs) | [b86_markdown_category_links_follow_public_menu](../src/tests.rs) |
+| [B87](#b87) | [이미지 파일 요청과 열람 권한](implementation/b87.md) | [Image::resolve · response](../src/images.rs), [image · article](../src/web.rs), [grant_images](../src/login.rs), [for_image](../src/reload.rs) | [b87_file_images_follow_the_current_article · shared_read_is_scoped_and_revocable](../src/tests.rs), [로컬과 SSH](../tools/local_preview/sites.py) |
 
 ## B01
 
@@ -128,7 +129,7 @@
 
 `hash-password` 명령으로 만든 Argon2id 해시를 `password_hash`에 넣습니다. 개별 해시가 없으면 [공통 보호 설정](#b42)을 따릅니다. 빈 값과 해시 형식 오류는 일반 글로 처리하지 않습니다.
 
-[공유 링크](#b82)의 열람 권한이 없으면 보호 글의 GET은 입력 폼을 반환합니다. 같은 주소로 보낸 POST에서 비밀번호가 틀리면 403과 입력 폼을, 맞으면 본문을 반환합니다. 동시에 두 건까지 검증하고 초과 요청에는 429를 반환합니다. 일반 비밀번호 제출은 열람 쿠키를 발급하지 않습니다. 응답은 `Cache-Control: private, no-store`를 사용합니다.
+[공유 링크](#b82)의 열람 권한이 없으면 보호 글의 GET은 입력 폼을 반환합니다. 같은 주소로 보낸 POST에서 비밀번호가 틀리면 403과 입력 폼을, 맞으면 본문을 반환합니다. 동시에 두 건까지 검증하고 초과 요청에는 429를 반환합니다. 일반 비밀번호 제출은 글을 다시 여는 권한을 저장하지 않습니다. [이미지 전용 쿠키](#b87)는 해당 첨부만 허용합니다. 응답은 `Cache-Control: private, no-store`를 사용합니다.
 
 ## B05
 
@@ -188,7 +189,7 @@
 
 ## B19
 
-`index.md` 옆이나 `images/` 아래에 이미지를 넣습니다. 단일 파일은 `글이름.assets/`를 사용합니다. 열람을 허용한 본문에만 로컬 이미지를 포함합니다.
+`index.md` 옆이나 `images/` 아래에 이미지를 넣습니다. 단일 파일은 `글이름.assets/`를 사용합니다. 본문의 상대 경로를 [이미지 요청 주소](#b87)로 바꿉니다.
 
 ## B20
 
@@ -457,6 +458,10 @@ Windows용 INN이 SSH 연결을 시작할 때 서버와 ECDH 방식으로 키를
 ## B86
 
 글과 프로젝트의 Markdown에서 `/blog/?category=개발%2FRust`처럼 도메인 없이 카테고리로 연결합니다. 공개된 일반 글이 없는 분류로 연결된 링크와 문구는 화면과 검색 본문에서 제외합니다.
+
+## B87
+
+본문에는 이미지 주소만 넣습니다. `GET /images/{글별 키}/{파일명}`은 현재 글이 참조하는 파일만 내려줍니다. 비공개·보호 글의 이미지는 해당 글을 열람한 브라우저에서만 볼 수 있습니다. 초안과 권한 없는 요청은 404입니다. 기본 테마 아이콘은 `/favicon.svg`에서 받습니다.
 
 ## 변경 기록 방법
 

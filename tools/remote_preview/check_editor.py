@@ -1,5 +1,4 @@
 """B62. Exercise a temporary real INN profile against an isolated test deployment."""
-import base64
 from contextlib import contextmanager
 import hashlib
 import json
@@ -63,8 +62,10 @@ def running(client, root):
         if not ready:
             raise RuntimeError("HTTP checks failed")
 
-        def served(engine, path, *markers, binary=None):
+        def served(engine, path, *markers, binary=None, image=None):
             query = dict(engine=engine, path=path, contains=markers)
+            if image is not None:
+                query["image"] = hashlib.sha256(image).hexdigest()
             if binary is not None:
                 query["sha256"] = hashlib.sha256(binary).hexdigest()
             stdin.write(json.dumps(query) + "\n")
@@ -240,9 +241,9 @@ def exercise(ui, sftp, engine, agent, ports, served, post_info, sample):
         markers = (image_url, 'class="img-center" style="max-width:60%;"')
     else:
         assert moved == saved and slug + ".assets/" + file in moved
-        encoded = base64.b64encode(sample.read_bytes()).decode()
-        markers = ("data:image/png;base64," + encoded, 'data-max-width="60%"')
-    served(engine, "/blog/notes/" + slug + "/", marker, "B62 그림", *markers)
+        markers = ('<img src="/images/', 'data-max-width="60%"')
+    served(engine, "/blog/notes/" + slug + "/", marker, "B62 그림", *markers,
+           image=sample.read_bytes() if engine == "innk" else None)
     print(engine, transport, "move, relink and live HTTP OK")
 
     # Competing editor saved after we opened the file. A stale save must never replace it.

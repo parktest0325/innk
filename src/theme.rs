@@ -14,6 +14,7 @@ pub struct Theme {
     pub posts_per_page: usize,
     pub article_js: Option<axum::body::Bytes>,
     pub share_image: Option<axum::body::Bytes>,
+    pub favicon: Option<axum::body::Bytes>,
 }
 
 // B06, B14. 메뉴 표시 설정은 글의 주소나 분류를 변경하지 않는다.
@@ -68,7 +69,7 @@ impl Theme {
         templates.add_global("category_collapsible", settings.category_collapsible);
         templates.add_global("category_default_open", settings.category_default_open);
         templates.add_global("tag_limit", settings.tag_limit);
-        // B32, B33, B35. 현재 테마가 제공하는 두 파일만 읽는다.
+        // B32, B33, B35, B87. 현재 테마가 제공하는 지정된 파일만 읽는다.
         let optional = |name: &str| -> Result<Option<axum::body::Bytes>> {
             let path = dir.join(name);
             if !path.try_exists()? || !path.symlink_metadata()?.is_file() {
@@ -78,6 +79,8 @@ impl Theme {
         };
         let article_js = optional("article.js")?;
         let share_image = optional("share.png")?;
+        let favicon = optional("favicon.svg")?;
+        templates.add_global("has_favicon", favicon.is_some());
         templates.add_global("has_article_js", article_js.is_some());
         templates.add_global("has_share_image", share_image.is_some());
         for file in fs::read_dir(dir).with_context(|| dir.display().to_string())? {
@@ -99,6 +102,7 @@ impl Theme {
             posts_per_page: settings.posts_per_page,
             article_js,
             share_image,
+            favicon,
         })
     }
 

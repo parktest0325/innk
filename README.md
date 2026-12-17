@@ -94,7 +94,7 @@ tags: [산책, 일상]
 - `visibility: public`은 목록에 표시하며 `private`은 링크로만 공유합니다. 아직 열 수 없게 하려면 `draft`를 쓰거나 표시 속성을 생략하세요.
 - 글을 저장하면 다음 요청부터 반영됩니다. 핫리로드를 켜면 브라우저도 자동 갱신합니다. 파일명이나 디렉터리명이 `.` 또는 `_`로 시작하면 건너뜁니다.
 - 다른 글은 `[산책](../일상/산책.md)` 같은 상대 경로로 연결합니다. 비공개이거나 존재하지 않는 글로 향하는 상대 링크는 표시하지 않습니다.
-- [이미지](docs/implementation/b19.md)가 많은 글은 `산책/index.md`와 `산책/images/walk.png`를 함께 두고 `![풍경](images/walk.png)`로 연결하세요. 기존처럼 `index.md` 옆에 두어도 됩니다. 단일 `산책.md`는 `![풍경](산책.assets/walk.png)`를 사용합니다. PNG, JPEG, GIF, WebP, SVG는 허용된 본문 안에만 포함됩니다. 외부 HTTPS 이미지는 원래 서버의 공개 범위를 따릅니다.
+- [이미지](docs/implementation/b19.md)가 많은 글은 `산책/index.md`와 `산책/images/walk.png`를 함께 두고 `![풍경](images/walk.png)`로 연결하세요. 기존처럼 `index.md` 옆에 두어도 됩니다. 단일 `산책.md`는 `![풍경](산책.assets/walk.png)`를 사용합니다. 브라우저는 PNG, JPEG, GIF, WebP, SVG를 [별도 파일 주소](docs/implementation/b87.md)로 요청합니다. 비공개·보호 글의 파일은 글을 열람한 브라우저에서만 열립니다. 외부 HTTPS 이미지는 원래 서버의 공개 범위를 따릅니다.
 - [이미지 너비](docs/implementation/b39.md)는 `![풍경](images/walk.png "산책길"){width=80% max-width=480px align=right}`처럼 지정합니다. `align`은 `left`, `center`, `right` 중 하나이며 기본 테마는 단독 이미지의 설명을 아래에 표시합니다. `width`와 `max-width`는 따로 쓸 수 있습니다. 기본 테마는 이미지 비율을 유지하고 본문 폭을 넘지 않게 표시합니다.
 - Markdown 제목으로 [목차](docs/implementation/b21.md)를 자동 생성합니다. 테마의 `post.html`에서 `toc`의 `level`, `title`, `id`를 이용해 원하는 위치에 배치하세요.
 - [Wayback 보관본](docs/implementation/b84.md)은 `index.md`와 같은 폴더에 있는 INN Wayback v3 형식의 `snapshot.html`입니다. 본문에서 `[보관본 내려받기](./snapshot.html)`로 연결합니다. 서버는 12 MiB가 넘는 기존 보관본도 글을 열 때 함께 전송합니다. 브라우저는 원본 크기의 약 4/3에 해당하는 Base64 데이터를 받습니다.

@@ -45,7 +45,10 @@ def verify_site(port, hugo, password, origin=None):
         assert b"Fuse" in fetch(port, "/vendor/fuse.min.js")
         assert "첫 글 편집하기" in fetch(port, "/index.json").decode()
         return
-    assert b"data:image/png;base64," in article
+    # B87. Check the actual file served by the preview binary.
+    assert b"data:image/" not in article
+    image = article.split(b'<img src="', 1)[1].split(b'"', 1)[0].decode()
+    assert image.startswith("/images/") and fetch(port, image).startswith(b"\x89PNG")
     assert b'data-max-width="620px" data-align="center"' in article
     assert root + "/blog/locked/" in links
     private = fetch(port, "/blog/private/").decode()

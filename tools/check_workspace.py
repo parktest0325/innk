@@ -134,8 +134,9 @@ def responses(port, written):
         for term in ["Unlisted title", "Unlisted protected", "/unlisted/", "/combined/",
                      "HIDDEN-BODY", "UNLISTED-BODY", "COMBINED-BODY", "INNK-DRAFT", "$argon2id$"]:
             check(term not in page, "unexpected content at " + path)
-    image = "data:image/png;base64,"
+    image = '<img src="/images/'
     public = fetch("/blog/notes/guide/")
+    check("data:image/" not in public, "post images must use separate files")
     check(f'datetime="{written}"' in public, "innk date changed")
     search = fetch("/blog/?q=BODY")
     check("Innk title" in search and "Innk protected" not in search, "unexpected body search results")

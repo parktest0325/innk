@@ -278,7 +278,7 @@ async fn innk_editor_workspace() {
     assert!(xml.contains("<link>https://example.org/blog/notes/guide/</link>"));
 }
 
-// B01–B86. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
+// B01–B87. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
 #[tokio::test]
 async fn documentation_preview() {
     let mut config = Config::load("docs/preview.toml").unwrap();
@@ -328,8 +328,8 @@ async fn documentation_preview() {
         }
         count += 1;
     }
-    assert!(count >= 86);
-    // B45–B86. The published guide must describe the same operations as the feature index.
+    assert!(count >= 87);
+    // B45–B87. The published guide must describe the same operations as the feature index.
     for (path, marker) in [
         ("/blog/b43/", "buildImageDecorations"),
         ("/blog/b45/", "remember_workspace"),
@@ -369,14 +369,14 @@ async fn documentation_preview() {
         ("/blog/b58/", "ImageLayout::link"),
         ("/blog/b59/", "imageMarkdown"),
         ("/blog/b59/", "data-align=\"center\""),
-        ("/blog/b59/", "data:image/png;base64,"),
+        ("/blog/b59/", "<img src=\"/images/"),
         ("/blog/b60/", "characterCompletions"),
         ("/blog/b60/", "inn.characters.v1"),
         ("/blog/b60/", "check_favorites"),
         ("/blog/b61/", "minimapLayout"),
         ("/blog/b61/", "paintMinimap"),
         ("/blog/b61/", "check_navigation"),
-        ("/blog/b61/", "data:image/png;base64,"),
+        ("/blog/b61/", "<img src=\"/images/"),
         ("/blog/b62/", "deploy.py"),
         ("/blog/b62/", "check_sites.py"),
         ("/blog/b62/", "check_editor.py"),
@@ -386,23 +386,23 @@ async fn documentation_preview() {
         ("/blog/b63/", "site_directory"),
         ("/blog/b63/", "INN.local.client.json"),
         ("/blog/b63/", "windows_multisite.py"),
-        ("/blog/b63/", "data:image/png;base64,"),
+        ("/blog/b63/", "<img src=\"/images/"),
         ("/blog/b64/", "coordsAtPos"),
         ("/blog/b64/", "EditorView.scrollIntoView"),
         ("/blog/b64/", "windows_dialogs.py"),
-        ("/blog/b64/", "data:image/png;base64,"),
+        ("/blog/b64/", "<img src=\"/images/"),
         ("/blog/b65/", "confirmLeave"),
         ("/blog/b65/", "finishDecision"),
         ("/blog/b65/", "cancelDecision"),
         ("/blog/b65/", "confirmDelete"),
         ("/blog/b65/", "windows_dialogs.py"),
-        ("/blog/b65/", "data:image/png;base64,"),
+        ("/blog/b65/", "<img src=\"/images/"),
         ("/blog/b66/", "initialCharacterCategory"),
         ("/blog/b66/", "previewCharacter"),
         ("/blog/b66/", "characterPreview"),
         ("/blog/b66/", "check_preview"),
         ("/blog/b66/", "late_image"),
-        ("/blog/b66/", "data:image/png;base64,"),
+        ("/blog/b66/", "<img src=\"/images/"),
         ("/blog/b67/", "createToolTabs"),
         ("/blog/b67/", "stopTerminal"),
         ("/blog/b67/", "windows_capabilities.py"),
@@ -440,11 +440,11 @@ async fn documentation_preview() {
         ("/blog/b75/", "visit_destination"),
         ("/blog/b75/", "서버 IP로 복원"),
         ("/blog/b75/", "visit-map.test.mjs"),
-        ("/blog/b75/", "data:image/webp;base64,"),
+        ("/blog/b75/", "<img src=\"/images/"),
         ("/blog/b76/", "debug.ico"),
         ("/blog/b76/", "invader_open.svg"),
         ("/blog/b76/", "windows_icons.py"),
-        ("/blog/b76/", "data:image/png;base64,"),
+        ("/blog/b76/", "<img src=\"/images/"),
         ("/blog/b77/", "onFileClick"),
         ("/blog/b77/", "selectNode"),
         ("/blog/b77/", "같은 폴더를 다시 누르면 접힙니다"),
@@ -452,24 +452,24 @@ async fn documentation_preview() {
         ("/blog/b78/", "inBackground"),
         ("/blog/b78/", "background-tab"),
         ("/blog/b78/", "check_tool_markers"),
-        ("/blog/b78/", "data:image/png;base64,"),
+        ("/blog/b78/", "<img src=\"/images/"),
         ("/blog/b79/", "workspace_hash_post_password"),
         ("/blog/b79/", "setProtection"),
         ("/blog/b79/", "windows_visibility.py"),
-        ("/blog/b79/", "data:image/png;base64,"),
+        ("/blog/b79/", "<img src=\"/images/"),
         ("/blog/b80/", "togglePublication"),
         ("/blog/b80/", "mergeSavedHeader"),
-        ("/blog/b80/", "data:image/png;base64,"),
+        ("/blog/b80/", "<img src=\"/images/"),
         ("/blog/b81/", "visible_absolute"),
         ("/blog/b81/", "noindex, nofollow"),
         ("/blog/b82/", "matching_protected"),
         ("/blog/b82/", "share_keys"),
-        ("/blog/b82/", "data:image/png;base64,"),
+        ("/blog/b82/", "<img src=\"/images/"),
         ("/blog/b83/", "공개 → 숨김 → 초안 → 공개"),
         ("/blog/b83/", "PostAction"),
         ("/blog/b83/", "PostLabel"),
         ("/blog/b83/", "search_closed_folder"),
-        ("/blog/b83/", "data:image/png;base64,"),
+        ("/blog/b83/", "<img src=\"/images/"),
         ("/blog/b84/", "Snapshot::open"),
         ("/blog/b84/", "48 KiB"),
         ("/blog/b84/", "b84_large_snapshot_stream"),
@@ -480,6 +480,7 @@ async fn documentation_preview() {
             "/blog/b86/",
             "b86_markdown_category_links_follow_public_menu",
         ),
+        ("/blog/b87/", "b87_file_images_follow_the_current_article"),
     ] {
         assert!(
             request(&app, path, None, 200).await.contains(marker),
@@ -533,7 +534,7 @@ async fn article_tools() {
         "syn-python",
         "syn-java",
         "&lt;script&gt;",
-        "data:image/png;base64,dGVzdA==",
+        "<img src=\"/images/",
         "src=\"/article.js\"",
     ] {
         assert!(html.contains(token), "{token}");
@@ -549,7 +550,7 @@ async fn article_tools() {
     );
     let lock = request(&router, "/blog/assets/", None, 200).await;
     absent(&lock, &["/article.js", "syn-rust", "dGVzdA==", "never"]);
-    let opened = request(&router, "/blog/assets/", Some("P@ssw0rd"), 200).await;
+    let (opened, _) = image_page(&router, "/blog/assets/", Some("P@ssw0rd")).await;
     assert!(opened.contains("syn-rust") && opened.contains("/article.js"));
 }
 
@@ -1423,6 +1424,178 @@ fn post_identity() {
     );
 }
 
+// B87. File URLs are visible only after the corresponding article was authorized.
+fn image_url(html: &str) -> &str {
+    absent(html, &["data:image/", "dGVzdA=="]);
+    let src = html
+        .split_once("<img src=\"")
+        .unwrap()
+        .1
+        .split('"')
+        .next()
+        .unwrap();
+    assert!(src.starts_with("/images/"));
+    src
+}
+
+async fn image_page(app: &Router, url: &str, password: Option<&str>) -> (String, String) {
+    let builder = Request::builder().uri(url);
+    let req = match password {
+        Some(pw) => builder
+            .method("POST")
+            .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+            .body(Body::from(format!("password={pw}"))),
+        None => builder.body(Body::empty()),
+    }
+    .unwrap();
+    let response = app.clone().oneshot(req).await.unwrap();
+    assert_eq!(response.status(), 200);
+    let cookie = response.headers()[header::SET_COOKIE]
+        .to_str()
+        .unwrap()
+        .to_owned();
+    let body = String::from_utf8(
+        to_bytes(response.into_body(), 1024 * 1024)
+            .await
+            .unwrap()
+            .to_vec(),
+    )
+    .unwrap();
+    let scope = image_url(&body).split('/').nth(2).unwrap();
+    assert!(cookie.starts_with("blog_443_images="));
+    assert!(cookie.ends_with(&format!(
+        "; Path=/images/{scope}/; Max-Age=600; HttpOnly; SameSite=Strict; Secure"
+    )));
+    (body, cookie.split(';').next().unwrap().to_owned())
+}
+
+async fn image_bytes(app: &Router, url: &str, cookie: &str, code: u16) -> Vec<u8> {
+    let req = Request::builder()
+        .uri(url)
+        .header(header::COOKIE, cookie)
+        .body(Body::empty())
+        .unwrap();
+    let response = app.clone().oneshot(req).await.unwrap();
+    assert_eq!(response.status(), code, "{url}");
+    assert_eq!(
+        response.headers()[header::CACHE_CONTROL],
+        "private, no-store"
+    );
+    assert!(!response.headers().contains_key(header::SET_COOKIE));
+    if code == 200 {
+        let mime = response.headers()[header::CONTENT_TYPE].to_str().unwrap();
+        assert!(mime.starts_with("image/"));
+        assert_eq!(
+            response.headers()[header::X_CONTENT_TYPE_OPTIONS],
+            "nosniff"
+        );
+        assert_eq!(response.headers()["x-robots-tag"], "noindex, nofollow");
+        if mime == "image/svg+xml" {
+            assert!(
+                response.headers()[header::CONTENT_SECURITY_POLICY]
+                    .to_str()
+                    .unwrap()
+                    .contains("sandbox")
+            );
+        }
+    }
+    let data = to_bytes(response.into_body(), 2 * 1024 * 1024)
+        .await
+        .unwrap();
+    if code != 200 {
+        assert!(data.is_empty());
+    }
+    data.to_vec()
+}
+
+#[tokio::test]
+async fn b87_file_images_follow_the_current_article() {
+    let (dir, router) = fixture();
+    let root = dir.path();
+    let id = uuid::Uuid::new_v4();
+    let pic = "![pic](./guide.assets/a%20b.png){width=70%}";
+    let publish = |meta: &str, body: &str| {
+        write(
+            root,
+            "guide.md",
+            &format!("id: {id}\ntitle: Guide\n{meta}"),
+            body,
+        );
+    };
+    let assets = root.join("guide.assets");
+    fs::create_dir(&assets).unwrap();
+    let original = vec![5; 153_211];
+    fs::write(assets.join("a b.png"), &original).unwrap();
+    fs::write(assets.join("unlisted.png"), b"unreferenced").unwrap();
+    publish("visibility: public", pic);
+    let html = request(&router, "/blog/guide/", None, 200).await;
+    assert!(html.contains("data-width=\"70%\"") && html.len() < 25_000);
+    let url = image_url(&html);
+    assert!(!url.contains(&id.to_string()));
+    assert_eq!(image_bytes(&router, url, "", 200).await, original);
+    let restarted = app(root, Path::new("themes/default"));
+    assert_eq!(image_bytes(&restarted, url, "", 200).await, original);
+    let base = url.rsplit_once('/').unwrap().0;
+    for name in [
+        "unlisted.png",
+        "guide.md",
+        "%2e%2e%2fguide.md",
+        "%2e%2e/guide.assets/unlisted.png",
+    ] {
+        image_bytes(&router, &format!("{base}/{name}"), "", 404).await;
+    }
+    // No intermediate page request to refresh the catalog.
+    publish("visibility: private", pic);
+    image_bytes(&router, url, "", 404).await;
+    let (private, ticket) = image_page(&router, "/blog/guide/", None).await;
+    let hidden = image_url(&private);
+    assert_ne!(url, hidden);
+    image_bytes(&router, hidden, "", 404).await;
+    assert_eq!(image_bytes(&router, hidden, &ticket, 200).await, original);
+    publish("visibility: draft", pic);
+    image_bytes(&router, hidden, &ticket, 404).await;
+    request(&router, "/blog/guide/", None, 404).await;
+    let lock = format!("visibility: public\npassword_hash: {}", hash());
+    publish(&lock, pic);
+    let (opened, cookie) = image_page(&router, "/blog/guide/", Some("P@ssw0rd")).await;
+    let locked = image_url(&opened);
+    image_bytes(&router, locked, "", 404).await;
+    image_bytes(&router, locked, &ticket, 404).await;
+    assert_eq!(image_bytes(&router, locked, &cookie, 200).await, original);
+    let get = Request::builder()
+        .uri("/blog/guide/")
+        .header(header::COOKIE, &cookie)
+        .body(Body::empty())
+        .unwrap();
+    let page = router.clone().oneshot(get).await.unwrap();
+    let bytes = to_bytes(page.into_body(), 1024 * 1024).await.unwrap();
+    absent(std::str::from_utf8(&bytes).unwrap(), &[locked, "a%20b.png"]);
+    publish(&lock, &format!("{pic}\n\nedited"));
+    image_bytes(&router, locked, &cookie, 404).await;
+    publish("visibility: public", pic);
+    request(&router, "/blog/guide/", None, 200).await;
+    fs::rename(&assets, root.join("other.assets")).unwrap();
+    fs::rename(root.join("guide.md"), root.join("other.md")).unwrap();
+    write(
+        root,
+        "other.md",
+        &format!("id: {id}\ntitle: New\nvisibility: public"),
+        &pic.replace("guide.assets", "other.assets"),
+    );
+    assert_eq!(image_bytes(&router, url, "", 200).await, original);
+    assert_eq!(
+        image_url(&request(&router, "/blog/other/", None, 200).await),
+        url
+    );
+    write(
+        root,
+        "other.md",
+        &format!("id: {id}\ntitle: New\nvisibility: public"),
+        "no images",
+    );
+    image_bytes(&router, url, "", 404).await;
+}
+
 // B19, B21
 #[tokio::test]
 async fn images_and_toc() {
@@ -1441,7 +1614,9 @@ async fn images_and_toc() {
         );
         write(root, file, "title: Guide\nvisibility: public", &md);
         let html = request(&app, url, None, 200).await;
-        assert_eq!(html.matches("data:image/png;base64,dGVzdA==").count(), 1);
+        assert_eq!(html.matches("<img src=\"/images/").count(), 1);
+        assert!(image_url(&html).ends_with("/a%20b.png"));
+        assert_eq!(image_bytes(&app, image_url(&html), "", 200).await, b"test");
         assert!(html.contains("id=\"section-1\"") && html.contains("id=\"section-2\""));
         assert_eq!(html.matches(">한글 제목</a>").count(), 2);
         absent(&html, &["section-3", "denied"]);
@@ -1472,8 +1647,11 @@ async fn images_and_toc() {
             ],
         );
     }
-    let unlocked = request(&app, url, Some("P@ssw0rd"), 200).await;
-    assert!(unlocked.contains("PrivateHeading") && unlocked.contains("dGVzdA=="));
+    let (unlocked, cookie) = image_page(&app, url, Some("P@ssw0rd")).await;
+    assert!(unlocked.contains("PrivateHeading"));
+    let image = image_url(&unlocked);
+    image_bytes(&app, image, "", 404).await;
+    assert_eq!(image_bytes(&app, image, &cookie, 200).await, b"test");
     assert!(unlocked.contains("data-max-width=\"420px\""));
     assert!(unlocked.contains("data-align=\"left\"") && unlocked.contains("PrivateCaption"));
     request(&app, "/blog/bundle/images/a%20b.png", None, 404).await;
@@ -2043,9 +2221,12 @@ async fn password_only_opens_one_response() {
         absent(&request(&app, url, Some("wrong"), status).await, &secrets);
     }
     request(&app, "/blog/safe/pic.png", None, 404).await;
-    let page = request(&app, "/blog/safe/", Some("P@ssw0rd"), 200).await;
+    let (page, cookie) = image_page(&app, "/blog/safe/", Some("P@ssw0rd")).await;
     assert!(page.contains("<strong>SECRET_BODY</strong>"));
-    assert!(page.contains("data:image/png;base64,dGVzdA=="));
+    assert_eq!(
+        image_bytes(&app, image_url(&page), &cookie, 200).await,
+        b"test"
+    );
     assert!(page.contains("SECRET_END"));
     absent(&page, &[hash(), "P@ssw0rd"]);
     absent(&request(&app, "/blog/safe/", None, 200).await, &secrets);
@@ -2126,12 +2307,18 @@ async fn shared_post_password() {
         ("/blog/b/", "PrivateContent"),
         ("/projects/demo/", "ProjectContent"),
     ] {
-        let opened = request(&app, url, Some("shared-test"), 200).await;
+        let opened = if url == "/blog/a/" {
+            let (html, cookie) = image_page(&app, url, Some("shared-test")).await;
+            assert_eq!(
+                image_bytes(&app, image_url(&html), &cookie, 200).await,
+                b"test"
+            );
+            html
+        } else {
+            request(&app, url, Some("shared-test"), 200).await
+        };
         assert!(opened.contains(content));
         absent(&opened, &[&shared, hash(), "shared-test"]);
-        if url == "/blog/a/" {
-            assert!(opened.contains("data:image/png;base64,dGVzdA=="));
-        }
         absent(&request(&app, url, None, 200).await, &[content, "dGVzdA=="]);
     }
     absent(
@@ -2153,8 +2340,9 @@ async fn shared_post_password() {
         &secrets,
     );
     assert!(
-        request(&rotated, "/blog/a/", Some("P@ssw0rd"), 200)
+        image_page(&rotated, "/blog/a/", Some("P@ssw0rd"))
             .await
+            .0
             .contains("OnlySharedBody")
     );
 }
@@ -2390,7 +2578,19 @@ mod community {
             auth::hash_password("different").unwrap()
         );
         make("common", "public", "protected: true");
-        make("projects/portfolio", "public", "protected: true");
+        // B87. Revocation also cancels permission to fetch detached image files.
+        write(
+            root.path(),
+            "projects/portfolio.md",
+            "title: Title-projects/portfolio\nvisibility: public\nprotected: true",
+            "Body-projects/portfolio\n\n![demo](portfolio.assets/example.png)",
+        );
+        fs::create_dir_all(root.path().join("projects/portfolio.assets")).unwrap();
+        fs::write(
+            root.path().join("projects/portfolio.assets/example.png"),
+            b"grant",
+        )
+        .unwrap();
         make("individual", "public", &independent);
         make("other", "public", &other);
         make("hidden", "private", "protected: true");
@@ -2568,7 +2768,12 @@ mod community {
                 .await
                 .contains("Body-projects/portfolio")
         );
+        let portfolio = as_user(&app, project, None, 200, cookie).await;
+        let picture = image_url(&portfolio);
+        image_bytes(&app, picture, "", 404).await;
+        assert_eq!(image_bytes(&app, picture, cookie, 200).await, b"grant");
         call(&management, "/shares/1/revoke", Some(""), 303).await;
+        image_bytes(&app, picture, cookie, 404).await;
         absent(
             &as_user(&app, project, None, 200, cookie).await,
             &["Body-projects/portfolio"],

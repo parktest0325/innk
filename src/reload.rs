@@ -77,7 +77,7 @@ fn scan(dir: &Path, content: bool, files: &mut Files) -> Result<()> {
             name.ends_with(".html")
                 || matches!(
                     name,
-                    "theme.toml" | "style.css" | "article.js" | "share.png"
+                    "theme.toml" | "style.css" | "article.js" | "share.png" | "favicon.svg"
                 )
         };
         if tracked && kind.is_file() {
@@ -113,6 +113,22 @@ pub struct CatalogCache {
 }
 
 impl CatalogCache {
+    // B87. A page load already refreshed the catalog. Avoid a full directory
+    // walk for each embedded image, but never rely on a stale publication state.
+    pub fn for_image(&self, root: &Path, key: &str) -> Option<Arc<Catalog>> {
+        let current = self.current.lock().ok()?.as_ref()?.1.clone();
+        let (owner, _) = current.image_owner(key)?;
+        if owner.current_images(root) {
+            return Some(current);
+        }
+        let updated = self.current(root).ok()?;
+        updated
+            .image_owner(key)?
+            .0
+            .current_images(root)
+            .then_some(updated)
+    }
+
     // B81. The configured site, never the client's Host header, identifies absolute blog links.
     pub fn for_site(base: &str) -> Result<Self> {
         Ok(Self {
