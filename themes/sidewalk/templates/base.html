@@ -60,10 +60,11 @@
     <aside>
       {# B26. 작은 화면에서도 메뉴를 펼치지 않고 검색할 수 있다. #}
       <form class="blog-search" role="search" action="/blog/" method="get">
+        {% if filter.folder|default('') %}<input type="hidden" name="folder" value="{{ filter.folder }}">{% endif %}
         {% if filter.category %}<input type="hidden" name="category" value="{{ filter.category }}">{% endif %}
         {% if filter.tag %}<input type="hidden" name="tag" value="{{ filter.tag }}">{% endif %}
         {% if filter.series %}<input type="hidden" name="series" value="{{ filter.series }}">{% endif %}
-        <input type="search" name="q" value="{{ filter.q|default('') }}" maxlength="100" aria-label="블로그 글 검색" placeholder="{% if filter.category or filter.tag or filter.series %}목록 내 검색{% else %}제목, 본문, 태그 검색{% endif %}">
+        <input type="search" name="q" value="{{ filter.q|default('') }}" maxlength="100" aria-label="블로그 글 검색" placeholder="{% if filter.folder|default('') or filter.category or filter.tag or filter.series %}목록 내 검색{% else %}제목, 본문, 태그 검색{% endif %}">
         <button type="submit" aria-label="검색">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.75"/><path d="m16 16 5 5"/></svg>
         </button>
@@ -71,7 +72,7 @@
       <input class="toggle" id="browse" type="checkbox" aria-controls="navigation">
       <label for="browse" class="toggle-label">
         <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1 4h16M1 9h16M1 14h16"/></svg>
-        카테고리와 태그
+        {% if folder_navigation|default(false) %}폴더와 태그{% else %}카테고리와 태그{% endif %}
       </label>
       {% include "navigation.html" %}
     </aside>

@@ -12,6 +12,8 @@ base_url = "http://127.0.0.1:8080" # RSS, 사이트맵, 대표 주소, 공유 �
 # B58–B60. 이미지 배치와 문자 입력 결과는 Markdown에 저장하며 별도 서버 설정은 필요 없습니다.
 # B87·B88. INN은 글이름.assets/ 또는 index.md 옆의 images/에 첨부합니다. /images/ 요청은 innk가 처리합니다.
 # B53. 선택 기능인 inn-agent는 실행 폴더 바로 아래에 둡니다. 사용 여부는 INN 사이트 설정에서 선택합니다.
+# B161·B162. content/폴더/_index.md의 visibility는 하위 글 전체에 적용됩니다.
+# 폴더별 title과 weight로 목록을 만들려면 테마의 theme.toml에서 folder_navigation = true로 설정하세요.
 content_dir = "content"
 # B156. 생략하면 블로그와 프로젝트를 표시합니다. 설정할 때는 유지할 영역을 모두 적으세요.
 # id는 최상위 폴더명과 URL입니다. 이름만 바꿀 때는 label을 수정하세요.

@@ -3,7 +3,6 @@ id: 09b8a700-28f3-4eca-b83b-0f640e015cb5
 title: SQLite 쓰기를 게임 루프에서 분리한 이유
 date: 2026-12-05
 visibility: public
-category: 서버/Rust
 tags: [Rust, SQLite]
 ---
 

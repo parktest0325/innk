@@ -265,8 +265,12 @@ fn resolve(href: &str, source: &Path, catalog: &Catalog) -> Option<String> {
     if let Some(query) = path.strip_prefix("/blog/?") {
         let mut fields = url::form_urlencoded::parse(query.as_bytes());
         let (key, value) = fields.next()?;
-        return (key == "category" && fields.next().is_none() && catalog.has_category(&value))
-            .then(|| href.to_owned());
+        let visible = match key.as_ref() {
+            "category" => catalog.has_category(&value),
+            "folder" => catalog.has_folder(&value),
+            _ => false,
+        };
+        return (visible && fields.next().is_none()).then(|| href.to_owned());
     }
     let path = percent_decode_str(path).decode_utf8().ok()?;
     let url = match path.as_ref() {

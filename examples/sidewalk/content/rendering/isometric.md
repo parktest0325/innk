@@ -3,7 +3,6 @@ id: 9ad79911-85df-40c1-989c-79d965198ae0
 title: 평면 좌표로 입체적인 마을 그리기
 date: 2026-12-18
 visibility: public
-category: 게임 개발/렌더링
 tags: [Canvas, JavaScript]
 ---
 

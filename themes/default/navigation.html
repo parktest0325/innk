@@ -3,37 +3,45 @@
   <a href="{{ tag.label.url }}"{% if active %} aria-current="page"{% endif %}>#{{ tag.label.name }} <b>{{ tag.count }}</b></a>
 {% endmacro %}
 <nav id="navigation" aria-label="글 탐색">
-  <h2>카테고리</h2>
-  <a class="section-link" href="/blog/"{% if not filter.category and not filter.tag and not filter.series and post is not defined %} aria-current="page"{% endif %}>
+  {# B161. Keep the same folding, tag and depth controls for both navigation sources. #}
+  {% set by_folder = folder_navigation|default(false) %}
+  <h2>{% if by_folder %}폴더{% else %}카테고리{% endif %}</h2>
+  <a class="section-link" href="/blog/"{% if not filter.folder|default('') and not filter.category and not filter.tag and not filter.series and post is not defined %} aria-current="page"{% endif %}>
     <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 2h6v6H2zM12 2h6v6h-6zM2 12h6v6H2zM12 12h6v6h-6z"/></svg>
     <span>전체 글</span><b>{{ menu.total }}</b>
   </a>
   {# B14. 선택한 카테고리나 현재 글의 경로는 기본 접힘 설정에서도 보인다. #}
-  {% set current = filter.category or '' %}
-  {% if post is defined and post.category %}
-    {% set current = (post.category|last).value %}
+  {% if by_folder %}
+    {% set current = post.folder if post is defined else (filter.folder or '') %}
+    {% set roots = menu.folders[""].children %}
+  {% else %}
+    {% set current = (post.category|last).value if post is defined and post.category else (filter.category or '') %}
+    {% set roots = menu.categories|items %}
   {% endif %}
   <ul class="tree">
-    {% for name, node in menu.categories|items recursive %}
+    {% for item in roots recursive %}
+    {% set node = menu.folders[item.value] if by_folder else item[1] %}
+    {% set label = item if by_folder else node.label %}
+    {% set name = label.name %}
     {% set children_visible = node.children and (category_depth == 0 or loop.depth < category_depth) %}
     {% set collapsible = category_collapsible and children_visible %}
     {# B06, B14. 글의 전체 분류 경로에서 메뉴 깊이 안에 보이는 마지막 항목을 선택한다. #}
-    {% set on_path = current == node.label.value or current is startingwith(node.label.value ~ '/') %}
-    {% set selected = current == node.label.value or (on_path and loop.depth == category_depth) %}
+    {% set on_path = current == label.value or current is startingwith(label.value ~ '/') %}
+    {% set selected = current == label.value or (on_path and loop.depth == category_depth) %}
     <li{% if collapsible %} class="branch"{% endif %}>
-      <a class="section-link" href="{{ node.label.url }}"{% if selected %} aria-current="page"{% endif %}>
+      <a class="section-link" href="{{ label.url }}"{% if selected %} aria-current="page"{% endif %}>
         {% if loop.depth == 1 and not collapsible %}<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z"/></svg>{% endif %}
         <span>{{ name }}</span><b>{{ node.count }}</b>
       </a>
       {% if collapsible %}
         <details{% if category_default_open or on_path %} open{% endif %}>
-          <summary aria-label="{{ name }} 하위 카테고리">
+          <summary aria-label="{{ name }} 하위 {{ "폴더" if by_folder else "카테고리" }}">
             <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>
           </summary>
-          <ul>{{ loop(node.children|items) }}</ul>
+          <ul>{{ loop(node.children if by_folder else node.children|items) }}</ul>
         </details>
       {% elif children_visible %}
-        <ul>{{ loop(node.children|items) }}</ul>
+        <ul>{{ loop(node.children if by_folder else node.children|items) }}</ul>
       {% endif %}
     </li>
     {% endfor %}

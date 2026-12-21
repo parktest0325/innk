@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, HashSet};
 
 use crate::posts::Entry;
 
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 pub struct Label {
     pub name: String,
     pub value: String,
@@ -51,6 +51,7 @@ impl Label {
 
 #[derive(Deserialize, Serialize, Default)]
 pub struct Filter {
+    folder: Option<String>,
     category: Option<String>,
     tag: Option<String>,
     series: Option<String>,
@@ -64,6 +65,7 @@ pub struct Filter {
 #[derive(Clone, Copy)]
 pub enum Scope<'a> {
     All,
+    Folder(&'a str),
     Category(&'a str),
     Tag(&'a str),
     Series(&'a str),
@@ -73,7 +75,7 @@ impl Scope<'_> {
     pub fn heading(self) -> String {
         match self {
             Self::All => String::new(),
-            Self::Category(path) => path.replace('/', " / "),
+            Self::Folder(path) | Self::Category(path) => path.replace('/', " / "),
             Self::Tag(name) => format!("#{name}"),
             Self::Series(name) => format!("시리즈 · {name}"),
         }
@@ -81,12 +83,23 @@ impl Scope<'_> {
 }
 
 impl Filter {
+    // B161. Resolve only a single old category filter, never a mixed query.
+    pub fn resolve_folder(&mut self, catalog: &crate::posts::Catalog) {
+        if let Some(Scope::Category(path)) = self.select()
+            && let Some(folder) = catalog.folder_alias(path)
+        {
+            self.folder = Some(folder.to_owned());
+            self.category = None;
+        }
+    }
+
     pub fn canonical_path(&self) -> String {
         self.page_url(self.page.unwrap_or(1))
     }
 
     pub fn is_active(&self) -> bool {
-        self.category.is_some()
+        self.folder.is_some()
+            || self.category.is_some()
             || self.tag.is_some()
             || self.series.is_some()
             || self.page.is_some()
@@ -95,14 +108,16 @@ impl Filter {
 
     pub fn select(&self) -> Option<Scope<'_>> {
         match (
+            self.folder.as_deref(),
             self.category.as_deref(),
             self.tag.as_deref(),
             self.series.as_deref(),
         ) {
-            (None, None, None) => Some(Scope::All),
-            (Some(path), None, None) => Some(Scope::Category(path)),
-            (None, Some(name), None) => Some(Scope::Tag(name)),
-            (None, None, Some(name)) => Some(Scope::Series(name)),
+            (None, None, None, None) => Some(Scope::All),
+            (Some(path), None, None, None) if !path.is_empty() => Some(Scope::Folder(path)),
+            (None, Some(path), None, None) => Some(Scope::Category(path)),
+            (None, None, Some(name), None) => Some(Scope::Tag(name)),
+            (None, None, None, Some(name)) => Some(Scope::Series(name)),
             _ => None,
         }
     }
@@ -110,6 +125,7 @@ impl Filter {
     fn scope(&self) -> Option<(&str, &str)> {
         match self.select()? {
             Scope::All => None,
+            Scope::Folder(path) => Some(("folder", path)),
             Scope::Category(path) => Some(("category", path)),
             Scope::Tag(name) => Some(("tag", name)),
             Scope::Series(name) => Some(("series", name)),
@@ -225,6 +241,7 @@ struct Tag<'a> {
 
 #[derive(Serialize)]
 pub struct Menu<'a> {
+    folders: &'a crate::posts::folders::Folders,
     total: usize,
     categories: BTreeMap<&'a str, Category<'a>>,
     tags: BTreeMap<&'a str, Tag<'a>>,
@@ -232,8 +249,12 @@ pub struct Menu<'a> {
 
 impl<'a> Menu<'a> {
     // 필터를 적용하기 전 공개 목록 전체를 집계한다. 상위 분류에는 자식 글도 한 번씩 센다.
-    pub fn new(posts: impl IntoIterator<Item = &'a Entry>) -> Self {
+    pub fn new(
+        posts: impl IntoIterator<Item = &'a Entry>,
+        folders: &'a crate::posts::folders::Folders,
+    ) -> Self {
         let mut menu = Self {
+            folders,
             total: 0,
             categories: BTreeMap::new(),
             tags: BTreeMap::new(),

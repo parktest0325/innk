@@ -94,7 +94,7 @@ tags: [산책, 일상]
 
 - `title`은 필수입니다. [작성일](docs/implementation/b08.md)은 `date: 2026-12-12`처럼 연-월-일로 입력합니다. 목록과 본문, 보호 글 입력 화면에 표시되고 RSS 발행일로도 쓰입니다. 생략하면 날짜 없이 목록 아래에 표시됩니다.
 - `visibility: public`은 목록에 표시하며 `private`은 링크로만 공유합니다. 아직 열 수 없게 하려면 `draft`를 쓰거나 표시 속성을 생략하세요.
-- 글을 저장하면 다음 요청부터 반영됩니다. 핫리로드를 켜면 브라우저도 자동 갱신합니다. 파일명이나 디렉터리명이 `.` 또는 `_`로 시작하면 건너뜁니다.
+- 글을 저장하면 다음 요청부터 반영됩니다. 핫리로드를 켜면 브라우저도 자동 갱신합니다. 이름이 `.` 또는 `_`로 시작하면 건너뜁니다. 폴더 설정 파일 `_index.md`는 예외입니다.
 - 다른 글은 `[산책](../일상/산책.md)` 같은 상대 경로로 연결합니다. 비공개이거나 존재하지 않는 글로 향하는 상대 링크는 표시하지 않습니다.
 - [이미지](docs/implementation/b19.md)가 많은 글은 `산책/index.md`와 `산책/images/walk.png`를 함께 두고 `![풍경](images/walk.png)`로 연결하세요. 기존처럼 `index.md` 옆에 두어도 됩니다. 단일 `산책.md`는 `![풍경](산책.assets/walk.png)`를 사용합니다. 브라우저는 PNG, JPEG, GIF, WebP, SVG를 [별도 파일 주소](docs/implementation/b87.md)로 요청합니다. 비공개·보호 글의 파일은 글을 열람한 브라우저에서만 열립니다. 외부 HTTPS 이미지는 원래 서버의 공개 범위를 따릅니다.
 - [이미지 너비](docs/implementation/b39.md)는 `![풍경](images/walk.png "산책길"){width=80% max-width=480px align=right}`처럼 지정합니다. `align`은 `left`, `center`, `right` 중 하나이며 기본 테마는 단독 이미지의 설명을 아래에 표시합니다. `width`와 `max-width`는 따로 쓸 수 있습니다. 기본 테마는 이미지 비율을 유지하고 본문 폭을 넘지 않게 표시합니다.
@@ -112,9 +112,29 @@ series_order: 1
 
 목록과 본문의 시리즈 이름을 클릭해 전체 순서를 확인할 수 있습니다. 본문 아래, 댓글 위에서 같은 시리즈의 [이전 글과 다음 글](docs/implementation/b28.md)로 이동할 수 있습니다. 비공개 글, 보호 글, 프로젝트는 제외됩니다.
 
+## 폴더별 목록과 공개 범위
+
+[Sidewalk](themes/sidewalk/theme.toml)는 폴더 메뉴를 사용합니다. 기본 테마에서도 `theme.toml`에 `folder_navigation = true`를 설정하면 사용할 수 있습니다. 서버 설정 파일에는 옵션을 추가할 필요가 없습니다.
+
+INN 탐색기에서 **폴더 우클릭 → [폴더 속성](docs/implementation/b163.md)**으로 저장할 수 있습니다. 파일로 직접 관리할 경우 `content/os/_index.md`를 다음과 같이 작성합니다. `index.md`는 기존대로 글입니다.
+
+```yaml
+---
+title: 운영체제
+description: 커널과 사용자 영역에 관한 글
+weight: 2
+visibility: public
+---
+```
+
+- [폴더 이름과 순서](docs/implementation/b161.md)는 같은 깊이의 형제끼리 정합니다. `weight`가 작은 폴더가 앞에 오고, 0이거나 생략한 폴더는 뒤에 옵니다. 같은 값이면 표시 이름순입니다. 설정이 없으면 디렉터리 이름을 씁니다.
+- `/blog/?folder=os`에서 하위 폴더와 바로 아래 글을 봅니다. 글은 최신순입니다. 전체 글과 폴더 내 검색은 하위 글도 포함합니다. 폴더 메뉴에서는 글마다 `category`를 적을 필요가 없습니다.
+- `visibility: private`로 저장하면 [하위 폴더와 글 전체](docs/implementation/b162.md)가 메뉴, 목록, 검색, RSS와 사이트맵에서 빠집니다. 주소를 아는 사람은 글을 열 수 있고, 보호 글에는 비밀번호가 필요합니다. `draft`는 하위 글의 주소로 들어와도 404입니다.
+- 폴더 설정을 생략하면 `public`입니다. 상위 폴더와 글 중 가장 제한적인 설정이 적용되며 하위 파일은 바뀌지 않습니다. `_index.md`가 잘못되면 해당 폴더는 초안처럼 처리됩니다. `innk check --config config.toml`로 오류를 확인하세요.
+
 ## 카테고리와 태그
 
-기본 카테고리는 폴더 경로입니다. `content/개발/Rust/소유권.md`와 `content/개발/Rust/소유권/index.md`는 모두 개발 → Rust 메뉴에 표시됩니다. 글의 주소를 바꾸지 않고 분류만 지정하려면 YAML에 다음처럼 적으세요.
+`folder_navigation`이 꺼진 테마의 기본 카테고리는 폴더 경로입니다. `content/개발/Rust/소유권.md`와 `content/개발/Rust/소유권/index.md`는 모두 개발 → Rust 메뉴에 표시됩니다. 글의 주소를 바꾸지 않고 분류만 지정하려면 YAML에 다음처럼 적으세요.
 
 ```yaml
 category: 개발/Rust/메모리

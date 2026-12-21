@@ -3,7 +3,7 @@
 {% block title %}{{ post.title }} · {{ site_title }}{% endblock %}
 {% block main %}
   <article>
-    {% if post.section != 'blog' %}<a class="crumbs" href="{{ current_section.url }}">{{ current_section.heading }}</a>{% else %}{{ labels.category(post) }}{% endif %}
+    {% if post.section != 'blog' %}<a class="crumbs" href="{{ current_section.url }}">{{ current_section.heading }}</a>{% else %}{{ labels.category(post, menu|default(none)) }}{% endif %}
     <h1>{{ post.title }}</h1>
     {% if through_link|default(false) %}
     <form class="shared-access" method="post" action="/_share/end">

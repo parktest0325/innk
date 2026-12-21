@@ -1,5 +1,7 @@
 # B102. The public-facing brand comes from site_title.
 extends_default = true
+# B161. Folder labels and their order come from each folder's _index.md.
+folder_navigation = true
 category_depth = 0
 category_collapsible = true
 category_default_open = true

@@ -168,6 +168,9 @@
 | [B158](#b158) | [접속 유형에 마우스를 올려 User-Agent 확인](implementation/b158.md) | INN 방문 통계 → 방문 기록 · [count_view](../src/web.rs) → [UserAgentLog::recorded](../src/activity/agent.rs) → [initialize · Store::record_with_location](../src/storage/visits.rs) → [read_report](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/visitor_report.py) → [ActivityTable](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/visits/ActivityTable.svelte) · [userAgentHint](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/visits/visitHint.ts) | [헤더 유효성](../src/activity/agent/tests.rs), [저장 범위와 알림 분리](../src/tests/community/notifications/activity.rs), [보고서](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/test_visits.py), [실제 앱](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_activity.py) |
 | [B159](#b159) | [유입 주소 확인과 도메인 필터](implementation/b159.md) | INN 방문 통계 → 방문 기록·유입 경로 · [count_view](../src/web.rs), [Referral::classify](../src/activity.rs), [ReferrerLog::recorded · mask_query](../src/activity/referrer.rs), [Store::record_with_location](../src/storage/visits.rs), [read_report · referrer_domain](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/visitor_report.py), [referrerHint · latestReferrerHint](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/visits/visitHint.ts) | [주소 보관](../src/tests/referrer.rs), [알림 분리](../src/tests/community/notifications/activity.rs), [보고서](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/test_visits.py), [실제 앱](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_activity.py) |
 | [B160](#b160) | [방문 기록 포함·제외 필터](implementation/b160.md) | INN 방문 통계 → 방문 기록·IP별·페이지별·지역별·유입 경로·지도 옆 목록 · [filterAction · excludeValue · changeFilters](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/visits/visitFilters.ts), [VisitFilterMenu](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/visits/VisitFilterMenu.svelte), [VisitorPanel.choose · load](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/visits/VisitorPanel.svelte), [validate_query · report](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/visitor_service.rs), [exclude_visits · read_report](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/visitor_report.py) | [조건 전환](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/visit-filters.test.mjs), [DB와 지도](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/test_visits.py), [실제 앱](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_visit_filters.py) |
+| [B161](#b161) | [폴더 목록과 정렬](implementation/b161.md) | `content/**/_index.md`, `/blog/?folder=경로` · [read · Index::build · resolve_aliases](../src/posts/folders.rs), [Order::build · Catalog::page](../src/posts/listing.rs), [Filter::resolve_folder · Menu::new](../src/navigation.rs), [index](../src/web.rs), [트리](../themes/default/navigation.html), [하위 폴더](../themes/default/index.html) | [정렬·검색·별칭·페이징](../src/tests/folders.rs), [Sidewalk 예제](../examples/sidewalk/content/rust/_index.md) |
+| [B162](#b162) | [폴더 공개 범위 상속](implementation/b162.md) | `_index.md`의 `visibility`, 글 직접 주소, `/rss.xml`, `/sitemap.xml`, `/images/` · [Catalog::scan · parse](../src/posts.rs), [scan · CatalogCache::for_image](../src/reload.rs), [index · rss · sitemap](../src/web.rs), [resolve](../src/markdown.rs) | [비공개·보호·초안·이미지 권한](../src/tests/folders.rs) |
+| [B163](#b163) | [INN 폴더 속성](implementation/b163.md) | INN 탐색기 → 폴더 우클릭 → 폴더 속성 · [FolderProperties](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/FolderProperties.svelte), [saveFolderValues](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/folderProperties.ts), [Workspace::folder · save_folder](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/folders.rs), [replace_policy](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/sftp_file.rs) | [앱과 서버·백업 복원](../tools/check_workspace.py), [로컬](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/workspace.rs), [SFTP](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/sftp.rs), [실제 앱](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_folders.py) |
 
 ## B01
 
@@ -833,3 +836,15 @@ INN **방문 통계**에서 잠금 화면, 비밀번호 실패, 비밀번호·�
 ## B160
 
 **방문 통계**의 표 또는 지도 옆 목록에서 값을 우클릭해 **필터 추가** 또는 **필터 제외**를 선택합니다. 프로그램 이름을 제외하면 해당 프로그램만, 접속 유형을 제외하면 그 유형 전체가 빠집니다. IP, 도메인, 지역 등 여러 조건을 조합할 수 있습니다. [사용법과 검증](implementation/b160.md)
+
+## B161
+
+[Sidewalk의 블로그 폴더](implementation/b161.md)는 실제 글 경로로 묶습니다. `_index.md`의 `title`, `weight`와 `description`으로 이름, 순서와 설명을 정합니다. 하위 폴더와 직속 글을 나눠 표시하고 폴더 검색에는 하위 글을 포함합니다. 예전 카테고리 주소는 `aliases`로 연결할 수 있습니다.
+
+## B162
+
+[폴더에 설정한 공개 범위](implementation/b162.md)는 모든 하위 글에 적용됩니다. `private`이면 공개 메뉴, 목록, RSS 등에서 빠지고 직접 주소는 열립니다. `draft`이면 직접 주소도 404입니다. 글에서 더 엄격하게 지정한 공개 범위와 비밀번호 보호는 유지합니다.
+
+## B163
+
+INN의 [폴더 속성](implementation/b163.md)에서 표시 이름, 순서, 설명과 공개 범위를 관리합니다. 상위 폴더에서 적용되는 제한을 안내하고 편집 중에 외부 변경이 있으면 저장을 멈춥니다. 폴더를 옮기면 설정이 따라갑니다.

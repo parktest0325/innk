@@ -15,6 +15,7 @@ pub struct Theme {
     templates: Environment<'static>,
     pub css: String,
     pub posts_per_page: usize,
+    pub folder_navigation: bool,
     pub article_js: Option<axum::body::Bytes>,
     pub share_image: Option<axum::body::Bytes>,
     pub favicon: Option<axum::body::Bytes>,
@@ -26,6 +27,7 @@ pub struct Theme {
 struct Settings {
     extends_default: bool,
     options: std::collections::BTreeMap<String, toml::Value>,
+    folder_navigation: bool,
     category_depth: usize,
     category_collapsible: bool,
     category_default_open: bool,
@@ -39,6 +41,7 @@ impl Default for Settings {
         Self {
             extends_default: false,
             options: Default::default(),
+            folder_navigation: false,
             category_depth: 0,
             category_collapsible: true,
             category_default_open: true,
@@ -144,6 +147,7 @@ impl Theme {
             "world_protocol",
             crate::world::Settings::default().protocol(),
         );
+        templates.add_global("folder_navigation", settings.folder_navigation);
         templates.add_global("category_depth", settings.category_depth);
         templates.add_global("category_collapsible", settings.category_collapsible);
         templates.add_global("category_default_open", settings.category_default_open);
@@ -194,6 +198,7 @@ impl Theme {
             asset_policy: dir.join("assets").is_dir(),
             inherited,
             posts_per_page: settings.posts_per_page,
+            folder_navigation: settings.folder_navigation,
             article_js,
             share_image,
             favicon,

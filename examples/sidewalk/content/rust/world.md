@@ -3,7 +3,6 @@ id: c3790ed1-ee0b-4b7d-aa7f-d097be5f2990
 title: Rust와 WebSocket으로 실시간 위치 동기화하기
 date: 2026-12-13
 visibility: public
-category: 서버/Rust
 tags: [Rust, WebSocket]
 ---
 

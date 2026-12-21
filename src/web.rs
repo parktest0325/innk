@@ -341,10 +341,12 @@ async fn home(
             .into_response();
     }
     with_posts(blog, move |blog, posts| {
-        let page = blog.theme().render(
+        let theme = blog.theme();
+        let page = theme.render(
             "home.html",
             context! {
                 site_title => blog.config.site_title, section => "home", posts => posts.entries(),
+                menu => theme.folder_navigation.then(|| posts.menu()),
                 shared_pages => blog.shared_pages(posts, &headers)?,
                 view_counts => blog.list_views(posts)?,
                 seo => blog.meta("/", &blog.config.site_title, &format!("{}의 최신 글", blog.config.site_title), None)
@@ -364,6 +366,9 @@ async fn index(State(blog): App, headers: HeaderMap, Query(mut filter): Query<Fi
     with_posts(blog, move |blog, posts| {
         // B26, B29, B40. 분류, 검색 결과와 페이지 범위를 같은 목록에서 구한다.
         let theme = blog.theme();
+        if theme.folder_navigation {
+            filter.resolve_folder(posts);
+        }
         let Some(Page { entries, heading, pagination, excerpts }) = posts.page(&filter, theme.posts_per_page) else {
             return Ok(StatusCode::NOT_FOUND.into_response());
         };

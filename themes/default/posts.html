@@ -2,7 +2,7 @@
 <ul class="posts">
   {% for post in posts %}
   <li>
-    {{ labels.category(post) }}
+    {{ labels.category(post, menu|default(none)) }}
     {% if post.series %}<a class="series-link" href="{{ post.series.url }}">시리즈 · {{ post.series.name }}{% if post.series_order %} · {{ post.series_order }}편{% endif %}</a>{% endif %}
     <h2><a class="post-link" href="{{ post.url }}">{{ post.title }}</a>
     {% if shared_pages is defined and post.url in shared_pages %}<small>공유로 열람 가능</small>

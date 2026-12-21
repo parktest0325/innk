@@ -73,10 +73,15 @@ fn scan(dir: &Path, content: bool, files: &mut Files, nested: bool) -> Result<()
         let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
             continue;
         };
+        let kind = item.file_type()?;
+        // B161. Watch folder settings, but never enter hidden directories.
+        if content && name == "_index.md" {
+            files.insert(path.into_os_string(), Stamp::read(&item.metadata()?)?);
+            continue;
+        }
         if name.starts_with('.') || content && name.starts_with('_') {
             continue;
         }
-        let kind = item.file_type()?;
         if kind.is_dir() && (content || nested || matches!(name, "assets" | "templates")) {
             scan(&path, content, files, true)?;
             continue;
@@ -121,9 +126,34 @@ impl CatalogCache {
     // B87. A page load already refreshed the catalog. Avoid a full directory
     // walk for each embedded image, but never rely on a stale publication state.
     pub fn for_image(&self, root: &Path, key: &str) -> Option<Arc<Catalog>> {
-        let current = self.current.lock().ok()?.as_ref()?.1.clone();
-        let (owner, _) = current.image_owner(key)?;
-        if owner.current_images(root) {
+        let (current, policies) = {
+            let lock = self.current.lock().ok()?;
+            let (files, catalog) = lock.as_ref()?;
+            let (owner, _) = catalog.image_owner(key)?;
+            // B162. A parent can become private while the article itself is unchanged.
+            let policies = owner
+                .source
+                .parent()?
+                .ancestors()
+                .take_while(|dir| dir.starts_with(root))
+                .map(|dir| {
+                    let path = dir.join("_index.md");
+                    let stamp = files.get(path.as_os_str()).cloned();
+                    (path, stamp)
+                })
+                .collect::<Vec<_>>();
+            (Arc::clone(catalog), policies)
+        };
+        let unchanged = policies
+            .iter()
+            .all(|(path, expected)| match path.symlink_metadata() {
+                Ok(meta) => {
+                    meta.is_file()
+                        && Stamp::read(&meta).is_ok_and(|stamp| Some(&stamp) == expected.as_ref())
+                }
+                Err(e) => e.kind() == std::io::ErrorKind::NotFound && expected.is_none(),
+            });
+        if unchanged && current.image_owner(key)?.0.current_images(root) {
             return Some(current);
         }
         let updated = self.current(root).ok()?;

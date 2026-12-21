@@ -3,7 +3,6 @@ id: 15cc2f8a-84b4-4201-9c24-b0b6dd5a8c72
 title: 글을 옮겨도 깨지지 않는 마크다운 이미지 경로
 date: 2026-11-26
 visibility: public
-category: 개발 도구
 tags: [Markdown, INN]
 ---
 

@@ -15,10 +15,11 @@
   {% endif %}
 {% endmacro %}
 
-{% macro category(post) %}
-  {% if post.category %}
+{% macro category(post, menu=none) %}
+  {% set parts = menu.folders[post.folder].trail if folder_navigation|default(false) and menu else post.category %}
+  {% if parts %}
   <div class="crumbs">
-    {% for part in post.category %}
+    {% for part in parts %}
       {% if not loop.first %}<span aria-hidden="true">/</span>{% endif %}
       <a href="{{ part.url }}">{{ part.name }}</a>
     {% endfor %}

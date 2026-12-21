@@ -1,6 +1,6 @@
 //! B06, B07, B20, B26, B29, B40. 공개 글의 위치만 저장한다.
 //! 위치는 해당 Catalog 안에서만 유효하며 새로 읽을 때 함께 갱신한다.
-use super::{Catalog, Entry, Post};
+use super::{Catalog, Entry, Post, folders};
 use crate::navigation::{Filter, Pagination, Scope};
 use std::{cmp::Reverse, collections::BTreeMap, sync::OnceLock};
 
@@ -11,6 +11,7 @@ type Groups = BTreeMap<String, Vec<usize>>;
 
 #[derive(Default)]
 pub(super) struct Order {
+    pub(super) index: folders::Index,
     recent: Vec<usize>,
     collections: Groups,
     categories: Groups,
@@ -20,7 +21,11 @@ pub(super) struct Order {
 
 impl Order {
     // 날짜가 같으면 routes의 경로 순서를 유지한다.
-    pub(super) fn build(posts: &[Post], routes: &BTreeMap<String, usize>) -> Self {
+    pub(super) fn build(
+        posts: &[Post],
+        routes: &BTreeMap<String, usize>,
+        settings: &folders::SettingsMap,
+    ) -> Self {
         let mut order = Self::default();
         for &idx in routes.values() {
             let section = &posts[idx].entry.section;
@@ -73,13 +78,31 @@ impl Order {
                 )
             });
         }
+        order.index = folders::Index::build(posts, &order.recent, settings);
         order
     }
 
-    fn select(&self, scope: Scope<'_>) -> Option<&[usize]> {
+    fn select(&self, scope: Scope<'_>, searching: bool) -> Option<&[usize]> {
         Some(match scope {
             Scope::All => &self.recent,
-            Scope::Category(name) => self.categories.get(name)?,
+            Scope::Folder(key) => {
+                let folder = self.index.folders.get(key)?;
+                if searching {
+                    &folder.nested
+                } else {
+                    &folder.direct
+                }
+            }
+            Scope::Category(name) => match self.categories.get(name) {
+                Some(posts) => posts,
+                None => {
+                    &self
+                        .index
+                        .folders
+                        .get(self.index.aliases.get(name)?)?
+                        .nested
+                }
+            },
             Scope::Tag(name) => self.tags.get(name)?,
             Scope::Series(name) => self.series.get(name)?,
         })
@@ -173,7 +196,16 @@ impl Catalog {
 
     // B86. Use the menu index, which omits private, draft and protected posts.
     pub fn has_category(&self, path: &str) -> bool {
-        self.order.categories.contains_key(path)
+        self.order.categories.contains_key(path) || self.order.index.aliases.contains_key(path)
+    }
+
+    pub fn has_folder(&self, key: &str) -> bool {
+        !key.is_empty() && self.order.index.folders.contains_key(key)
+    }
+
+    // B161. Keep old links in Markdown valid without making a category a directory.
+    pub fn folder_alias(&self, path: &str) -> Option<&str> {
+        self.order.index.aliases.get(path).map(String::as_str)
     }
 
     // B156. The list index only contains published entries of the requested section.
@@ -207,9 +239,22 @@ impl Catalog {
 
     pub fn page(&self, filter: &Filter, per_page: usize) -> Option<Page<'_>> {
         let scope = filter.select()?;
-        let positions = self.order.select(scope)?;
-        let heading = scope.heading();
-        if filter.q.trim().is_empty() {
+        let searching = !filter.q.trim().is_empty();
+        let positions = self.order.select(scope, searching)?;
+        let heading = match scope {
+            Scope::Folder(key) => self
+                .order
+                .index
+                .folders
+                .get(key)?
+                .trail
+                .iter()
+                .map(|item| item.name.as_str())
+                .collect::<Vec<_>>()
+                .join(" / "),
+            _ => scope.heading(),
+        };
+        if !searching {
             let pagination = filter.paginate(positions.len(), per_page)?;
             return Some(Page {
                 entries: self.selected(&positions[pagination.range.clone()]),

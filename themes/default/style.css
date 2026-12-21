@@ -63,6 +63,15 @@ aside { min-width: 0 }
 #navigation .rss { margin-top: 1.4rem; border-top: 1px solid var(--line); padding: 1rem .7rem }
 .list-heading { min-height: 92px; border-bottom: 2px solid var(--ink); padding-bottom: .8rem }
 .count { display: inline-block; vertical-align: middle; margin: 0 0 .2em .1rem; border-radius: 8px; padding: .26rem .55rem; background: var(--tint); color: var(--accent); font: 600 1rem ui-monospace, Consolas, monospace; letter-spacing: 0 }
+/* B161. Use the current theme palette, including narrow screens and long directory names. */
+.folder-heading { min-width: 0 }
+.folder-heading p { margin: .5rem 0 0; font-size: .94rem; color: var(--muted) }
+.subfolders { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .55rem; padding: 1rem 0; border-bottom: 1px solid var(--line) }
+.subfolders a { min-width: 0; display: flex; align-items: center; gap: .7rem; padding: .73rem .86rem; border: 1px solid var(--line); border-radius: 6px; font-size: .94rem; font-weight: 600; line-height: 1.45; background: var(--panel, transparent) }
+.subfolders a:hover, .subfolders a:focus-visible { color: var(--accent); background: var(--tint); border-color: var(--accent) }
+.subfolders svg { color: var(--accent); flex: none }
+.subfolders span { min-width: 0; overflow-wrap: anywhere }
+.subfolders b { color: var(--muted); margin-left: auto; font: 500 .82rem ui-monospace, Consolas, monospace }
 .layers { width: 200px; max-width: 38% }
 .back { flex: none; color: var(--muted); font-size: .9rem; font-weight: 600 }
 .posts li { position: relative; padding: 1.55rem 0; border-bottom: 1px solid var(--line) }

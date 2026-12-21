@@ -3,7 +3,6 @@ id: 7e5c5b71-5a9d-48cf-968d-1bd86203c607
 title: 로컬 서버에서 전송량을 측정하는 방법
 date: 2026-11-19
 visibility: public
-category: 서버/운영
 tags: [Network, innk]
 ---
 

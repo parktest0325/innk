@@ -135,6 +135,7 @@ def responses(port, written):
     for path in ["/", "/blog/", "/rss.xml", "/blog/?q=BODY", "/sitemap.xml", "/projects/"]:
         page = unescape(fetch(path))
         for term in ["Unlisted title", "Unlisted protected", "/unlisted/", "/combined/",
+                     "Unlisted by parent", "Private subtree", "/concealed/", "FOLDER-PRIVATE-BODY",
                      "HIDDEN-BODY", "UNLISTED-BODY", "COMBINED-BODY", "INNK-DRAFT", "$argon2id$"]:
             check(term not in page, "unexpected content at " + path)
     # B156. The URL returned to INN must be exactly the one published by innk.
@@ -159,6 +160,12 @@ def responses(port, written):
                          ("/research/sample/", "RESEARCH-BODY")]:
         page = fetch(path)
         check(marker in page and image in page, "direct address or image unavailable at " + path)
+    # B161–B163. Exercise both sides of the INN folder API, even after plugin restore.
+    check("Folder notes" in fetch("/blog/?folder=notes"), "INN folder title not applied")
+    fetch("/blog/?folder=concealed", status=404)
+    fetch("/blog/?folder=concealed%2Fchild", status=404)
+    direct = fetch("/blog/concealed/child/note/")
+    check("FOLDER-PRIVATE-BODY" in direct and "noindex" in direct, "inherited privacy changed")
     fetch("/blog/draft/", status=404)
     for slug, marker in [("protected", "HIDDEN-BODY"), ("combined", "COMBINED-BODY")]:
         path = f"/blog/{slug}/"
@@ -194,8 +201,11 @@ def manual_backup(site, plugins):
         check(reply["success"], f"{site.name} {name} failed: {reply.get('error')}")
         return reply
 
-    image_count = 1 if hugo else 5
+    # B156. The additional research article carries its own attachment.
+    image_count = 1 if hugo else 6
     result = invoke("verify-image-link", verbose=True)
+    if not hugo:
+        check(result["message"].startswith("8 files · "), "Folder metadata counted as articles")
     check(f"ok {image_count} · missing 0 · unsupported 0" in result["message"],
           f"Unexpected {site.name} attachment report: {result['message']}")
     fields = {"include_themes": True, "keep": "0"}

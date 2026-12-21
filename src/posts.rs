@@ -1,4 +1,5 @@
 //! [B01](../docs/features.md#b01) · [B03](../docs/features.md#b03) · [B04](../docs/features.md#b04) · [B08](../docs/features.md#b08)
+pub(crate) mod folders;
 mod listing;
 use crate::sections::{BLOG, Sections};
 pub use listing::Page;
@@ -20,7 +21,8 @@ use uuid::Uuid;
 
 use crate::{auth::Protection, markdown, navigation::Label};
 
-#[derive(Deserialize, Default, PartialEq)]
+// B162. The most restrictive visibility wins across all ancestors and the article.
+#[derive(Clone, Copy, Deserialize, Default, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(rename_all = "lowercase")]
 enum Visibility {
     Public,
@@ -64,6 +66,8 @@ pub struct Entry {
     // B156. Keep the former theme flag for themes built before section IDs.
     pub project: bool,
     pub category: Vec<Label>,
+    // B161. Relative public folder key. No filesystem paths reach templates.
+    pub folder: String,
     pub tags: Vec<Label>,
     pub series: Option<Label>,
     pub series_order: Option<u32>,
@@ -74,7 +78,7 @@ pub struct Post {
     pub id: Option<Uuid>,
     pub description: Option<String>,
     pub og_image: Option<String>,
-    source: PathBuf,
+    pub(crate) source: PathBuf,
     markdown: String,
     pub images: crate::images::Collection,
     search: listing::Search,
@@ -162,9 +166,22 @@ impl Catalog {
             sections: sections.clone(),
             ..Self::default()
         };
-        catalog.scan(root, root, false, &mut BTreeMap::new())?;
-        catalog.order = listing::Order::build(&catalog.posts, &catalog.routes);
+        catalog.build(root, false)?;
         Ok(catalog)
+    }
+
+    fn build(&mut self, root: &Path, check: bool) -> Result<()> {
+        let mut settings = folders::SettingsMap::new();
+        self.scan(
+            root,
+            root,
+            check,
+            &mut BTreeMap::new(),
+            &mut settings,
+            Visibility::Public,
+        )?;
+        self.order = listing::Order::build(&self.posts, &self.routes, &settings);
+        self.order.index.resolve_aliases(&settings, check)
     }
 
     // B41. 검사 시에는 ID를 추가하지 않고 잘못된 파일도 오류로 보고한다.
@@ -173,7 +190,7 @@ impl Catalog {
             sections: sections.clone(),
             ..Self::default()
         };
-        catalog.scan(root, root, true, &mut BTreeMap::new())?;
+        catalog.build(root, true)?;
         if !has_shared_hash
             && let Some(post) = catalog
                 .posts
@@ -192,7 +209,10 @@ impl Catalog {
     // B40. 메뉴와 본문 검색 텍스트는 같은 콘텐츠 버전에서만 재사용한다.
     pub fn menu(&self) -> &minijinja::Value {
         self.menu.get_or_init(|| {
-            minijinja::Value::from_serialize(crate::navigation::Menu::new(self.entries()))
+            minijinja::Value::from_serialize(crate::navigation::Menu::new(
+                self.entries(),
+                &self.order.index.folders,
+            ))
         })
     }
 
@@ -324,9 +344,11 @@ impl Catalog {
         }
         // B86. A same-site category URL must still point to a public menu entry.
         if key == "blog" {
-            return url
-                .query_pairs()
-                .all(|(k, v)| k != "category" || self.has_category(&v));
+            return url.query_pairs().all(|(k, v)| match k.as_ref() {
+                "category" => self.has_category(&v),
+                "folder" => self.has_folder(&v),
+                _ => true,
+            });
         }
         let route = format!("{key}/");
         if matches!(key, "" | "guestbook")
@@ -347,7 +369,25 @@ impl Catalog {
         dir: &Path,
         check: bool,
         seen: &mut BTreeMap<Uuid, String>,
+        settings: &mut folders::SettingsMap,
+        parent: Visibility,
     ) -> Result<()> {
+        // B161, B162. Read the policy before any children, regardless of directory iteration order.
+        let file = dir.join("_index.md");
+        let inherited = match folders::read(&file) {
+            Ok(Some(policy)) => {
+                let visibility = parent.max(policy.visibility);
+                let key = dir.strip_prefix(root)?.to_string_lossy().replace('\\', "/");
+                settings.insert(key, policy);
+                visibility
+            }
+            Ok(None) => parent,
+            Err(error) if check => return Err(error.context(file.display().to_string())),
+            Err(error) => {
+                eprintln!("폴더 설정 오류, 하위 글 제외 ({}): {error}", file.display());
+                Visibility::Draft
+            }
+        };
         for item in fs::read_dir(dir).with_context(|| dir.display().to_string())? {
             let item = item?;
             let kind = item.file_type()?;
@@ -359,17 +399,20 @@ impl Catalog {
                 continue;
             }
             if kind.is_dir() {
-                self.scan(root, &path, check, seen)?;
+                self.scan(root, &path, check, seen, settings, inherited)?;
             } else if kind.is_file() && name.ends_with(".md") {
                 let relative = path.strip_prefix(root)?;
-                let (key, post, visibility) = match parse(&path, relative, check, &self.sections) {
-                    Ok(post) => post,
-                    Err(error) if check => return Err(error.context(path.display().to_string())),
-                    Err(error) => {
-                        eprintln!("글 제외 ({}): {error}", path.display());
-                        continue;
-                    }
-                };
+                let (key, post, visibility) =
+                    match parse(&path, relative, check, &self.sections, inherited) {
+                        Ok(post) => post,
+                        Err(error) if check => {
+                            return Err(error.context(path.display().to_string()));
+                        }
+                        Err(error) => {
+                            eprintln!("글 제외 ({}): {error}", path.display());
+                            continue;
+                        }
+                    };
                 if let Some(id) = post.id {
                     if let Some(other) = seen.insert(id, post.entry.url.clone()) {
                         bail!(
@@ -442,6 +485,14 @@ fn read_id<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Uuid>, D::Er
 }
 
 fn header(text: &str) -> Result<(Metadata, &str)> {
+    let (yaml, body) = front_matter(text)?;
+    let meta: Metadata =
+        serde_yaml_ng::from_str(yaml).map_err(|_| anyhow::anyhow!("YAML 필드 또는 값 오류"))?;
+    ensure!(!meta.title.trim().is_empty(), "제목 누락");
+    Ok((meta, body))
+}
+
+fn front_matter(text: &str) -> Result<(&str, &str)> {
     let text = text.trim_start_matches('\u{feff}');
     let mut lines = text.split_inclusive('\n');
     let first = lines.next().context("YAML 시작 구분자 누락")?;
@@ -452,10 +503,7 @@ fn header(text: &str) -> Result<(Metadata, &str)> {
             end += line.len();
             continue;
         }
-        let meta: Metadata = serde_yaml_ng::from_str(&text[first.len()..end])
-            .map_err(|_| anyhow::anyhow!("YAML 필드 또는 값 오류"))?;
-        ensure!(!meta.title.trim().is_empty(), "제목 누락");
-        return Ok((meta, &text[end + line.len()..]));
+        return Ok((&text[first.len()..end], &text[end + line.len()..]));
     }
     bail!("YAML 종료 구분자 누락")
 }
@@ -494,6 +542,7 @@ fn parse(
     relative: &Path,
     check: bool,
     sections: &Sections,
+    inherited: Visibility,
 ) -> Result<(String, Post, Visibility)> {
     let content_path = post_path(relative)?;
     let section = sections.for_path(&content_path);
@@ -522,6 +571,8 @@ fn parse(
             meta.id = Some(insert_id(path, &text)?);
         }
     }
+    // Only the effective visibility changes. Never rewrite a child's visibility.
+    meta.visibility = meta.visibility.max(inherited);
     // B15. 카테고리는 파일 경로에서 유도하고 일반 글의 공개 주소에만 blog/를 붙인다.
     let key = if blog {
         format!("blog/{content_path}")
@@ -553,13 +604,18 @@ fn parse(
     let series = series
         .filter(|_| !protected && blog && meta.visibility == Visibility::Public)
         .map(|name| Label::new("series", name, name));
+    let parent = content_path
+        .trim_end_matches('/')
+        .rsplit_once('/')
+        .map_or("", |(path, _)| path);
+    let folder = if blog && meta.visibility == Visibility::Public && !protected {
+        parent.to_owned()
+    } else {
+        String::new()
+    };
     let (category, tags) = if protected {
         (Vec::new(), Vec::new())
     } else {
-        let parent = content_path
-            .trim_end_matches('/')
-            .rsplit_once('/')
-            .map_or("", |(path, _)| path);
         (
             Label::categories(meta.category.as_deref().unwrap_or(parent)),
             Label::tags(meta.tags),
@@ -581,6 +637,7 @@ fn parse(
             protected,
             section: section.id.clone(),
             project: !blog,
+            folder,
             category,
             tags,
             series_order: series.as_ref().and(meta.series_order.map(|n| n.get())),
