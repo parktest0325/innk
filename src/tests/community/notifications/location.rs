@@ -194,3 +194,71 @@ async fn b155_aggregate_stats_use_existing_get_location_without_collecting_post_
     assert_eq!(counts, (0, 1));
     task.abort();
 }
+
+// B155. The file-based Telegram channel must honor the same switches as INN.
+// A failed visit write must not suppress a notification or erase its region.
+#[tokio::test]
+async fn b155_file_based_telegram_uses_the_same_location_even_if_logging_fails() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let (addr, mut rx, task) = stub().await;
+    fs::create_dir(root.join("data")).unwrap();
+    private(
+        &root.join("data/telegram.toml"),
+        &format!("bot_token='{TOKEN}'\nchat_id='{CHAT}'"),
+    );
+    let config = root.join("config.toml");
+    fs::write(
+        &config,
+        format!(
+            "listen='127.0.0.1:8080'\nmanagement_port=8090\nbase_url='https://blog.example'\n\
+         site_title='test'\ntheme='default'\ncontent_dir='content'\ndatabase='data/blog.sqlite3'\n\
+         visit_details=true\n[features]\nvisits=true\n[telegram]\nevents=['private_read']\n\
+         include_location=true\ninclude_ip=false\ncredentials_file='{}'\n",
+            root.join("data/telegram.toml").display()
+        ),
+    )
+    .unwrap();
+    write(
+        &root.join("content"),
+        "secret.md",
+        "visibility: private\ntitle: NotForwarded",
+        "Private body",
+    );
+    let mut cfg = Config::load(config.to_str().unwrap()).unwrap();
+    cfg.content_dir = root.join("content");
+    cfg.database = Some(root.join("data/blog.sqlite3"));
+    cfg.telegram.as_mut().unwrap().test_server = Some(addr);
+    let (public, admin) = web::routers(
+        cfg,
+        theme::Theme::load(Path::new("themes/default")).unwrap(),
+    )
+    .unwrap();
+    let state = api(&admin, root, json!({"kind":"list"}), 200).await;
+    let channel = &state["channels"][0];
+    assert_eq!(channel["target"]["inherited"], true);
+    assert_eq!(channel["include_location"], true);
+    assert_eq!(channel["include_ip"], false);
+    let db = rusqlite::Connection::open(root.join("data/blog.sqlite3")).unwrap();
+    db.execute_batch("CREATE TRIGGER skip_visit BEFORE INSERT ON visit_log BEGIN SELECT RAISE(FAIL, 'test'); END;").unwrap();
+    let page = call(&public, "/blog/secret/", None, 200).await;
+    assert!(page.contains("Private body"));
+    let packet = hit(&mut rx).await.2;
+    assert!(
+        packet["text"]
+            .as_str()
+            .unwrap()
+            .ends_with("\n지역 로컬 · 내부 네트워크")
+    );
+    absent(
+        &packet.to_string(),
+        &["127.0.0.1", "203.0.113.42", "NotForwarded", "Private body"],
+    );
+    assert_eq!(
+        db.query_row("SELECT count(*) FROM visit_log", [], |r| r.get::<_, i64>(0))
+            .unwrap(),
+        0
+    );
+    assert!(rx.is_empty());
+    task.abort();
+}

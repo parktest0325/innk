@@ -579,6 +579,11 @@ async fn documentation_preview() {
         ("/blog/b155/", "203.0.113.42"),
         ("/blog/b155/", "include_location"),
         ("/blog/b155/", "record_with_location"),
+        ("/blog/b155/", "{{ip}}"),
+        ("/blog/b155/", "{{location}}"),
+        ("/blog/b155/", "{{country}}"),
+        ("/blog/b155/", "{{region}}"),
+        ("/blog/b155/", "{{city}}"),
     ] {
         assert!(
             request(&app, path, None, 200).await.contains(marker),
@@ -4151,7 +4156,9 @@ mod community {
                     post_id: None,
                     title: String::new(),
                     activity: activity::Activity::PageView,
-                    private: false, source: "missing", client: "unknown",
+                    private: false,
+                    source: "missing",
+                    client: "unknown",
                     referrer: None,
                 }),
             )?;
@@ -4265,7 +4272,9 @@ mod community {
                         title: String::new(),
                         post_id: None,
                         activity: activity::Activity::PageView,
-                        private: false, source: "missing", client: "unknown",
+                        private: false,
+                        source: "missing",
+                        client: "unknown",
                         referrer: None,
                     }),
                 )
