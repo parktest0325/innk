@@ -22,6 +22,8 @@ innk의 왼쪽 **방문 통계** 버튼을 누르세요. Python 3과 표준 sqli
 
 처음 표시하는 기간은 **최근 24시간**입니다. **전체 기간**에서 오래된 내역도 볼 수 있습니다. `visit_details = true`이면 IP 원문·지역·경로·제목·시각·유입 사이트를 만료 없이 보관합니다. `false`로 바꾸고 재시작하면 새 상세 수집이 중단됩니다. 기존 DB와 백업은 외부에 공개하지 마세요.
 
+테스트용 innk는 `visit_referrer = "full"`로 받은 외부 경로와 일반 쿼리를 저장합니다. **방문 기록**과 **유입 경로**에서 도메인에 마우스를 올리면 주소가 보입니다. 클릭하면 다른 포트나 경로의 방문도 같은 호스트 기준으로 조회합니다. 실제 검색어가 포함될 수 있으므로 운영할 때는 필요한 저장 범위를 선택하세요.
+
 **B75** 지도는 휠로 확대·축소하고 드래그로 이동합니다. 예제 ZIP에는 위치 DB가 없습니다. [DB-IP City Lite](https://db-ip.com/db/download/ip-to-city-lite) MMDB를 직접 받아 압축을 풀고 `innk/data/city.mmdb`에 넣으세요. `innk/config.toml`에서 `geoip_db` 줄의 주석을 지우고 innk를 재시작하세요. 이후 접속부터 좌표가 있는 경우에만 지도에서 서버로 향하는 경로가 보입니다. 내부망에는 방문 좌표가 없습니다.
 
 `visit_map_auto = true`이면 위치 DB와 상세 수집이 켜진 서버가 [ipify](https://www.ipify.org/)에서 자기 외부 IP를 확인합니다. 외부 조회를 원하지 않으면 `false`로 지정하세요. 지도 아래 **도착 위치**에서 좌표를 보정하거나 **서버 IP로 복원**할 수 있습니다. 이 설정은 이 기기의 연결별로 저장합니다. IP Geolocation by [DB-IP](https://db-ip.com/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

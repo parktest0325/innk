@@ -543,7 +543,7 @@ async fn b158_user_agent_scope_and_notification_isolation() {
             vec![bot, browser],
         ),
         (
-            "visit_details=true\nvisit_user_agent='all'",
+            "visit_details=true\nvisit_user_agent='all'\nvisit_referrer='full'",
             vec![browser, bot, ""],
         ),
     ] {
@@ -570,6 +570,8 @@ async fn b158_user_agent_scope_and_notification_isolation() {
         }
     }
     let db = rusqlite::Connection::open(root.join("data/blog.sqlite3")).unwrap();
+    // B159. The three notifications above received no URL despite detailed logging.
+    assert_eq!(db.query_row("SELECT count(*) FROM visit_log WHERE referrer_url='https://origin.test/private-referrer'", [], |r| r.get::<_,i64>(0)).unwrap(), 3);
     let mut stmt = db
         .prepare("SELECT user_agent FROM visit_log ORDER BY id")
         .unwrap();

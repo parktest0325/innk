@@ -69,6 +69,9 @@ impl Activity {
 mod agent;
 pub use agent::{Client, MAX_AGENT_BYTES, UserAgentLog, client};
 
+mod referrer;
+pub use referrer::ReferrerLog;
+
 pub struct Referral {
     raw: Option<HeaderValue>,
     invalid: bool,
@@ -79,7 +82,8 @@ impl Referral {
     pub fn capture(headers: &HeaderMap) -> Self {
         let mut values = headers.get_all(header::REFERER).iter();
         let first = values.next();
-        let invalid = first.is_some_and(|v| v.as_bytes().len() > 4096) || values.next().is_some();
+        let invalid = first.is_some_and(|v| v.as_bytes().len() > referrer::MAX_BYTES)
+            || values.next().is_some();
         let relation = match headers.get("sec-fetch-site").map(|v| v.as_bytes()) {
             Some(b"same-origin") => "internal",
             Some(b"cross-site" | b"same-site") => "withheld",
@@ -93,10 +97,15 @@ impl Referral {
         }
     }
 
-    // B147. Keep the origin, never the full path, credentials or query.
-    pub fn classify(self, base: &str, inn: bool) -> (&'static str, String) {
+    // B147, B159. Only the last field is eligible for the private detail log.
+    pub fn classify(
+        self,
+        base: &str,
+        inn: bool,
+        mode: ReferrerLog,
+    ) -> (&'static str, String, Option<String>) {
         if inn {
-            return ("inn", "inn".into());
+            return ("inn", "inn".into(), None);
         }
         if let Some(raw) = self.raw.as_ref().and_then(|v| v.to_str().ok())
             && raw.split_once("://").is_some_and(|(scheme, _)| {
@@ -109,16 +118,16 @@ impl Referral {
         {
             let origin = url.origin().ascii_serialization();
             if origin != base {
-                return ("external", origin);
+                return ("external", origin, mode.recorded(url));
             }
-            return ("internal", "internal".into());
+            return ("internal", "internal".into(), None);
         }
         if self.relation == "internal" {
-            ("internal", "internal".into())
+            ("internal", "internal".into(), None)
         } else if self.invalid || self.raw.is_some() {
-            ("invalid", "direct".into())
+            ("invalid", "direct".into(), None)
         } else {
-            (self.relation, "direct".into())
+            (self.relation, "direct".into(), None)
         }
     }
 }

@@ -10,6 +10,8 @@ database = "data/blog.sqlite3"
 visit_details = true
 # B158. 로컬 테스트 사이트에서 접속 유형별 툴팁을 확인합니다.
 visit_user_agent = "all"
+# B159. 예시 사이트에서 외부 도메인에 마우스를 올려 경로와 쿼리를 확인합니다.
+visit_referrer = "full"
 # B75. 상세 수집과 geoip_db를 켠 경우 서버의 외부 IP를 ipify로 확인해 지도 도착점을 추정합니다.
 visit_map_auto = true
 # geoip_db = "data/city.mmdb"

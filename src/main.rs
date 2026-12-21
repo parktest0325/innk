@@ -64,6 +64,9 @@ struct Config {
     // B158. Header retention requires a separate opt-in and detailed visits.
     #[serde(default)]
     visit_user_agent: activity::UserAgentLog,
+    // B159. Detailed external source addresses are independent of User-Agent retention.
+    #[serde(default)]
+    visit_referrer: activity::ReferrerLog,
     #[serde(default)]
     visit_map_auto: bool,
     // B145. Trust applies exclusively to the visit counters.

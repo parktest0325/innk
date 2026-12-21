@@ -40,6 +40,9 @@ visit_details = false
 # B158. 상세 기록에서 User-Agent 원문 보관. off는 끔, bots는 자동화 추정만, all은 모든 접속 유형입니다.
 # 기기 정보나 앱 식별자를 포함할 수 있으며 방문 기록과 함께 만료 없이 보관합니다.
 visit_user_agent = "off"
+# B159. 외부 Referer 보관 범위는 origin(출처), path(경로 포함), full(일반 쿼리 포함)입니다.
+# 일부 민감값을 가려도 경로나 쿼리에 개인 정보가 남을 수 있습니다. 상세 방문 기록에만 적용합니다.
+visit_referrer = "origin"
 # B75. 상세 수집과 geoip_db를 켠 경우 서버의 외부 IP를 ipify로 확인해 지도 도착점을 추정합니다.
 visit_map_auto = false
 # 익명 작성·삭제 정보는 마지막 활동부터 30분간 유지됩니다. docs/implementation/b25.md, b27.md 참고

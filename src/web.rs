@@ -911,12 +911,21 @@ async fn count_view(State(blog): App, req: Request, next: Next) -> Response {
     if !accepted {
         return response;
     }
-    if let (Some(v), Some(source)) = (&mut visit, source) {
-        let (kind, referrer) = source.classify(&blog.config.base_url, inn);
+    // B159. Do not attach a referring URL to Visit, which is shared with notifications.
+    let referrer_url = if let (Some(v), Some(source)) = (&mut visit, source) {
+        let mode = if detailed {
+            blog.config.visit_referrer
+        } else {
+            Default::default()
+        };
+        let (kind, referrer, url) = source.classify(&blog.config.base_url, inn, mode);
         v.source = kind;
         v.referrer = Some(referrer);
         v.client = crate::activity::client(agent.as_ref());
-    }
+        url
+    } else {
+        None
+    };
     if let Some(ip) = stats_ip
         && (detailed || (get && !failed))
     {
@@ -930,12 +939,17 @@ async fn count_view(State(blog): App, req: Request, next: Next) -> Response {
                     .visit_user_agent
                     .recorded(v.client, agent.as_ref())
             });
-            blog.store
-                .record_with_location(ip, details, user_agent, |place| {
+            blog.store.record_with_location(
+                ip,
+                details,
+                user_agent,
+                referrer_url.as_deref(),
+                |place| {
                     if notify && let Some(v) = visit.as_ref() {
                         blog.notifications.record(v, Some(ip), Some(place));
                     }
-                })
+                },
+            )
         })
         .await;
         if !matches!(recorded, Ok(Ok(()))) {
