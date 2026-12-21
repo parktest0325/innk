@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pixel Motion Studio · 도트 애니메이션 작업실</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">▦</span><span>Pixel Motion<span class="brand-sub">STUDIO / LOCAL WORKSPACE</span></span></a>
+    <div class="project-title"><input id="project-name" aria-label="프로젝트 이름" maxlength="100"><span id="save-state" role="status">불러오는 중</span></div>
+    <div class="header-actions"><button id="sample">샘플 열기</button><button id="load-project">프로젝트 열기</button><button id="save-project">저장 .json</button><button id="export-open" class="primary">내보내기 ↗</button></div>
+  </header>
+  <main class="workspace">
+    <aside class="library panel">
+      <div class="section-heading"><span>ASSET LIBRARY</span><span class="tag">CHARACTER</span></div>
+      <div class="reference-card"><img id="reference-image" alt="캐릭터 기준 이미지" hidden><div id="reference-empty">기준 이미지로<br>캐릭터를 고정하세요.</div><span>CHARACTER ANCHOR</span></div>
+      <div class="split"><button id="reference-upload">기준 가져오기</button><button id="reference-current" title="현재 프레임을 캐릭터 기준으로 사용">현재 프레임</button></div>
+      <h2>모션 컬렉션 <span id="clip-count">0</span></h2><div id="motions" class="motions"></div>
+      <button id="custom-motion" class="wide subtle">＋ 커스텀 모션</button>
+      <h2>바라보는 방향</h2><div id="directions" class="directions"></div>
+      <div class="library-bottom"><label>프레임 해상도<select id="size"><option>32</option><option>48</option><option selected>64</option><option>96</option><option>128</option><option>256</option></select></label><button id="new-project" class="wide">새 프로젝트</button><p>원본 픽셀은 유지됩니다.<br>해상도를 바꾸면 전체 프레임을 변환합니다.</p></div>
+    </aside>
+    <section class="editor">
+      <div class="editor-heading"><div><span class="eyebrow">ANIMATION WORKBENCH</span><h1 id="clip-title">Idle · 대기</h1></div><div class="heading-meta"><span id="clip-meta">64 × 64 · 남동</span><span class="tag muted" id="ai-status">AI 연결 확인 중</span></div></div>
+      <div class="stage-panel panel">
+        <div class="stage-toolbar"><div id="tools" class="tool-group" role="group" aria-label="픽셀 편집 도구"><button data-tool="pen" class="active" title="B · 연필">연필</button><button data-tool="eraser" title="E · 지우개">지우개</button><button data-tool="fill" title="F · 채우기">채우기</button><button data-tool="picker" title="I · 색 추출">스포이트</button><button data-tool="move" title="M · 프레임 이동">이동</button><button data-tool="pivot">기준점</button></div><div class="tool-group"><button id="undo" title="Ctrl+Z">↶</button><button id="redo" title="Ctrl+Shift+Z">↷</button></div></div>
+        <div class="stage-body"><div class="canvas-wrap"><canvas id="stage" width="64" height="64" tabindex="0" aria-label="도트 프레임 편집 캔버스"></canvas><div class="stage-empty" id="stage-empty">작은 픽셀에서, 살아 있는 모션으로.<span>샘플을 열거나 스프라이트시트를 가져오세요.</span></div><span id="stage-caption" class="canvas-caption">FRAME 01 / 00</span></div><div class="preview-column"><span class="eyebrow">LOOP PREVIEW</span><canvas id="preview" width="160" height="160" aria-label="애니메이션 재생 미리보기"></canvas><div class="play-controls"><button id="play" aria-label="애니메이션 재생">▶ 재생</button><button id="step" aria-label="다음 프레임">→</button></div><label class="check"><input id="loop" type="checkbox" checked>반복 재생</label><label>재생 속도<select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label><div class="native-preview"><canvas id="native" width="64" height="64" aria-label="원래 픽셀 크기 미리보기"></canvas><span id="native-caption">1:1 실제 크기</span></div></div></div>
+        <div class="stage-options"><label class="check"><input id="onion" type="checkbox" checked>어니언 스킨</label><label class="check"><input id="grid" type="checkbox">픽셀 격자</label><label class="check"><input id="guides" type="checkbox" checked>기준선</label><label>배경<select id="background"><option value="transparent">투명</option><option value="night">어두운 배경</option><option value="village">마을 녹색</option></select></label><label>배율<select id="zoom"><option value="4">4×</option><option value="6" selected>6×</option><option value="8">8×</option></select></label></div>
+      </div>
+      <section class="timeline panel"><div class="section-heading"><span>FRAME TIMELINE <small id="total-time">0 ms</small></span><div class="tool-group"><button id="frame-add">＋ 빈 프레임</button><button id="frame-copy">복제</button><button id="frame-left" title="프레임을 앞으로">←</button><button id="frame-right" title="프레임을 뒤로">→</button><button id="frame-delete">삭제</button></div></div><div id="frames" class="frames"></div><div class="frame-properties"><label>길이 <input id="duration" type="number" min="20" max="2000" step="5"> ms</label><label>X <input id="offset-x" type="number" min="-256" max="256"></label><label>Y <input id="offset-y" type="number" min="-256" max="256"></label><label class="check"><input id="frame-lock" type="checkbox">프레임 잠금</label><button id="baseline" title="이 클립에서 가장 낮은 발 위치에 맞춤. 자연스러운 점프·구르기에는 사용하지 마세요.">발 높이 정렬</button><button id="timing">FPS 일괄 적용</button></div></section>
+      <section class="palette-panel panel"><div class="section-heading"><span>SHARED PALETTE <small id="palette-count">24 COLORS</small></span><div class="tool-group"><input id="color" type="color" value="#548c90" aria-label="그리기 색상"><button id="color-add">색 추가</button><button id="palette-extract">클립에서 추출</button><button id="palette-apply">전체 클립 색상 정리</button></div></div><div id="palette" class="palette"></div></section>
+      <p class="editor-help">B 연필 · E 지우개 · F 채우기 · I 색 추출 · M 이동 · Space 재생 · ← → 프레임 · Ctrl+Z 실행 취소</p>
+    </section>
+    <aside class="inspector panel">
+      <div class="section-heading"><span>ART DIRECTION</span><span class="tag">AI + HANDCRAFT</span></div>
+      <label>캐릭터 설명<textarea id="description" rows="3" maxlength="4000"></textarea></label>
+      <label>스타일 기준<textarea id="style" rows="3" maxlength="2000"></textarea></label>
+      <div class="split"><button id="style-upload">스타일 이미지</button><button id="style-clear" class="subtle">참고 해제</button></div><span id="style-name" class="hint">스타일 이미지 없음</span>
+      <hr><h2>모션 생성</h2>
+      <div class="split"><label>대상<select id="generate-mode"><option value="sheet">현재 모션 전체</option><option value="reference">캐릭터 기준</option><option value="frame">선택 프레임 수정</option></select></label><label>프레임 수<select id="generate-count"><option>4</option><option selected>8</option><option>12</option><option>16</option></select></label></div>
+      <div class="split"><label>품질<select id="quality"><option value="high">높음</option><option value="medium">초안</option></select></label><label>기본 FPS<input id="fps" type="number" min="1" max="50" value="8"></label></div>
+      <label>이번 모션의 디렉션<textarea id="instruction" rows="3" maxlength="2000" placeholder="Idle: 숨을 쉬며 어깨가 살짝 올라오고, 망토는 한 박자 늦게 흔들리게."></textarea></label>
+      <button id="generate" class="primary wide" disabled>AI로 모션 시트 생성</button><button id="cancel-generate" class="wide" hidden>생성 취소</button><button id="copy-prompt" class="wide subtle">프롬프트 복사 · 다른 생성 도구에서 사용</button><p id="generation-info" class="hint">API 키 없이도 샘플·가져오기·편집을 사용할 수 있습니다.</p><div id="job-state" class="job-state" role="status"></div>
+      <hr><h2>원본 → 프레임 가져오기</h2><button id="source-upload" class="wide">PNG / WebP / JPG 가져오기</button><div id="source-preview" class="source-preview" hidden><img id="source-image" alt="가져오기 전 원본 시트"><span id="source-name"></span></div>
+      <label>보존된 원본<select id="source-history"><option value="">원본 없음</option></select></label>
+      <div class="split"><label>열<input id="import-cols" type="number" min="1" max="16" value="4"></label><label>행<input id="import-rows" type="number" min="1" max="16" value="2"></label><label>사용 수<input id="import-count" type="number" min="1" max="32" value="8"></label></div>
+      <div class="split"><label>시작 셀 (1부터)<input id="import-start" type="number" min="1" max="256" value="1"></label><label>셀 여백 (px)<input id="import-margin" type="number" min="0" max="32" value="4"></label></div>
+      <div class="split"><label>색상 수<select id="palette-size"><option>16</option><option selected>32</option><option>48</option><option>64</option></select></label><label>알파 임계<input id="alpha" type="number" min="1" max="255" value="96"></label></div>
+      <label>팔레트 정책<select id="palette-mode"><option value="existing">기존 공통 팔레트로 통일</option><option value="extract">시트 전체에서 공통 팔레트 추출</option></select></label>
+      <label class="check"><input id="remove-bg" type="checkbox">가장자리 배경색 제거 <input id="bg-color" type="color" value="#ffffff" aria-label="제거할 배경색"></label>
+      <label class="check"><input id="append" type="checkbox">기존 프레임 뒤에 추가</label><button id="import-apply" class="wide" disabled>현재 모션에 적용</button><p class="hint">원본은 보존합니다. 모든 셀을 같은 크기로 변환하며, 프레임별 자동 크롭은 하지 않습니다. 교체 시 잠긴 프레임은 유지됩니다.</p>
+      <hr><div class="section-heading"><span>QUALITY CHECK</span><span id="quality-tag" class="tag muted">검사 대기</span></div><div id="quality-metrics" class="metrics"></div><ul id="quality-warnings" class="quality-warnings"></ul><p class="hint">구조 검사입니다. 캐릭터 일관성과 동작의 자연스러움은 재생하며 직접 확인하세요.</p>
+    </aside>
+  </main>
+  <footer><span>PIXEL MOTION STUDIO <span class="footer-separator">/</span> 작은 픽셀, 살아 있는 움직임.</span><span>LOCAL-FIRST · 키는 서버에만 보관</span></footer>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <dialog id="export-dialog"><form method="dialog"><div class="dialog-title"><h2>게임에 가져갈 준비</h2><button aria-label="닫기">✕</button></div><p>투명 PNG와 타이밍·기준점·모션 정보를 함께 내보냅니다.</p><label>내보낼 범위<select id="export-scope"><option value="all">모든 모션과 방향</option><option value="clip">현재 모션과 방향</option></select></label><div class="split"><label>시트 열 수<input id="export-cols" type="number" min="1" max="16" value="8"></label><label>셀 여백<input id="export-padding" type="number" min="0" max="8" value="1"></label></div><div class="export-actions"><button id="export-png" type="button" class="primary wide">스프라이트시트 PNG 저장</button><button id="export-meta" type="button" class="wide">애니메이션 JSON 저장</button><button id="export-frame" type="button" class="wide">선택 프레임 PNG 저장</button><button id="export-apng" type="button" class="wide">현재 모션 애니메이션 PNG 저장</button></div><p class="hint">픽셀 배율을 확대하지 않은 원본 해상도입니다. PNG와 JSON은 같은 설정으로 저장하세요. 오프셋은 PNG에 반영되어 있습니다.</p></form></dialog>
+  <dialog id="cost-dialog"><form method="dialog"><h2>이미지 생성을 시작할까요?</h2><p>캐릭터/스타일 참고 이미지와 설명이 OpenAI API로 전송됩니다. 이미지 1장 생성 비용이 발생하며, 실패하거나 취소해도 이미 처리된 요청에는 비용이 발생할 수 있습니다.</p><p class="hint">자동 재시도나 일괄 유료 생성은 하지 않습니다. 결과는 검토 후 직접 적용합니다.</p><div class="split"><button value="cancel">돌아가기</button><button value="confirm" class="primary">유료 생성 시작</button></div></form></dialog>
+  <input id="file-input" type="file" hidden>
+  <script type="module" src="/app.js"></script>
+</body></html>
