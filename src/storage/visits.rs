@@ -22,11 +22,11 @@ pub struct Visit {
 }
 
 #[derive(Default)]
-struct Location<'a> {
-    country: &'a str,
+pub(crate) struct Location<'a> {
+    pub(crate) country: &'a str,
     country_code: Option<&'a str>,
-    region: Option<&'a str>,
-    city: &'a str,
+    pub(crate) region: Option<&'a str>,
+    pub(crate) city: &'a str,
     latitude: Option<f64>,
     longitude: Option<f64>,
 }
@@ -161,12 +161,24 @@ impl Store {
     }
 
     pub fn record(&self, ip: IpAddr, visit: Option<Visit>) -> Result<()> {
+        self.record_with_location(ip, visit.as_ref(), |_| {})
+    }
+
+    // B155. The callback borrows the exact lookup used for the row. Invoke it
+    // before taking SQLite's lock so alerts are independent of write failures.
+    pub(crate) fn record_with_location(
+        &self,
+        ip: IpAddr,
+        visit: Option<&Visit>,
+        observe: impl FnOnce(&Location<'_>),
+    ) -> Result<()> {
         let ip = ip.to_canonical();
         let place = self.location(ip);
+        observe(&place);
         let mut db = self.db()?;
         let tx = db.transaction()?;
         // B11 still counts HTML GETs, including the password form, and never a POST.
-        if visit.as_ref().is_none_or(|v| {
+        if visit.is_none_or(|v| {
             !matches!(
                 v.activity,
                 Activity::PasswordRead | Activity::SharedRead | Activity::PasswordFailed

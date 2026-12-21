@@ -11,9 +11,10 @@ use delivery::Sender;
 use rules::{Event, Rule};
 use serde::{Deserialize, Serialize};
 use std::{
+    net::IpAddr,
     path::PathBuf,
     sync::{
-        Mutex, RwLock,
+        Arc, Mutex, RwLock,
         atomic::{AtomicBool, AtomicU64, Ordering},
     },
     time::SystemTime,
@@ -31,6 +32,11 @@ pub struct Settings {
     events: Vec<Event>,
     #[serde(default)]
     include_title: bool,
+    // B155. Explicitly opt this Telegram destination into receiving addresses.
+    #[serde(default)]
+    include_ip: bool,
+    #[serde(default)]
+    include_location: bool,
     credentials_file: Option<PathBuf>,
     // Inject a loopback stub only in the test binary. Not a TOML option.
     #[cfg(test)]
@@ -95,6 +101,8 @@ impl Settings {
             events,
             rules: Vec::new(),
             include_title: self.include_title,
+            include_ip: Some(self.include_ip),
+            include_location: Some(self.include_location),
             message: DEFAULT_MESSAGE.into(),
             target: Target::Telegram {
                 bot_token: String::new(),
@@ -160,11 +168,25 @@ struct Channel {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     rules: Vec<Rule>,
     include_title: bool,
+    // B155. An older INN can explicitly request the field in its template.
+    // An unset flag on disk never constitutes permission.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    include_ip: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    include_location: Option<bool>,
     message: String,
     target: Target,
 }
 
 impl Channel {
+    fn sends_ip(&self) -> bool {
+        self.include_ip == Some(true)
+    }
+
+    fn sends_location(&self) -> bool {
+        self.include_location == Some(true)
+    }
+
     // An imported B148 channel follows the existing credential file/environment until replaced.
     fn inherited(&self) -> bool {
         self.id == LEGACY
@@ -192,6 +214,8 @@ struct Binding {
     id: Uuid,
     rules: Vec<Rule>,
     title: bool,
+    include_ip: bool,
+    include_location: bool,
     tx: mpsc::Sender<Read>,
     task: tokio::task::JoinHandle<()>,
     dropped: AtomicU64,
@@ -212,6 +236,8 @@ impl Binding {
             id: channel.id,
             rules: channel.subscriptions(),
             title: channel.include_title,
+            include_ip: channel.sends_ip(),
+            include_location: channel.sends_location(),
             tx,
             task,
             dropped: AtomicU64::new(0),
@@ -224,6 +250,7 @@ pub struct Notifications {
     state: Mutex<store::Document>,
     active: RwLock<Vec<Binding>>,
     enabled: AtomicBool,
+    needs_ip: AtomicBool,
     testing: tokio::sync::Semaphore,
 }
 
@@ -247,6 +274,7 @@ impl Notifications {
         Ok(Self {
             state: Mutex::new(state),
             enabled: AtomicBool::new(!active.is_empty()),
+            needs_ip: AtomicBool::new(active.iter().any(|b| b.include_ip)),
             active: RwLock::new(active),
             testing: tokio::sync::Semaphore::new(1),
         })
@@ -256,10 +284,21 @@ impl Notifications {
         self.enabled.load(Ordering::Acquire)
     }
 
-    pub fn record(&self, visit: &crate::storage::Visit) {
+    pub fn needs_ip(&self) -> bool {
+        self.needs_ip.load(Ordering::Acquire)
+    }
+
+    // B155. Keep the resolved address out of every non-subscribing worker.
+    pub fn record(
+        &self,
+        visit: &crate::storage::Visit,
+        ip: Option<IpAddr>,
+        place: Option<&crate::storage::VisitLocation<'_>>,
+    ) {
         if !self.enabled() {
             return;
         }
+        let mut shared = None;
         let bindings = self.active.read().unwrap_or_else(|e| e.into_inner());
         for binding in bindings
             .iter()
@@ -277,6 +316,11 @@ impl Notifications {
                 private: visit.private,
                 source: visit.source,
                 client: visit.client,
+                ip: ip.filter(|_| binding.include_ip),
+                // No coordinates, DB handle or client address in a location-only job.
+                place: place.filter(|_| binding.include_location).map(|p| {
+                    Arc::clone(shared.get_or_insert_with(|| Arc::new(template::Place::from(p))))
+                }),
                 time: DateTime::<Utc>::from(SystemTime::now()),
                 id: visit.post_id,
                 title: binding.title.then(|| {

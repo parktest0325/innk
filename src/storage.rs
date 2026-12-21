@@ -23,6 +23,7 @@ pub struct Features {
 pub(crate) mod geoip;
 mod shares;
 mod visits;
+pub(crate) use visits::Location as VisitLocation;
 pub use visits::Visit;
 mod messages;
 pub use messages::{Moderation, Outcome, Submission};

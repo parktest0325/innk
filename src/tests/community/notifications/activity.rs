@@ -42,7 +42,7 @@ fn custom(rules: Value) -> Value {
     ch
 }
 
-async fn save(admin: &Router, root: &Path, ch: Value, status: u16) -> Value {
+pub(super) async fn save(admin: &Router, root: &Path, ch: Value, status: u16) -> Value {
     let init = api(admin, root, json!({"kind":"list"}), 200).await;
     assert_eq!(init["defaults"]["rule_limit"], 8);
     api(

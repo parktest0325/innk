@@ -797,8 +797,8 @@ async fn projects(State(blog): App, headers: HeaderMap) -> Response {
     .await
 }
 
-// B152–B154. Reuse the render outcome for log rows and subscriptions. No
-// ledger write or peer address is needed for notification-only sites.
+// B152–B155. Reuse the render outcome for log rows and subscriptions.
+// Notification-only sites need no ledger write, even when using the IP field.
 async fn count_view(State(blog): App, req: Request, next: Next) -> Response {
     let get = req.method() == Method::GET;
     let count = blog.config.features.visits;
@@ -811,10 +811,12 @@ async fn count_view(State(blog): App, req: Request, next: Next) -> Response {
     if !count && !notify && receipt.is_none() {
         return next.run(req).await;
     }
+    // B155. Resolve once per request. Statistics and any channel that opted in
+    // receive exactly the same address, including the B145 trusted-proxy policy.
     let ip = req
         .extensions()
         .get::<ConnectInfo<SocketAddr>>()
-        .filter(|_| count)
+        .filter(|_| count || (notify && blog.notifications.needs_ip()))
         .map(|c| {
             let peer = c.0.ip().to_canonical();
             match &blog.config.visit_proxy {
@@ -822,7 +824,8 @@ async fn count_view(State(blog): App, req: Request, next: Next) -> Response {
                 None => peer,
             }
         });
-    let detailed = ip.is_some() && blog.config.records_visits();
+    let stats_ip = ip.filter(|_| count);
+    let detailed = stats_ip.is_some() && blog.config.records_visits();
     let observe = detailed || notify || receipt.is_some();
     let source = observe.then(|| crate::activity::Referral::capture(req.headers()));
     let agent = req
@@ -884,20 +887,27 @@ async fn count_view(State(blog): App, req: Request, next: Next) -> Response {
         v.source = kind;
         v.referrer = Some(referrer);
         v.client = crate::activity::client(agent.as_ref());
-        if notify {
-            blog.notifications.record(v);
-        }
     }
-    if let Some(ip) = ip
+    if let Some(ip) = stats_ip
         && (detailed || (get && !failed))
     {
-        if !detailed {
-            visit = None;
-        }
-        let recorded = tokio::task::spawn_blocking(move || blog.store.record(ip, visit)).await;
+        // B155. Only an already scheduled statistics write can supply GeoIP.
+        let recorded = tokio::task::spawn_blocking(move || {
+            if notify && let Some(v) = visit.as_ref() {
+                blog.store
+                    .record_with_location(ip, detailed.then_some(v), |place| {
+                        blog.notifications.record(v, Some(ip), Some(place));
+                    })
+            } else {
+                blog.store.record(ip, visit.filter(|_| detailed))
+            }
+        })
+        .await;
         if !matches!(recorded, Ok(Ok(()))) {
             eprintln!("방문 통계 저장 실패");
         }
+    } else if notify && let Some(v) = &visit {
+        blog.notifications.record(v, ip, None);
     }
     response
 }

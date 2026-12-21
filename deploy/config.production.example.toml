@@ -36,6 +36,9 @@ management_port = 8090
 # events = ["protected_read"] # "private_read"를 추가하면 잠기지 않은 비공개 글도 알립니다.
 # credentials_file = "data/telegram.toml"
 # include_title = false
+# B155. 각 항목을 켜면 수신처에 접속 정보를 보냅니다. INN 채널별 사용법은 docs/implementation/b155.md 참고.
+# include_ip = false
+# include_location = false # 방문 통계에서 이미 조회한 지역만 사용합니다. 정보가 없으면 미확인으로 표시합니다.
 
 [features]
 comments = true

@@ -3,7 +3,7 @@ use super::{
     Binding, Channel, MAX_CHANNELS, Notifications, Target,
     delivery::{Delivery, Sender},
     store::{self, Document},
-    template::{DEFAULT_BODY, DEFAULT_MESSAGE, Fields},
+    template::{DEFAULT_BODY, DEFAULT_MESSAGE, Fields, IP_FIELDS, LOCATION_FIELDS},
 };
 use crate::activity::Activity;
 use anyhow::{Context, Result, bail, ensure};
@@ -38,10 +38,22 @@ fn view(channel: &Channel) -> Value {
         } => json!({"kind":"webhook","body":body,"use_bearer":use_bearer}),
     };
     json!({"id":channel.id,"name":channel.name,"enabled":channel.enabled,"events":channel.events, "rules":channel.rules,
-        "include_title":channel.include_title,"message":channel.message,"target":target})
+        "include_title":channel.include_title,"include_ip":channel.sends_ip(),
+        "include_location":channel.sends_location(),"message":channel.message,"target":target})
 }
 
-fn report(doc: &Document, site: &str) -> Value {
+fn report(doc: &Document, config: &crate::Config) -> Value {
+    let site = &config.base_url;
+    // B155. Explain missing regions without sending INN the server's paths.
+    let location_mode = if !config.features.visits {
+        "off"
+    } else if config.geoip_db.is_none() {
+        "local"
+    } else if !config.records_visits() {
+        "aggregate"
+    } else {
+        "detailed"
+    };
     let mut samples = serde_json::Map::new();
     for activity in Activity::ALL {
         samples.insert(
@@ -52,13 +64,19 @@ fn report(doc: &Document, site: &str) -> Value {
     samples.insert("protected_read".into(), samples["password_read"].clone());
     json!({
         "revision":doc.revision,"channels":doc.channels.iter().map(view).collect::<Vec<_>>(),
-        "defaults":{"message":DEFAULT_MESSAGE,"body":DEFAULT_BODY,"limit":MAX_CHANNELS,"rule_limit":super::rules::MAX_RULES},
+        "defaults":{"message":DEFAULT_MESSAGE,"body":DEFAULT_BODY,"limit":MAX_CHANNELS,
+            "rule_limit":super::rules::MAX_RULES,"supports_ip":true,"supports_location":true,
+            "location_mode":location_mode},
         "samples":samples
     })
 }
 
 fn merge(channel: &mut Channel, doc: &Document) -> Result<()> {
     channel.name = channel.name.trim().to_owned();
+    // B155. A typed placeholder is the only control for these fields in older INN versions.
+    // Only infer on an owner edit, never while loading an existing file.
+    let inline_ip = channel.include_ip.is_none() && channel.mentions(IP_FIELDS);
+    let inline_location = channel.include_location.is_none() && channel.mentions(LOCATION_FIELDS);
     if channel.id.is_nil() {
         channel.id = Uuid::new_v4();
     } else {
@@ -67,6 +85,14 @@ fn merge(channel: &mut Channel, doc: &Document) -> Result<()> {
             .iter()
             .find(|c| c.id == channel.id)
             .context("채널이 변경되었습니다. 새로고침하세요.")?;
+        ensure!(
+            !inline_ip || old.sends_ip() || !old.mentions(IP_FIELDS),
+            "접속 IP가 꺼져 있습니다. IP 변수를 지우거나 최신 INN에서 접속 IP 포함을 켜세요."
+        );
+        ensure!(
+            !inline_location || old.sends_location() || !old.mentions(LOCATION_FIELDS),
+            "접속 지역이 꺼져 있습니다. 지역 변수를 지우거나 최신 INN에서 접속 지역 포함을 켜세요."
+        );
         match (&mut channel.target, &old.target) {
             (
                 Target::Telegram { bot_token, chat_id },
@@ -106,6 +132,8 @@ fn merge(channel: &mut Channel, doc: &Document) -> Result<()> {
             _ => bail!("전송 방식을 바꾸려면 새 채널을 추가하세요."),
         }
     }
+    channel.include_ip.get_or_insert(inline_ip);
+    channel.include_location.get_or_insert(inline_location);
     if let Target::Webhook {
         use_bearer: false,
         bearer,
@@ -131,7 +159,7 @@ impl Notifications {
     fn apply(&self, config: &crate::Config, action: Action) -> Result<Job> {
         let mut doc = self.state.lock().unwrap_or_else(|e| e.into_inner());
         let revision = match &action {
-            Action::List => return Ok(Job::Done(report(&doc, &config.base_url))),
+            Action::List => return Ok(Job::Done(report(&doc, config))),
             Action::Delete { revision, .. }
             | Action::Test { revision, .. }
             | Action::Save { revision, .. } => *revision,
@@ -193,11 +221,15 @@ impl Notifications {
             if let Some(binding) = add {
                 active.push(binding);
             }
+            self.needs_ip.store(
+                active.iter().any(|b| b.include_ip),
+                std::sync::atomic::Ordering::Release,
+            );
             self.enabled
                 .store(!active.is_empty(), std::sync::atomic::Ordering::Release);
         }
         *doc = next;
-        Ok(Job::Done(report(&doc, &config.base_url)))
+        Ok(Job::Done(report(&doc, config)))
     }
 
     pub(crate) async fn finish(&self, job: Job) -> Result<Value> {

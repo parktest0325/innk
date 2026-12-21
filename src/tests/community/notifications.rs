@@ -1,5 +1,7 @@
 //! B151. End-to-end management protocol and real delivery workers against loopback stubs.
 mod activity;
+mod ip;
+mod location;
 use super::*;
 use axum::{
     Json,
@@ -312,7 +314,7 @@ async fn b151_invalid_url_template_secret_rotation_and_manual_tests() {
         "{}",
         "[]",
         "{broken",
-        r#"{"key":"{{ip}}"}"#,
+        r#"{"key":"{{raw_headers}}"}"#,
         r#"{"key":"{{url}}"}"#,
         r#"{"value":"{{title"}"#,
         r#"{"{{message}}":true}"#,
