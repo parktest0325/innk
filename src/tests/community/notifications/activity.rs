@@ -431,3 +431,97 @@ async fn b154_upgrades_existing_rows_without_guessing_their_scope_or_client() {
         .unwrap();
     assert_eq!(new, 1);
 }
+
+// B151/B152. A one-shot Telegram test is independent of live delivery. The
+// server must apply an enable-only edit without replaying the visit ledger.
+#[tokio::test]
+async fn b151_test_while_off_then_enable_protected_and_private_except_inn() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let (addr, mut rx, task) = stub().await;
+    let (public, admin) = fixture(root, addr);
+    let mut channel = telegram();
+    channel["enabled"] = json!(false);
+    channel["include_title"] = json!(true);
+    channel["include_ip"] = json!(true);
+    channel["include_location"] = json!(true);
+    channel["message"] =
+        json!("{{event}} {{title}} {{ip}} {{country}} {{region}} {{city}} {{time}}");
+    channel["events"] = json!([]);
+    channel["rules"] = json!([
+        {"when":"any","scope":"protected","source":"not_inn"},
+        {"when":"any","scope":"private","source":"not_inn"}
+    ]);
+    let saved = save(&admin, root, channel, 200).await;
+    let mut edit = saved["channels"][0].clone();
+    edit["target"] = json!({"kind":"telegram"});
+    let test =
+        json!({"kind":"test","revision":saved["revision"],"channel":edit,"event":"protected_view"});
+    assert_eq!(api(&admin, root, test, 200).await["sent"], true);
+    assert!(
+        hit(&mut rx).await.2["text"]
+            .as_str()
+            .unwrap()
+            .contains("203.0.113.42")
+    );
+    assert_eq!(api(&admin, root, json!({"kind":"list"}), 200).await, saved);
+    let path = "/blog/locked/";
+    let visit = |form: &str| {
+        Request::builder()
+            .method(if form.is_empty() { "GET" } else { "POST" })
+            .uri(path)
+            .header("host", "blog.example")
+            .header("referer", "https://blog.example/blog/")
+            .header("content-type", "application/x-www-form-urlencoded")
+            .extension(ConnectInfo(
+                "127.0.0.1:12345".parse::<SocketAddr>().unwrap(),
+            ))
+            .body(Body::from(form.to_owned()))
+            .unwrap()
+    };
+    for form in ["", "password=P%40ssw0rd"] {
+        assert_eq!(
+            public.clone().oneshot(visit(form)).await.unwrap().status(),
+            200
+        );
+    }
+    assert_eq!(log(root).len(), 2);
+    assert!(log(root).iter().all(|l| l.contains(":internal:")));
+    assert!(rx.is_empty());
+
+    edit["enabled"] = json!(true);
+    let on = save(&admin, root, edit, 200).await;
+    let mut expected = saved["channels"].clone();
+    expected[0]["enabled"] = json!(true);
+    assert_eq!(on["channels"], expected);
+    let cookie = open(&public, &admin, root, path).await;
+    as_user(&public, path, None, 200, &cookie).await;
+    assert!(log(root).last().unwrap().contains(":inn:"));
+    assert!(
+        tokio::time::timeout(Duration::from_millis(150), rx.recv())
+            .await
+            .is_err()
+    );
+
+    for (form, label) in [
+        ("", "보호 글 접근"),
+        ("password=P%40ssw0rd", "보호 글 열람"),
+    ] {
+        assert_eq!(
+            public.clone().oneshot(visit(form)).await.unwrap().status(),
+            200
+        );
+        let body = hit(&mut rx).await.2;
+        assert_eq!(body["chat_id"], CHAT);
+        let msg = body["text"].as_str().unwrap();
+        assert!(msg.starts_with(label) && msg.contains("127.0.0.1 로컬 미확인 내부 네트워크"));
+    }
+    call(&public, "/blog/secret/", None, 200).await;
+    assert!(
+        hit(&mut rx).await.2["text"]
+            .as_str()
+            .unwrap()
+            .starts_with("비공개 글 열람")
+    );
+    task.abort();
+}

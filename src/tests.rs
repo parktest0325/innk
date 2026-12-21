@@ -568,6 +568,8 @@ async fn documentation_preview() {
         ("/blog/b149/", "b149_manual_join"),
         ("/blog/b150/", "townsInView"),
         ("/blog/b151/", "notifications.json"),
+        ("/blog/b151/", "저장 필요"),
+        ("/blog/b151/", "테스트는 왔는데 방문 알림이 오지 않을 때"),
         ("/blog/b151/", "{{message}}"),
         ("/blog/b152/", "Rule::matches"),
         ("/blog/b152/", "{{activity}}"),
