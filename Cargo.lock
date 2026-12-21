@@ -815,6 +815,7 @@ dependencies = [
 name = "innk"
 version = "1.0.0"
 dependencies = [
+ "aho-corasick",
  "anyhow",
  "argon2",
  "axum",

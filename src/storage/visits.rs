@@ -1,6 +1,6 @@
 //! B11 · B74. Region totals and opt-in visit details for the INN workspace.
 use super::Store;
-use crate::activity::Activity;
+use crate::activity::{Activity, Client};
 use anyhow::Result;
 use maxminddb::geoip2;
 use rusqlite::{Connection, params};
@@ -16,7 +16,7 @@ pub struct Visit {
     pub activity: Activity,
     pub private: bool,
     pub source: &'static str,
-    pub client: &'static str,
+    pub client: Client,
     // B147. A normalized origin or a classification. NULL is reserved for older history.
     pub referrer: Option<String>,
 }
@@ -51,7 +51,9 @@ pub(super) fn initialize(db: &Connection) -> Result<()> {
             activity TEXT,
             is_private INTEGER,
             source_kind TEXT,
-            client TEXT
+            client TEXT,
+            client_name TEXT,
+            client_match TEXT
          );
          CREATE INDEX IF NOT EXISTS visit_time ON visit_log(visited_at,id);
          CREATE INDEX IF NOT EXISTS visit_ip ON visit_log(ip,visited_at);
@@ -84,6 +86,9 @@ pub(super) fn initialize(db: &Connection) -> Result<()> {
         ("is_private", "INTEGER"),
         ("source_kind", "TEXT"),
         ("client", "TEXT"),
+        // B157. Only new automation events have evidence. Never guess from old IPs.
+        ("client_name", "TEXT"),
+        ("client_match", "TEXT"),
     ] {
         if !tx.column_exists(None, "visit_log", name)? {
             tx.execute(&format!("ALTER TABLE visit_log ADD COLUMN {name} {ty}"), [])?;
@@ -191,15 +196,19 @@ impl Store {
             )?;
         }
         if let Some(visit) = visit {
+            let (name, marker) = match visit.client {
+                Client::Automated { name, marker } => (name, Some(marker)),
+                _ => (None, None),
+            };
             tx.execute(
                 "INSERT INTO visit_log
-                 (visited_at,ip,country,country_code,region,city,latitude,longitude,path,post_id,title,kind,referrer,activity,is_private,source_kind,client)
-                 VALUES(unixepoch(),?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16)",
+                 (visited_at,ip,country,country_code,region,city,latitude,longitude,path,post_id,title,kind,referrer,activity,is_private,source_kind,client,client_name,client_match)
+                 VALUES(unixepoch(),?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18)",
                 params![ip.to_string(), place.country, place.country_code, place.region, place.city,
                     place.latitude, place.longitude, visit.path, visit.post_id.map(|id| id.to_string()),
                     visit.title, visit.activity.kind(), visit.referrer, visit.activity.key(),
                     (visit.activity != Activity::PageView).then_some(visit.private),
-                    visit.source, visit.client],
+                    visit.source, visit.client.key(), name, marker],
             )?;
         }
         tx.commit()?;

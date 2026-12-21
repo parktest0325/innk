@@ -65,60 +65,9 @@ impl Activity {
     }
 }
 
-// B154. Only coarse client classes are stored. An agent string is a hint,
-// never a verified identity or a reason to grant permission.
-pub fn client(value: Option<&HeaderValue>) -> &'static str {
-    let Some(agent) = value.and_then(|v| v.to_str().ok()) else {
-        return "unknown";
-    };
-    if agent.is_empty() || agent.len() > 2048 {
-        return "unknown";
-    }
-    let value = agent.to_ascii_lowercase();
-    if [
-        "bot/",
-        "bot ",
-        "bot;",
-        "crawler",
-        "spider",
-        "slurp",
-        "facebookexternalhit",
-        "bingpreview",
-        "googleother",
-        "google-inspectiontool",
-        "yeti/",
-        "yeti;",
-        "daum/",
-        "bytespider",
-        "headlesschrome",
-        "lighthouse",
-        "chatgpt-user",
-        "preview/",
-        "embedly",
-        "kakaotalk-scrap",
-        "python-requests/",
-        "python-urllib/",
-        "go-http-client/",
-        "curl/",
-        "wget/",
-        "httpclient/",
-    ]
-    .iter()
-    .any(|mark| value.contains(mark))
-        || value.ends_with("bot")
-    {
-        return "bot";
-    }
-    if [
-        "mozilla/", "chrome/", "firefox/", "safari/", "edg/", "opera/",
-    ]
-    .iter()
-    .any(|mark| value.contains(mark))
-    {
-        return "browser";
-    }
-    "other"
-}
+// B157. Store the same classification used by notification filters.
+mod agent;
+pub use agent::{Client, client};
 
 pub struct Referral {
     raw: Option<HeaderValue>,

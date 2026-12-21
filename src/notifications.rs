@@ -315,7 +315,7 @@ impl Notifications {
                 activity: visit.activity,
                 private: visit.private,
                 source: visit.source,
-                client: visit.client,
+                client: visit.client.key(),
                 ip: ip.filter(|_| binding.include_ip),
                 // No coordinates, DB handle or client address in a location-only job.
                 place: place.filter(|_| binding.include_location).map(|p| {

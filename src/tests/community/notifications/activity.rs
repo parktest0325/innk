@@ -432,6 +432,88 @@ async fn b154_upgrades_existing_rows_without_guessing_their_scope_or_client() {
     assert_eq!(new, 1);
 }
 
+// B157. Upgrade a B154 log twice and verify the exact values stored for real HTTP requests.
+#[tokio::test]
+async fn b157_existing_bots_stay_unattributed_and_only_fixed_markers_are_stored() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let file = root.join("data/blog.sqlite3");
+    fs::create_dir(root.join("data")).unwrap();
+    let db = rusqlite::Connection::open(&file).unwrap();
+    db.execute_batch("CREATE TABLE visit_log(id INTEGER PRIMARY KEY,visited_at INTEGER,ip TEXT,country TEXT,country_code TEXT,region TEXT,city TEXT,latitude REAL,longitude REAL,path TEXT,post_id TEXT,title TEXT,kind TEXT,referrer TEXT,activity TEXT,is_private INTEGER,source_kind TEXT,client TEXT);
+        INSERT INTO visit_log(id,visited_at,ip,path,kind,client)
+            VALUES (45,1000,'192.0.2.1','/blog/public/','post','bot')").unwrap();
+    drop(db);
+    let addr = "127.0.0.1:9".parse().unwrap();
+    let (public, admin) = fixture(root, addr);
+    for (method, url, agent, status) in [
+        ("HEAD", "/blog/public/", "curl/123", 200),
+        ("GET", "/blog/absent/", "GPTBot/123", 404),
+        (
+            "GET",
+            "/blog/public/",
+            "Mozilla/5.0 (compatible; gOOGLEbot/123; +https://secret.invalid/?token=private)",
+            200,
+        ),
+        ("GET", "/blog/public/", "UndisclosedCompanyBot/123", 200),
+        ("GET", "/blog/public/", "Mozilla/5.0 Chrome/123", 200),
+        ("GET", "/blog/public/", "MyPrivateApp/123", 200),
+        ("GET", "/blog/public/", "KAKAOTALK-SCRAP/123", 200),
+    ] {
+        let req = Request::builder()
+            .method(method)
+            .uri(url)
+            .header("user-agent", agent)
+            .extension(ConnectInfo("127.0.0.1:1234".parse::<SocketAddr>().unwrap()))
+            .body(Body::empty())
+            .unwrap();
+        assert_eq!(
+            public.clone().oneshot(req).await.unwrap().status(),
+            status,
+            "{url}"
+        );
+    }
+    drop((public, admin));
+    drop(fixture(root, addr));
+    let db = rusqlite::Connection::open(file).unwrap();
+    let mut statement = db
+        .prepare("SELECT client, client_name, client_match FROM visit_log ORDER BY id")
+        .unwrap();
+    let rows = statement
+        .query_map([], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, Option<String>>(1)?,
+                row.get::<_, Option<String>>(2)?,
+            ))
+        })
+        .unwrap()
+        .collect::<rusqlite::Result<Vec<_>>>()
+        .unwrap();
+    let values: Vec<_> = rows
+        .iter()
+        .map(|(kind, name, marker)| (kind.as_str(), name.as_deref(), marker.as_deref()))
+        .collect();
+    assert_eq!(
+        values,
+        [
+            ("bot", None, None),
+            ("bot", Some("Googlebot"), Some("Googlebot")),
+            ("bot", None, Some("bot/")),
+            ("browser", None, None),
+            ("other", None, None),
+            ("bot", Some("카카오톡 미리보기"), Some("kakaotalk-scrap")),
+        ]
+    );
+    assert_eq!(
+        db.query_row("SELECT visited_at FROM visit_log WHERE id=45", [], |row| {
+            row.get::<_, i64>(0)
+        })
+        .unwrap(),
+        1000
+    );
+}
+
 // B151/B152. A one-shot Telegram test is independent of live delivery. The
 // server must apply an enable-only edit without replaying the visit ledger.
 #[tokio::test]

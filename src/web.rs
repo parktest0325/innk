@@ -696,7 +696,7 @@ async fn article(
                 activity,
                 private: unlisted.is_some(),
                 source: "missing",
-                client: "unknown",
+                client: Default::default(),
             });
         }
         if unlisted.is_some() || post.entry.protected {
@@ -893,7 +893,7 @@ async fn count_view(State(blog): App, req: Request, next: Next) -> Response {
                 activity: Activity::PageView,
                 private: false,
                 source: "missing",
-                client: "unknown",
+                client: Default::default(),
             })
         })
     } else {

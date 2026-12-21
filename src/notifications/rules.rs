@@ -158,11 +158,11 @@ impl Rule {
             }
             && match self.client {
                 Client::Any => true,
-                Client::NoBots => v.client != "bot",
-                Client::Bot => v.client == "bot",
-                Client::Browser => v.client == "browser",
-                Client::Other => v.client == "other",
-                Client::Unknown => v.client == "unknown",
+                Client::NoBots => v.client.key() != "bot",
+                Client::Bot => v.client.key() == "bot",
+                Client::Browser => v.client.key() == "browser",
+                Client::Other => v.client.key() == "other",
+                Client::Unknown => v.client.key() == "unknown",
             }
             && (self.path.is_empty()
                 || v.path.starts_with(&self.path)
