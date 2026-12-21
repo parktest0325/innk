@@ -75,3 +75,39 @@ fn b157_missing_empty_non_text_and_oversized_values_are_unknown() {
         Client::Unknown
     );
 }
+
+#[test]
+fn b158_user_agent_is_bounded_and_opt_in() {
+    for raw in [
+        "Googlebot/1.2 (+https://example.invalid)",
+        "ExampleBot/1",
+        "Mozilla/5.0",
+        "ExampleApp",
+    ] {
+        let ua = HeaderValue::from_str(raw).unwrap();
+        let kind = classify(raw);
+        assert_eq!(UserAgentLog::default().recorded(kind, Some(&ua)), None);
+        assert_eq!(
+            UserAgentLog::Bots.recorded(kind, Some(&ua)),
+            (kind.key() == "bot").then_some(raw)
+        );
+        assert_eq!(UserAgentLog::All.recorded(kind, Some(&ua)), Some(raw));
+    }
+    let max = "a".repeat(MAX_AGENT_BYTES);
+    let valid = HeaderValue::from_str(&max).unwrap();
+    assert_eq!(
+        UserAgentLog::All.recorded(Client::Other, Some(&valid)),
+        Some(max.as_str())
+    );
+    for invalid in [
+        None,
+        Some(HeaderValue::from_static("  ")),
+        Some(HeaderValue::from_bytes(b"bad\xff").unwrap()),
+        Some(HeaderValue::from_str(&(max + "x")).unwrap()),
+    ] {
+        assert_eq!(
+            UserAgentLog::All.recorded(Client::Other, invalid.as_ref()),
+            None
+        );
+    }
+}

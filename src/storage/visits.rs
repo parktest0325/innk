@@ -52,7 +52,8 @@ pub(super) fn initialize(db: &Connection) -> Result<()> {
             is_private INTEGER,
             source_kind TEXT,
             client TEXT,
-            client_name TEXT
+            client_name TEXT,
+            user_agent TEXT
          );
          CREATE INDEX IF NOT EXISTS visit_time ON visit_log(visited_at,id);
          CREATE INDEX IF NOT EXISTS visit_ip ON visit_log(ip,visited_at);
@@ -87,6 +88,8 @@ pub(super) fn initialize(db: &Connection) -> Result<()> {
         ("client", "TEXT"),
         // B157. Unidentified automation and historical visits have no program name.
         ("client_name", "TEXT"),
+        // B158. No backfill or inferred values.
+        ("user_agent", "TEXT"),
     ] {
         if !tx.column_exists(None, "visit_log", name)? {
             tx.execute(&format!("ALTER TABLE visit_log ADD COLUMN {name} {ty}"), [])?;
@@ -163,8 +166,9 @@ impl Store {
         }
     }
 
+    #[cfg(test)]
     pub fn record(&self, ip: IpAddr, visit: Option<Visit>) -> Result<()> {
-        self.record_with_location(ip, visit.as_ref(), |_| {})
+        self.record_with_location(ip, visit.as_ref(), None, |_| {})
     }
 
     // B155. The callback borrows the exact lookup used for the row. Invoke it
@@ -173,6 +177,7 @@ impl Store {
         &self,
         ip: IpAddr,
         visit: Option<&Visit>,
+        user_agent: Option<&str>,
         observe: impl FnOnce(&Location<'_>),
     ) -> Result<()> {
         let ip = ip.to_canonical();
@@ -196,13 +201,13 @@ impl Store {
         if let Some(visit) = visit {
             tx.execute(
                 "INSERT INTO visit_log
-                 (visited_at,ip,country,country_code,region,city,latitude,longitude,path,post_id,title,kind,referrer,activity,is_private,source_kind,client,client_name)
-                 VALUES(unixepoch(),?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17)",
+                 (visited_at,ip,country,country_code,region,city,latitude,longitude,path,post_id,title,kind,referrer,activity,is_private,source_kind,client,client_name,user_agent)
+                 VALUES(unixepoch(),?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18)",
                 params![ip.to_string(), place.country, place.country_code, place.region, place.city,
                     place.latitude, place.longitude, visit.path, visit.post_id.map(|id| id.to_string()),
                     visit.title, visit.activity.kind(), visit.referrer, visit.activity.key(),
                     (visit.activity != Activity::PageView).then_some(visit.private),
-                    visit.source, visit.client.key(), visit.client.program()],
+                    visit.source, visit.client.key(), visit.client.program(), user_agent],
             )?;
         }
         tx.commit()?;

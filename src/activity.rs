@@ -67,7 +67,7 @@ impl Activity {
 
 // B157. Store the same classification used by notification filters.
 mod agent;
-pub use agent::{Client, client};
+pub use agent::{Client, MAX_AGENT_BYTES, UserAgentLog, client};
 
 pub struct Referral {
     raw: Option<HeaderValue>,

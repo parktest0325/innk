@@ -1,7 +1,36 @@
-//! B154, B157. The User-Agent is a hint. Only predefined program names leave the classifier.
+//! B154, B157, B158. User-Agent classification and optional visit history.
 use aho_corasick::AhoCorasick;
 use axum::http::HeaderValue;
 use std::sync::LazyLock;
+
+// B158. Raw values are opt-in, independent of program names and notification filters.
+pub const MAX_AGENT_BYTES: usize = 2048;
+
+#[derive(Clone, Copy, Debug, Default, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum UserAgentLog {
+    #[default]
+    Off,
+    Bots,
+    All,
+}
+
+impl UserAgentLog {
+    pub fn recorded(self, client: Client, value: Option<&HeaderValue>) -> Option<&str> {
+        match (self, client) {
+            (Self::All, _) | (Self::Bots, Client::Automated(_)) => agent_text(value),
+            _ => None,
+        }
+    }
+}
+
+fn agent_text(value: Option<&HeaderValue>) -> Option<&str> {
+    value
+        .filter(|v| v.as_bytes().len() <= MAX_AGENT_BYTES)?
+        .to_str()
+        .ok()
+        .filter(|v| !v.trim().is_empty())
+}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Client {
@@ -114,10 +143,7 @@ static MATCHER: LazyLock<AhoCorasick> = LazyLock::new(|| {
 });
 
 pub fn client(value: Option<&HeaderValue>) -> Client {
-    let Some(value) = value.filter(|v| !v.is_empty() && v.as_bytes().len() <= 2048) else {
-        return Client::Unknown;
-    };
-    let Ok(agent) = value.to_str() else {
+    let Some(agent) = agent_text(value) else {
         return Client::Unknown;
     };
     let bytes = agent.as_bytes();

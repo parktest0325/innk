@@ -511,6 +511,88 @@ async fn b157_existing_bots_stay_unattributed_and_only_known_program_names_are_s
     );
 }
 
+// B158. Only the detail row may contain a raw User-Agent. The alert, response,
+// aggregate-only mode, old visits and unsupported headers must stay independent.
+#[tokio::test]
+async fn b158_user_agent_scope_and_notification_isolation() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let (addr, mut rx, task) = stub().await;
+    let bot = "Mozilla/5.0 (compatible; Googlebot/2.1; +https://example.invalid/private-ua)";
+    let browser = "Mozilla/5.0 Chrome/133.0 private-ua";
+    let cfg = root.join("config.toml");
+    drop(fixture(root, addr));
+    let initial = fs::read_to_string(&cfg).unwrap();
+    let sample = |raw: &str| {
+        Request::builder()
+            .uri("/blog/public/")
+            .header("user-agent", raw)
+            .header("referer", "https://origin.test/private-referrer")
+            .extension(ConnectInfo("127.0.0.1:1234".parse::<SocketAddr>().unwrap()))
+            .body(Body::empty())
+            .unwrap()
+    };
+    for (settings, agents) in [
+        ("visit_details=true", vec![bot]),
+        (
+            "visit_details=true\nvisit_user_agent='bots'",
+            vec![bot, browser],
+        ),
+        (
+            "visit_details=false\nvisit_user_agent='all'",
+            vec![bot, browser],
+        ),
+        (
+            "visit_details=true\nvisit_user_agent='all'",
+            vec![browser, bot, ""],
+        ),
+    ] {
+        fs::write(&cfg, initial.replace("visit_details=true", settings)).unwrap();
+        let (public, admin) = notifications_site(root, addr, false);
+        let notify = settings.starts_with("visit_details=true\nvisit_user_agent='all'");
+        if notify {
+            save(&admin, root, custom(json!([{"when":"any"}])), 200).await;
+        }
+        for ua in agents {
+            let res = public.clone().oneshot(sample(ua)).await.unwrap();
+            assert_eq!(res.status(), 200);
+            let body = axum::body::to_bytes(res.into_body(), 1024 * 1024)
+                .await
+                .unwrap();
+            assert!(!String::from_utf8_lossy(&body).contains("private-ua"));
+            if notify {
+                let (_, _, payload) = hit(&mut rx).await;
+                absent(
+                    &payload.to_string(),
+                    &["private-ua", "private-referrer", "Googlebot", "Chrome/133"],
+                );
+            }
+        }
+    }
+    let db = rusqlite::Connection::open(root.join("data/blog.sqlite3")).unwrap();
+    let mut stmt = db
+        .prepare("SELECT user_agent FROM visit_log ORDER BY id")
+        .unwrap();
+    let values = stmt
+        .query_map([], |row| row.get::<_, Option<String>>(0))
+        .unwrap()
+        .collect::<rusqlite::Result<Vec<_>>>()
+        .unwrap();
+    assert_eq!(
+        values.iter().map(Option::as_deref).collect::<Vec<_>>(),
+        [None, Some(bot), None, Some(browser), Some(bot), None]
+    );
+    assert_eq!(
+        db.query_row("SELECT sum(views) FROM region_views", [], |r| r
+            .get::<_, i64>(0))
+            .unwrap(),
+        8
+    );
+    fs::write(&cfg, format!("visit_user_agent='unsupported'\n{initial}")).unwrap();
+    assert!(Config::load(cfg.to_str().unwrap()).is_err());
+    task.abort();
+}
+
 // B151/B152. A one-shot Telegram test is independent of live delivery. The
 // server must apply an enable-only edit without replaying the visit ledger.
 #[tokio::test]

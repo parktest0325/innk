@@ -61,6 +61,9 @@ struct Config {
     // B74. Detailed recording and outbound server location lookup are both opt-in.
     visit_details: Option<bool>,
     visit_details_days: Option<u16>,
+    // B158. Header retention requires a separate opt-in and detailed visits.
+    #[serde(default)]
+    visit_user_agent: activity::UserAgentLog,
     #[serde(default)]
     visit_map_auto: bool,
     // B145. Trust applies exclusively to the visit counters.

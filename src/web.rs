@@ -860,7 +860,7 @@ async fn count_view(State(blog): App, req: Request, next: Next) -> Response {
     let agent = req
         .headers()
         .get(header::USER_AGENT)
-        .filter(|v| observe && v.as_bytes().len() <= 2048)
+        .filter(|v| observe && v.as_bytes().len() <= crate::activity::MAX_AGENT_BYTES)
         .cloned();
     let page = (get && observe).then(|| path.to_owned());
     let mut response = next.run(req).await;
@@ -922,14 +922,20 @@ async fn count_view(State(blog): App, req: Request, next: Next) -> Response {
     {
         // B155. Only an already scheduled statistics write can supply GeoIP.
         let recorded = tokio::task::spawn_blocking(move || {
-            if notify && let Some(v) = visit.as_ref() {
-                blog.store
-                    .record_with_location(ip, detailed.then_some(v), |place| {
+            // B158. Only the detail write gets the bounded header. Notifications
+            // still see just the classification in Visit, even on the same request.
+            let details = visit.as_ref().filter(|_| detailed);
+            let user_agent = details.and_then(|v| {
+                blog.config
+                    .visit_user_agent
+                    .recorded(v.client, agent.as_ref())
+            });
+            blog.store
+                .record_with_location(ip, details, user_agent, |place| {
+                    if notify && let Some(v) = visit.as_ref() {
                         blog.notifications.record(v, Some(ip), Some(place));
-                    })
-            } else {
-                blog.store.record(ip, visit.filter(|_| detailed))
-            }
+                    }
+                })
         })
         .await;
         if !matches!(recorded, Ok(Ok(()))) {

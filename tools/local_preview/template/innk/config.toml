@@ -8,6 +8,8 @@ hot_reload = true
 database = "data/blog.sqlite3"
 # B74. 상세 수집을 켜면 IP와 방문 경로, 유입 사이트를 만료 없이 저장합니다. INN에서 처음 보는 범위는 최근 24시간입니다.
 visit_details = true
+# B158. 로컬 테스트 사이트에서 접속 유형별 툴팁을 확인합니다.
+visit_user_agent = "all"
 # B75. 상세 수집과 geoip_db를 켠 경우 서버의 외부 IP를 ipify로 확인해 지도 도착점을 추정합니다.
 visit_map_auto = true
 # geoip_db = "data/city.mmdb"

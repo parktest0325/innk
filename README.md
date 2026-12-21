@@ -231,6 +231,7 @@ database = "data/blog.sqlite3"
 management_port = 8090
 # geoip_db = "data/city.mmdb"
 visit_details = false # true이면 상세 방문 기록을 만료 없이 보관
+visit_user_agent = "off" # 상세 수집 시 off, bots, all 중 선택
 visit_map_auto = false # true이면 상세 수집 및 geoip_db 사용 시 서버 외부 IP로 지도 도착점 추정
 
 [features]
@@ -255,7 +256,7 @@ INN은 **최근 24시간**부터 보여 줍니다. 기간 메뉴의 **전체 기
 
 기본값은 IP를 보관하지 않고 누적치만 남깁니다. `visit_details = true`이면 IP 원문, 추정 위치, 시각, 방문 경로, 글 ID와 제목, 요청 시점의 공개 여부, 유입 분류·사이트, 접속 유형과 [활동](docs/implementation/b154.md)을 저장합니다. 비밀번호 실패도 기록하지만 조회 수에 포함하지 않습니다. Windows·Linux 테스트 예제는 상세 수집을 켭니다. 비공개 글의 경로도 들어가므로 DB와 백업의 접근 권한을 관리하세요. 검색어·비밀번호·쿠키는 통계에 포함되지 않습니다. 이전 누적치로 IP를 복원할 수 없으며 고유 IP 수는 실제 인원과 다를 수 있습니다.
 
-**방문 통계 → 방문 기록 → 접속 유형 → 자동화 추정**에서 [프로그램 이름](docs/implementation/b157.md)을 누르면 해당 프로그램의 기록만 보입니다. 이 이름은 User-Agent를 바탕으로 추정합니다. 이름을 확인할 수 없으면 **자동화 추정**만 표시합니다. User-Agent 원문과 버전은 저장하지 않습니다.
+**방문 통계 → 방문 기록 → 접속 유형 → 자동화 추정**에서 [프로그램 이름](docs/implementation/b157.md)을 누르면 해당 프로그램의 기록만 보입니다. 이 이름은 User-Agent를 바탕으로 추정합니다. 이름을 확인할 수 없으면 **자동화 추정**만 표시합니다. [User-Agent 툴팁](docs/implementation/b158.md)을 쓰려면 상세 수집을 켠 사이트에서 `visit_user_agent = "bots"`로 자동화 요청만 저장하거나 `"all"`로 모든 접속 유형을 저장하세요. 기본값 `"off"`에서는 원문을 저장하지 않습니다. 설정 후 서버를 재시작하세요. 원문은 OS·브라우저 버전이나 앱 식별자를 포함할 수 있고 방문 기록과 함께 만료 없이 남습니다.
 
 [국가별 지도와 지역 상세](docs/implementation/b146.md)는 세계 지도에 국가당 한 점을 표시합니다. 국가나 오른쪽 목록을 누르면 행정구역과 실제 방문 좌표별 경로를 볼 수 있습니다. [유입 경로](docs/implementation/b147.md)에서 방문 직전 사이트를 선택해 지도와 기록을 함께 좁힐 수 있습니다. 외부 `Referer`에서는 HTTP(S) 출처만 저장합니다. 경로와 쿼리는 버립니다.
 
