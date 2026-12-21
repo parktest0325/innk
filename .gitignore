@@ -1,6 +1,12 @@
 /target
 /data
+# B151. Keep managed notification settings and short-lived requests out of nested sites.
+**/data/notifications.json
+**/data/*.notifications.json
+**/data/.innk-notify-*.tmp
 /config.toml
+/.innk.sock
+/innk.log
 # Site content belongs to the installation. Track only the empty content root.
 /content/*
 !/content/.gitkeep

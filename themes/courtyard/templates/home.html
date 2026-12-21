@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ options.title }} · {{ site_title }}</title>
+  <link rel="stylesheet" href="/assets/garden.css">
+  {% if world.enabled %}<script type="module" src="/assets/garden.js"></script>{% endif %}
+</head>
+<body>
+<header>
+  <a class="logo" href="/"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 17a14 14 0 0 1 28 0Q26 13 23 17Q16 13 9 17Q6 13 2 17ZM16 1v2m0 12v10a3 3 0 0 1-6 0M9 16Q9 8 16 3q7 5 7 13"/></svg>{{ site_title }}</a>
+  <nav><a href="/blog/">블로그</a><a href="/projects/">프로젝트</a>{% if features.guestbook %}<a href="/guestbook/">방명록</a>{% endif %}</nav>
+</header>
+<main>
+  {% if world.enabled %}
+  <section aria-label="공유 정원">
+    <div class="top"><h1>{{ options.title }}</h1><span id="status" role="status">연결 중</span></div>
+    <div class="stage">
+      <canvas id="garden" data-room="{{ world.rooms[0] }}"{% if world_protocol is defined %} data-protocol="{{ world_protocol }}"{% endif %} width="1000" height="560" tabindex="0" aria-label="방향키 또는 클릭으로 이동, F로 꽃 심기, 스페이스로 물 튀기기"></canvas>
+    </div>
+    <div class="controls">
+      <span id="hp" aria-label="체력"></span>
+      <button id="place" disabled>꽃 심기 <kbd>F</kbd></button>
+      <button id="attack" disabled>물 튀기기 <kbd>Space</kbd></button>
+    </div>
+    <p id="hint" role="status">바닥을 클릭하거나 방향키로 이동하세요. 다른 우산에 가까이 가면 물을 튀길 수 있어요.</p>
+  </section>
+  {% endif %}
+  <section class="posts"><div class="top"><h2>최근 글</h2><a href="/blog/">모두 보기 ↗</a></div>
+    {% for post in posts[:3] %}<a class="entry" href="{{ post.url }}">{{ post.title }}{% if post.protected %} · 잠김{% endif %}<time>{{ post.date or "" }}</time></a>{% endfor %}
+  </section>
+</main>
+</body></html>

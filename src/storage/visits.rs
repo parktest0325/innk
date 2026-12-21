@@ -12,6 +12,8 @@ pub struct Visit {
     pub post_id: Option<uuid::Uuid>,
     pub title: String,
     pub kind: &'static str,
+    // B147. A normalized origin or a classification. NULL is reserved for older history.
+    pub referrer: Option<String>,
 }
 
 #[derive(Default)]
@@ -39,7 +41,8 @@ pub(super) fn initialize(db: &Connection) -> Result<()> {
             path TEXT NOT NULL,
             post_id TEXT,
             title TEXT NOT NULL,
-            kind TEXT NOT NULL CHECK(kind IN ('page','post','locked','unlock'))
+            kind TEXT NOT NULL CHECK(kind IN ('page','post','locked','unlock')),
+            referrer TEXT
          );
          CREATE INDEX IF NOT EXISTS visit_time ON visit_log(visited_at,id);
          CREATE INDEX IF NOT EXISTS visit_ip ON visit_log(ip,visited_at);
@@ -59,6 +62,10 @@ pub(super) fn initialize(db: &Connection) -> Result<()> {
              ALTER TABLE visit_log DROP COLUMN expires_at;",
         )?;
         tx.commit()?;
+    }
+    // B147. Adding a nullable column does not rewrite old visit records.
+    if !db.column_exists(None, "visit_log", "referrer")? {
+        db.execute("ALTER TABLE visit_log ADD COLUMN referrer TEXT", [])?;
     }
     Ok(())
 }
@@ -143,11 +150,11 @@ impl Store {
         if let Some(visit) = visit {
             tx.execute(
                 "INSERT INTO visit_log
-                 (visited_at,ip,country,country_code,region,city,latitude,longitude,path,post_id,title,kind)
-                 VALUES(unixepoch(),?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)",
+                 (visited_at,ip,country,country_code,region,city,latitude,longitude,path,post_id,title,kind,referrer)
+                 VALUES(unixepoch(),?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12)",
                 params![ip.to_string(), place.country, place.country_code, place.region, place.city,
                     place.latitude, place.longitude, visit.path, visit.post_id.map(|id| id.to_string()),
-                    visit.title, visit.kind],
+                    visit.title, visit.kind, visit.referrer],
             )?;
         }
         tx.commit()?;

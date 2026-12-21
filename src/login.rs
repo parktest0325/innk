@@ -204,6 +204,8 @@ impl<T> Tickets<T> {
     }
 }
 
+const IMAGE_SECONDS: u64 = 30 * 60;
+
 pub struct Accounts {
     base: String,
     cookie_prefix: String,
@@ -293,24 +295,45 @@ impl Accounts {
 
     // B87. This ticket cannot unlock a page. The browser sends it only to
     // the images of this article, and any article revision invalidates it.
-    pub fn has_images(&self, headers: &HeaderMap, images: &crate::images::Collection) -> bool {
-        self.cookie(headers, "images")
-            .and_then(|id| self.images.get(id))
-            .is_some_and(|(key, revision)| key == images.key && revision == images.revision)
+    pub fn image_ticket(
+        &self,
+        headers: &HeaderMap,
+        images: &crate::images::Collection,
+    ) -> Option<Uuid> {
+        let id = self.cookie(headers, "images")?;
+        let (key, revision) = self.images.get(id)?;
+        (key == images.key && revision == images.revision).then_some(id)
+    }
+
+    // B94. Renew only after a successful read, never revive an expired grant.
+    pub fn renew_images(
+        &self,
+        response: &mut Response,
+        images: &crate::images::Collection,
+        id: Uuid,
+    ) -> bool {
+        if !self.images.refresh(id, IMAGE_SECONDS) {
+            return false;
+        }
+        self.image_cookie(response, images, id);
+        true
     }
 
     pub fn grant_images(&self, response: &mut Response, images: &crate::images::Collection) {
-        const AGE: u64 = 600;
         let id = self
             .images
-            .insert((images.key.clone(), images.revision), AGE);
+            .insert((images.key.clone(), images.revision), IMAGE_SECONDS);
+        self.image_cookie(response, images, id);
+    }
+
+    fn image_cookie(&self, response: &mut Response, images: &crate::images::Collection, id: Uuid) {
         let secure = if self.base.starts_with("https://") {
             "; Secure"
         } else {
             ""
         };
         let cookie = format!(
-            "{}images={id}; Path=/images/{}/; Max-Age={AGE}; HttpOnly; SameSite=Strict{secure}",
+            "{}images={id}; Path=/images/{}/; Max-Age={IMAGE_SECONDS}; HttpOnly; SameSite=Strict{secure}",
             self.cookie_prefix, images.key
         );
         response
@@ -501,6 +524,35 @@ mod tests {
     use super::*;
     use axum::{body::Body, http::Request};
     use tower::ServiceExt;
+
+    // B94. Check both deadlines without waiting for the real timer.
+    #[test]
+    fn b94_image_idle() {
+        let auth = Accounts::build("https://example.org", vec![]);
+        let images =
+            crate::images::Collection::new(Some(Uuid::new_v4()), "guide", "body", true, false);
+        let mut response = Response::new(Body::empty());
+        auth.grant_images(&mut response, &images);
+        let cookie = response.headers()[header::SET_COOKIE]
+            .to_str()
+            .unwrap()
+            .split(';')
+            .next()
+            .unwrap();
+        let mut headers = HeaderMap::new();
+        headers.insert(header::COOKIE, cookie.parse().unwrap());
+        let ticket = auth.image_ticket(&headers, &images).unwrap();
+        let expire =
+            |deadline| auth.images.0.lock().unwrap().get_mut(&ticket).unwrap().0 = deadline;
+        expire(Instant::now() + Duration::from_secs(5));
+        assert!(auth.renew_images(&mut response, &images, ticket));
+        assert!(
+            auth.images.0.lock().unwrap()[&ticket].0 > Instant::now() + Duration::from_secs(1790)
+        );
+        expire(Instant::now());
+        assert!(!auth.renew_images(&mut response, &images, ticket));
+        assert!(auth.image_ticket(&headers, &images).is_none());
+    }
 
     // B25. 실제로 30분을 기다리지 않고 만료 직전과 만료 후의 요청을 비교한다.
     #[tokio::test]

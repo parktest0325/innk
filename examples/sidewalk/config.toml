@@ -1,0 +1,25 @@
+# B149. Join with the 서버 접속 button. Ordinary readers never open a game socket.
+# B102–B144. Run from the repository root.
+# 493 map slots, up to 18 temporary supplies and 100 turned visitors.
+# Inventory, combat, chat and signals are session data.
+# B143–B144. The speaker is opt-in. Hearing remains active in the simulation.
+listen = "127.0.0.1:8086"
+base_url = "http://127.0.0.1:8086"
+site_title = "dongkim.dev"
+theme = "sidewalk"
+content_dir = "examples/sidewalk/content"
+database = "data/sidewalk.sqlite3"
+hot_reload = true
+
+[world]
+enabled = true
+rooms = ["town"]
+allow_scripts = true
+max_players = 100
+tick_rate = 20
+max_entities = 612
+
+[features]
+comments = true
+guestbook = true
+visits = true

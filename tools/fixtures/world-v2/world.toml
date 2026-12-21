@@ -1,0 +1,43 @@
+# B101. A different game used only for interop tests. No courtyard commands.
+[world]
+tick_rate = 7
+max_players = 6
+max_entities = 32
+persistent = ["beacon"]
+
+[entity.player]
+x = "u16"
+y = "u16"
+z = "u16"
+energy = "u8"
+ready = "bool"
+
+[entity.beacon]
+power = "i8"
+altitude = "i16"
+heading = "f32"
+offset = "i32"
+
+[entity.drone]
+owner = "u32"
+ticks = "u16"
+
+[command.fly]
+x = "u16"
+y = "u16"
+z = "u16"
+
+[command.toggle]
+ready = "bool"
+
+[command.signal]
+altitude = "i16"
+heading = "f32"
+power = "i8"
+offset = "i32"
+
+[command.reset]
+
+[event.light]
+by = "u32"
+level = "i8"

@@ -33,9 +33,17 @@ pub fn start(store: &Arc<Store>) {
     runtime.spawn(async move {
         while weak.strong_count() != 0 {
             let ip = external_ip(IP_SERVICE).await;
-            let Some(store) = weak.upgrade() else { break };
-            let saved = tokio::task::spawn_blocking(move || store.set_destination(ip)).await;
-            let delay = if matches!(saved, Ok(Ok(true))) {
+            // B146. A temporary IP service outage must not erase the last known destination.
+            let saved = if let Some(ip) = ip {
+                let Some(store) = weak.upgrade() else { break };
+                matches!(
+                    tokio::task::spawn_blocking(move || store.set_destination(Some(ip))).await,
+                    Ok(Ok(true))
+                )
+            } else {
+                false
+            };
+            let delay = if saved {
                 6 * 3600
             } else {
                 eprintln!("방문 지도에서 서버 위치를 추정할 수 없습니다. 15분 후 다시 확인합니다.");

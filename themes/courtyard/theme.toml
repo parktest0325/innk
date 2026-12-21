@@ -1,0 +1,7 @@
+# B96, B99. Override only the landing page.
+extends_default = true
+posts_per_page = 10
+tag_limit = 8
+
+[options]
+title = "비 오는 옥상"

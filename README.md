@@ -18,6 +18,8 @@ cargo run --locked
 
 `config.toml`이 없으면 [config.example.toml](config.example.toml)을 사용합니다. 설정을 따로 지정하려면 `cargo run --locked -- --config 경로`를 사용하세요. 상대 경로는 실행 디렉터리 기준입니다.
 
+Linux에서 [내장 실행기](docs/implementation/b91.md)를 사용할 때는 사이트 폴더에서 `./innk start --config config.toml`을 실행합니다. 같은 폴더에서 `./innk status`, `./innk restart`, `./innk stop`을 사용하세요. 웹 서버가 비정상 종료되면 자동으로 복구합니다. 로그는 `innk.log`에 기록됩니다. 컨테이너 재시작 시에는 시작 명령을 다시 호출해야 합니다. systemd에서 관리하는 경우 기존 `innk serve`를 유지합니다.
+
 저장소에는 빈 `content/` 폴더와 [테스트용 예제](tools/local_preview/template/innk/content/)를 포함합니다. 기본 경로의 실제 글·첨부, `config.toml`, `data/`는 Git에서 제외됩니다. 글 백업은 별도로 관리하세요.
 
 ## im-not-notion에서 편집하기
@@ -43,7 +45,7 @@ python tools/local_preview/check.py
 
 탭 오른쪽의 [사이트 보기](docs/implementation/b48.md)는 현재 글 주소를 엽니다. 글이 없을 때만 홈으로 이동합니다. 오른쪽에 [글 속성](docs/implementation/b49.md), 공개 범위, 비밀번호 보호와 사이트 보기를 아이콘으로 표시합니다. 마우스를 올리거나 Tab으로 이동하면 설명이 나옵니다. 본문을 더블 클릭해 편집하고 이미지는 붙여넣습니다. 변경 사항은 5초마다 자동 저장됩니다. `Ctrl+S`로 [저장 창](docs/implementation/b65.md)을 열면 결정을 기다리는 동안 자동 저장이 멈춥니다. 글을 닫을 때 **저장**, **저장 안 함**, **취소**를 선택할 수 있습니다.
 
-이미지를 누르면 [정렬, 너비, 대체 문구와 설명](docs/implementation/b59.md)을 편집하거나 파일을 교체할 수 있습니다. innk에서는 [붙여넣은 파일](docs/implementation/b88.md)을 `글이름.assets/` 또는 `index.md` 옆의 `images/`에 저장합니다. 글을 옮기거나 이름을 바꾸면 첨부도 함께 이동합니다. 교체하거나 **본문에서 제거**한 뒤 저장하면 마지막 참조가 사라진 전용 첨부 파일도 지웁니다. 새 Hugo 이미지는 [글별 정적 폴더](docs/implementation/b58.md)에 저장합니다. Hugo의 정적 파일은 공개되므로 보호할 이미지는 innk 글에 첨부하세요.
+이미지를 누르면 [정렬, 너비, 대체 문구와 설명](docs/implementation/b59.md)을 편집하거나 파일을 교체할 수 있습니다. innk에서는 [붙여넣은 파일](docs/implementation/b88.md)을 `글이름.assets/` 또는 `index.md` 옆의 `images/`에 저장합니다. 글을 옮기거나 이름을 바꾸면 첨부도 함께 이동합니다. 교체하거나 **본문에서 제거**한 뒤 저장하면 마지막 참조가 사라진 전용 첨부 파일도 지웁니다. [이미지 경로와 캐시](docs/implementation/b94.md)는 글과 프로젝트 모두 문서 UUID를 사용합니다. 첨부 경로가 이미 있으면 INN에서 새 글 이름을 바꿔 주세요. 공개 이미지는 브라우저가 매번 재검증하며 보호·비공개 이미지 권한은 마지막 이미지 열람 후 30분에 만료됩니다. INN의 [첨부 미리보기 캐시](docs/implementation/b95.md)는 현재 글에서만 유지됩니다. 새 Hugo 이미지는 [글별 정적 폴더](docs/implementation/b58.md)에 저장합니다. Hugo의 정적 파일은 공개되므로 보호할 이미지는 innk 글에 첨부하세요.
 
 편집 중 **Ctrl+.** 또는 **⌘+.**나 하단의 웃는 얼굴로 [커서 아래](docs/implementation/b64.md)에서 [이모지와 특수문자](docs/implementation/b60.md)를 검색합니다. 즐겨찾기 → 최근 → 전체 순으로 항목이 있는 탭이 먼저 열립니다. 방향키나 마우스로 고르면 [본문에서 미리 볼 수 있습니다](docs/implementation/b66.md). Enter로 확정하고 Esc로 취소합니다. `:rocket:`은 🚀로 입력됩니다. 코드 블록과 인라인 코드에서는 짧은 이름이 그대로 유지됩니다.
 
@@ -243,17 +245,37 @@ visits = true
 | [방명록](http://127.0.0.1:8080/guestbook/) | 내용을 입력하면 바로 공개됩니다. 닉네임은 선택 사항입니다. |
 | [글별 조회 수](docs/implementation/b38.md) | `visits = true`로 지역별 통계와 함께 켭니다. 본문을 열 때마다 새로고침을 포함해 1회 집계합니다. 보호 글은 잠금을 풀어야 조회 수가 표시됩니다. |
 | [INN 방문 통계](docs/implementation/b74.md) | innk 연결 후 왼쪽 막대그래프 버튼을 누르면 지도와 IP별·페이지별·지역별 내역을 확인합니다. 로컬 PC 또는 SSH 서버의 Python 3과 sqlite3 모듈을 사용합니다. |
-| [로컬 관리](http://127.0.0.1:8090/) | 댓글·방명록 삭제와 국가·도시별 및 글별 누적 조회 수 확인. 미리보기용 [별도 관리 화면](http://127.0.0.1:8091/)과 DB를 분리합니다. |
+| INN의 [댓글·방명록 탭](docs/implementation/b93.md)에서도 관리할 수 있습니다. innk 실행 호스트에 Python 3이 필요하며 `management_port`와 사이트 내부의 상대 경로 `database`를 설정합니다. 원격은 SSH로 접속하므로 관리 포트를 외부에 공개할 필요가 없습니다.
+
+[로컬 관리](http://127.0.0.1:8090/) | 댓글·방명록 삭제와 국가·도시별 및 글별 누적 조회 수 확인. 미리보기용 [별도 관리 화면](http://127.0.0.1:8091/)과 DB를 분리합니다. |
 
 관리는 별도 로그인 없이 같은 컴퓨터에서 접근할 수 있습니다. 관리 포트를 프록시나 터널로 외부에 노출하지 마세요. `management_port`를 생략하면 관리 화면이 열리지 않습니다. 글을 옮길 때 `id`를 유지하면 댓글과 조회 수도 따라갑니다.
 
-INN은 **최근 7일**부터 보여 줍니다. 기간 메뉴의 **전체 기간**에서 더 오래된 기록을 볼 수 있습니다. 서버의 SQLite에 저장한 기록에는 만료일이 없습니다. 원격 연결에서는 서버에서 조건별 집계를 실행하고 INN은 합계, 지도 지점과 현재 페이지의 상세 기록을 받습니다.
+INN은 **최근 24시간**부터 보여 줍니다. 기간 메뉴의 **전체 기간**에서 더 오래된 기록을 볼 수 있습니다. 서버의 SQLite에 저장한 기록에는 만료일이 없습니다. 원격 연결에서는 서버에서 조건별 집계를 실행하고 INN은 합계, 지도 지점과 현재 페이지의 상세 기록을 받습니다.
 
-기본값은 IP를 보관하지 않고 누적치만 남깁니다. `visit_details = true`이면 IP 원문, 추정 위치, 시각, 방문 경로, 글 ID와 제목을 저장합니다. Windows·Linux 테스트 예제는 상세 수집을 켭니다. 비공개 글의 경로도 들어가므로 DB와 백업의 접근 권한을 관리하세요. 검색어·비밀번호·쿠키는 통계에 포함되지 않습니다. 이전 누적치로 IP를 복원할 수 없으며 고유 IP 수는 실제 인원과 다를 수 있습니다.
+기본값은 IP를 보관하지 않고 누적치만 남깁니다. `visit_details = true`이면 IP 원문, 추정 위치, 시각, 방문 경로, 글 ID와 제목, 유입 사이트를 저장합니다. Windows·Linux 테스트 예제는 상세 수집을 켭니다. 비공개 글의 경로도 들어가므로 DB와 백업의 접근 권한을 관리하세요. 검색어·비밀번호·쿠키는 통계에 포함되지 않습니다. 이전 누적치로 IP를 복원할 수 없으며 고유 IP 수는 실제 인원과 다를 수 있습니다.
+
+[국가별 지도와 지역 상세](docs/implementation/b146.md)는 세계 지도에 국가당 한 점을 표시합니다. 국가나 오른쪽 목록을 누르면 행정구역과 실제 방문 좌표별 경로를 볼 수 있습니다. [유입 경로](docs/implementation/b147.md)에서 방문 직전 사이트를 선택해 지도와 기록을 함께 좁힐 수 있습니다. 외부 `Referer`에서는 HTTP(S) 출처만 저장합니다. 경로와 쿼리는 버립니다.
+
+[INN의 알림 설정](docs/implementation/b151.md)에서 텔레그램이나 HTTPS 웹훅을 추가하고 보호 글과 비공개 글을 열 때 받을 문구를 직접 작성합니다. 웹훅은 JSON 본문과 선택적 Bearer 인증을 지원합니다. 새 채널은 기본으로 꺼져 있습니다. **알림 사용**을 켜고 저장하면 즉시 적용됩니다. 설정은 서버의 `data/notifications.json`에 저장되며 `config.toml`은 유지됩니다. 이 파일에는 토큰과 수신처가 들어 있으므로 소스 저장소와 배포 파일에서 제외하세요.
+
+INN에서 채널을 저장하거나 삭제하기 전에는 [서버의 텔레그램 설정](docs/implementation/b148.md)을 사용해도 됩니다. `[telegram]` 표에 `events = ["protected_read"]`를 지정하고 `credentials_file = "data/telegram.toml"`에 봇 인증 파일 위치를 적습니다. 파일에는 `bot_token`과 숫자 문자열 `chat_id`를 둡니다. Unix에서는 권한을 `600`으로 제한하세요. 파일 설정을 생략하면 `INNK_TELEGRAM_BOT_TOKEN`과 `INNK_TELEGRAM_CHAT_ID`를 사용합니다. `innk check` 후 재시작하면 비밀번호나 공유 권한으로 보호 본문을 연 경우에만 알림을 보냅니다. 상세 통계 수집을 꺼도 사용할 수 있습니다.
 
 기존 설치를 업데이트하기 전 SQLite를 백업하세요. 이전 `visit_details_days`의 양수는 수집 켬, 0은 끔으로 읽습니다. 두 설정을 동시에 적을 수 없습니다. 처음 시작할 때 남아 있는 기록의 만료 조건을 제거합니다. [이관과 집계 기준](docs/implementation/b74.md)을 참고하세요.
 
-[방문 지도](docs/implementation/b75.md)에서 휠로 확대·축소하고 점이나 국가를 클릭해 접속 기록을 좁힐 수 있습니다. 도시 추정에는 운영자가 [DB-IP City Lite](https://db-ip.com/db/download/ip-to-city-lite) MMDB를 직접 받아 `geoip_db`를 지정해야 합니다. INN과 innk에는 위치 DB를 포함하지 않습니다. 프록시를 거치면 연결 상대인 프록시 주소가 집계됩니다. [지역 집계 방식](docs/implementation/b11.md)을 참고하세요.
+[방문 지도](docs/implementation/b75.md)에서 휠로 확대·축소하고 점이나 국가를 클릭해 접속 기록을 좁힐 수 있습니다. 도시 추정에는 운영자가 [DB-IP City Lite](https://db-ip.com/db/download/ip-to-city-lite) MMDB를 직접 받아 `geoip_db`를 지정해야 합니다. INN과 innk에는 위치 DB를 포함하지 않습니다. [지역 집계 방식](docs/implementation/b11.md)을 참고하세요.
+
+[대한민국 상세 지도](docs/implementation/b150.md)는 INN에 포함됩니다. **방문 통계 → 대한민국**에서 도시를 선택하고 구역을 누르거나 휠로 확대하면 읍·면·동 경계가 보입니다. 구역에 마우스를 올리면 전체 지명이 나타납니다. 지도가 표시하는 동 이름은 IP로 추정한 접속지의 정확도를 보장하지 않습니다.
+
+[역방향 프록시를 거친 방문 통계](docs/implementation/b145.md)는 기본으로 TCP 연결 주소를 사용합니다. 프록시가 공개 `Host`와 `X-Forwarded-Proto`를 설정하고 `X-Forwarded-For` 오른쪽에 연결 상대를 추가하는 환경에서는 다음 표를 설정 파일 끝에 추가하세요. `trusted_ips`에는 실제 프록시의 IP만 적습니다.
+
+```toml
+[visit_proxy]
+trusted_ips = ["127.0.0.1"]
+header = "x-forwarded-for"
+```
+
+외부에서 백엔드 포트로 직접 접속할 수 없게 제한하세요. 같은 게이트웨이가 프록시와 직접 연결을 모두 중계한다면 프록시에서 전용 헤더를 덮어쓰고 [토큰 검증](docs/implementation/b145.md)을 켤 수 있습니다. 설정을 바꾼 뒤 `innk check --production --config config.toml`로 확인하고 재시작하세요.
 
 `visit_map_auto = true`이면 상세 수집과 MMDB가 켜진 innk가 [ipify](https://www.ipify.org/)로 자기 외부 IP를 확인합니다. 방문자 IP를 외부로 보내지 않습니다. 지도는 추정한 접속지에서 서버로 향하는 경로를 재생합니다. 통신사 위치로 잡히면 지도 아래 **도착 위치**에서 위도·경도를 보정할 수 있습니다. 직접 지정한 값은 해당 기기의 INN에 연결별로 저장됩니다.
 
@@ -290,6 +312,8 @@ INN은 **최근 7일**부터 보여 줍니다. 기간 메뉴의 **전체 기간*
 
 ## 프로젝트
 
+[INN 탐색기](docs/implementation/b92.md)의 **프로젝트**에는 `content/projects/`가 표시됩니다. 단수형 `content/project/`는 블로그 섹션에 남습니다.
+
 [프로젝트 소개](http://127.0.0.1:8080/projects/)를 추가하려면 [예시](tools/local_preview/template/innk/content/projects/editor.md)처럼 `content/projects/이름.md`를 작성하세요. 제목, 기술 스택(`tags`), Markdown 본문을 카드로 표시합니다. 공개·보호 설정은 글과 같습니다. 프로젝트는 일반 글 목록, 분류와 RSS에 포함되지 않습니다.
 
 ## 테마 교체
@@ -297,6 +321,106 @@ INN은 **최근 7일**부터 보여 줍니다. 기간 메뉴의 **전체 기간*
 [기본 테마](themes/default)를 `themes/paper` 등으로 복사하고 `config.toml`에서 `theme = "paper"`로 변경한 뒤 서버를 재시작하세요. 이후 HTML과 CSS는 핫리로드로 갱신할 수 있습니다. [템플릿에 전달되는 값](docs/features.md#b02)을 참고하세요.
 
 기본 테마의 `article.js`가 코드 복사와 이미지 확대를 처리합니다. `share.png`는 공유 카드의 기본 이미지입니다. 두 파일 모두 선택 사항이며 변경 시 핫리로드가 적용됩니다.
+
+## 실시간 테마 실행
+
+기존 글과 RSS, 공개 범위는 콘텐츠 엔진이 관리합니다. [테마 엔진](docs/implementation/b96.md)은 HTML과 공개 에셋을 제공하고 [월드 엔진](docs/implementation/b97.md)은 같은 방의 접속자와 오브젝트를 동기화합니다. 월드를 끄면 전용 스레드나 저장 파일이 생기지 않습니다.
+
+월드를 켜면 블로그 DB 경로에 `.world.sqlite3`를 덧붙여 흔적을 저장합니다. 예를 들어 `database = "data/blog.sqlite3"`이면 흔적 파일은 `data/blog.sqlite3.world.sqlite3`입니다. 첫 실행 시 기존 DB의 월드 흔적을 복사합니다. 백업과 이전에는 두 파일을 모두 포함하세요. [전송 형식과 저장 방식](docs/implementation/b100.md)
+
+### 한빛동 마을 탐색과 협동 생존
+
+저장소 루트에서 [마을 예제](examples/sidewalk/config.toml)를 실행합니다. `themes/sidewalk`와 상속 대상인 `themes/default`가 함께 필요합니다. 글과 DB는 예제 전용 폴더와 파일을 사용합니다.
+
+```sh
+cargo run --locked -- check --config examples/sidewalk/config.toml
+cargo run --locked -- serve --config examples/sidewalk/config.toml
+```
+
+[마을 홈](http://127.0.0.1:8086/)을 두 창에서 열고 각각 [서버 접속](docs/implementation/b149.md)을 누르면 같은 마을에 들어갑니다. 홈에서 글만 읽을 때는 게임 서버에 접속하지 않습니다. 사거리 중앙에 가만히 있으면 새로 발각되지 않습니다. 이미 붙은 좀비는 중앙까지 따라옵니다. 처음 들어간 사람은 G로 야구방망이를 줍고 상단 **비상방송 복구**를 누르세요. 한빛슈퍼, 우리약국, 동쪽 정비소의 **길 찾기**를 선택하고 실내에서 G로 부품을 모읍니다. 사거리로 돌아와 송신기 옆에서 G를 누르고 30초를 지키면 90초간 주변이 안전해집니다. [방송 진행과 재도전](docs/implementation/b115.md)
+
+방망이가 이미 사라졌다면 **I → 야구방망이 → 찾으러 가기**를 누르세요. 역할을 나눠 동시에 부품을 모을 수 있습니다. 방송에 성공하면 다음 작전에서는 다른 골목을 탐색합니다. [네 가지 방송 경로](docs/implementation/b121.md)
+
+| 조작 | 동작 |
+| --- | --- |
+| WASD, 방향키, 드래그 | 실내와 실외 모두 바로 달립니다. [전력질주](docs/implementation/b132.md)는 방향키와 Shift를 함께 누르거나 손가락을 멀리 끌면 됩니다. |
+| Enter 또는 입력칸 터치 | 마을 채팅 입력 시작. Enter나 전송 버튼으로 보내면 바로 조작에 복귀. Esc로 입력 중단 |
+| 바닥, 건물, 차량 클릭 또는 터치 | 바닥을 찍으면 열린 문을 지나 이동합니다. 건물 지붕을 누르면 길을 찾아 문을 열고 들어갑니다. 차량을 누르면 탑승합니다. |
+| E 또는 화면 안내 버튼 | 가까운 [문 열기·닫기](docs/implementation/b134.md), 차량 옆에서 승차, 운전 중 하차. 문짝을 직접 눌러도 됩니다. |
+| B 또는 화면 안내 버튼 | [낮은 담과 울타리 넘기, 창 깨기와 창 넘기](docs/implementation/b129.md). 방망이는 두 번, 맨손은 세 번에 유리가 깨집니다. 맨손으로 깨면 오른팔을 다칩니다. |
+| G, 물자 선택 | [물자 줍기](docs/implementation/b111.md), [동료 구조](docs/implementation/b114.md), 방송 시작 |
+| J, 공격 버튼 | 가까운 [좀비](docs/implementation/b112.md)에게 [맨손 또는 양손 방망이 공격](docs/implementation/b122.md). [누운 좀비](docs/implementation/b139.md)는 [발로 밟거나 내려치기](docs/implementation/b140.md). 길게 누르면 사거리 안에서 반복 |
+| Space 또는 우클릭 | [좀비나 동료 밀치기](docs/implementation/b113.md). [붙잡힌 동안](docs/implementation/b131.md)은 방향키나 드래그로 천천히 움직일 수 있습니다. 물리기 전에 키를 뗐다가 다시 눌러 두세 차례 떼어 냅니다. |
+| I, 가방 버튼 | [없는 물자 찾기](docs/implementation/b120.md), 물자 사용, 바닥에 놓아 건네기, 방망이 수리, 작전과 조작법 보기 |
+| H, 체력 표시 | [신체도](docs/implementation/b123.md)에서 다친 부위 선택, 지혈, 구급상자와 백신 찾기 |
+| 1 · 2 · 3 · 4 · 5 | 심한 상처부터 치료 · 기력 회복 · 자명종 설치 · [철사 덫 설치](docs/implementation/b117.md) · [백신 사용](docs/implementation/b124.md) |
+| C · Q | [조용히 걷기 전환 · 운전 중 경적으로 유인](docs/implementation/b118.md) |
+| V, 채팅 옆 핀 | [10초간 게임 위치 알리기](docs/implementation/b119.md). 채팅의 알림을 누르면 동료가 표시한 곳으로 이동 |
+| R | 쓰러진 지 3초 뒤 사거리에서 다시 시작. [감염 사망](docs/implementation/b130.md)은 4초 뒤에 가능합니다. 감염되지 않았다면 동료에게 구조받아 가방과 처치 수를 유지할 수 있습니다. |
+| W·S / A·D / Space | 차량 전후진 / 조향 / 제동. 휴대폰에서는 화면 버튼을 함께 누를 수 있습니다. |
+| M 또는 미니맵 | 동네 전체 지도 열기와 닫기 |
+| +·− / F | 확대·축소 / 전체 화면 전환 |
+
+소리는 기본으로 꺼져 있습니다. 오른쪽 아래 스피커 버튼으로 [거리와 방향을 반영하는 효과음](docs/implementation/b143.md)을 켭니다. 좀비가 가까워질수록 그르렁거림이 커지고 문을 닫으면 소리가 작아집니다. 음소거해도 좀비는 [타격과 유리 파손 소리](docs/implementation/b144.md)를 듣습니다. 맑은 낮의 같은 공간에서 밀치기 6m, 맨손 8m, 방망이 13m, 깨진 창문 21m가 기준입니다. 소리를 낸 뒤에는 정면 시야를 피해서 자리를 옮기세요.
+
+뒤에 있는 좀비를 공격할 때는 [발을 바꿔 디디며](docs/implementation/b141.md) 목표 쪽으로 돌아섭니다. 공격 키를 계속 누르면 거리가 비슷한 좀비끼리는 직전 상대를 우선합니다. 키를 놓았다가 다시 누르면 가장 가까운 상대를 새로 고릅니다. [그림자](docs/implementation/b142.md)는 낮에는 햇빛을, 밤에는 근처 가로등과 상점의 불빛을 따릅니다.
+
+휴대폰에서는 화면을 끌며 다른 손가락으로 공격할 수 있습니다. 이동이나 행동을 시작하면 좀비가 반응합니다. 글 목록으로 내려가면 입력과 추적, 출혈과 감염 타이머를 멈춥니다. 글을 열거나 새로 고치면 연결이 끝나고, 다음 입장 시 빈 가방으로 시작합니다. 부품과 방송은 같은 마을에 공유하며 서버 재시작 때 초기화합니다. 가방·전투·집결 위치는 DB에 저장하지 않습니다.
+
+**들키기 전**에는 C로 소리를 줄일 수 있습니다. [이미 쫓아오는 좀비](docs/implementation/b128.md)를 떼어 내려면 28m 넘게 거리를 벌리세요. 자명종이나 차량 소리로 잠시 유인할 수도 있습니다.
+
+**근접전**에서 밀치면 상대가 짧게 밀려납니다. 연달아 밀면 좀비와 동료 모두 균형을 잃고 넘어질 수 있습니다. 방문자끼리 체력 피해는 없습니다. [공격과 밀치기](docs/implementation/b126.md)를 하는 동안만 속도를 줄이고 동작이 끝나면 곧바로 달립니다.
+
+**은신** 중에도 [좀비의 시야](docs/implementation/b137.md)에 들면 발각됩니다. 정면 120도 안에서 6m까지 보이고 몸을 낮추면 4.2m까지 보입니다. 벽과 닫힌 문은 시선을 가리고 출입할 수 있는 창문은 유리가 남아 있어도 보입니다.
+
+**긁힘과 물림**은 H로 확인합니다. 긁히거나 베인 상처는 출혈이나 염증이 생길 수 있습니다. 물리면 반드시 감염되고 [좀비 손톱 공격](docs/implementation/b138.md)은 5% 확률로 감염을 일으킵니다. 맨손으로 창을 깨다 다친 상처는 제외합니다. 구급상자는 한 곳의 출혈과 염증을 멈춥니다. 좀비 감염은 2분 안에 백신을 써야 합니다. 청록색 십자가를 단 백신 좀비는 처치 시 50% 확률로 백신을 남깁니다. 감염 사망 후에는 구조할 수 없습니다. 다시 시작해도 원래 몸은 좀비로 남습니다.
+
+좀비는 [평소에도 배회합니다](docs/implementation/b133.md). 열린 문을 따라오고, 추격 중 닫은 문은 두드려 부술 수 있습니다. 입구를 지나 한 발 더 옮긴 뒤 문을 닫으세요. 사람이 문턱에 서 있으면 닫히지 않습니다. [창문](docs/implementation/b125.md)도 세 번 충격을 받으면 깨집니다. 창이나 낮은 담을 넘은 좀비는 착지할 때 잠시 비틀거립니다.
+
+한빛동 건물 35채의 1층과 차량 10대를 이용할 수 있습니다. 한 차는 한 사람이 운전합니다. 운전자가 나가면 차가 멈추고 서버를 다시 시작하면 초기 배치로 돌아갑니다. `max_entities`는 마을 예제처럼 612로 설정합니다. 감염으로 변한 좀비는 최대 100마리, 180초까지 남습니다. [마을 배치](docs/implementation/b102.md) · [실내와 길 찾기](docs/implementation/b103.md) · [차량](docs/implementation/b104.md) · [미니맵](docs/implementation/b105.md)
+
+캐릭터의 키는 마을 축척으로 약 1.78m입니다. [보폭과 자세](docs/implementation/b106.md)는 실제 속도에 맞춰 바뀝니다. 열린 문 앞에 서면 외벽과 지붕이 걷히며 거리와 이어진 [건물 내부](docs/implementation/b108.md)가 보입니다. 왼쪽 아래 [마을 채팅](docs/implementation/b107.md)은 반투명하게 고정됩니다. 접속자끼리 한 번에 UTF-8 240바이트까지 주고받을 수 있습니다. 대화는 서버에 저장하지 않습니다.
+
+[시계와 조명](docs/implementation/b109.md)은 오전 9시부터 시작하고 기본 하루는 실제 24분입니다. 시계는 실제 5초마다 `12:00 → 12:05`처럼 5분씩 바뀝니다. [날씨](docs/implementation/b110.md)는 `themes/sidewalk/server/world.lua`에서 `forecast`의 각 행에 종류, 강도 0~100%, 지속 시간(초)을 지정합니다. 맑음, 흐림, 비, 뇌우와 눈을 지원합니다. 브라우저가 비와 눈을 계속 움직이고 웅덩이, 적설과 발자국을 계산합니다. 동작 줄이기를 켜도 눈비는 계속 내리고 번개 섬광은 꺼집니다. `startMinute`, `clockRate`나 `forecast`를 바꾸면 설정을 검사하고 서버를 다시 실행합니다.
+
+`themes/sidewalk/world.toml`에 선언된 `wounds`, `breach`, `encounter`와 `hunt`는 `server/world.lua`와 함께 실행합니다. 바이너리와 테마를 함께 갱신하고 재시작하세요. `python tools/test_outbreak.py`는 양손 동작, 신체도, 백신 획득, 창문과 담 넘기를 실제 브라우저로 확인합니다.
+
+[창문과 문 위치](docs/implementation/b135.md)는 건물 평면도에 맞춥니다. [사람과 차량이 겹치는 순서](docs/implementation/b136.md)와 클릭 판정은 브라우저에서 처리합니다. 릴리스 빌드 후 `python tools/test_depth.py --screenshots target/sidewalk-depth`를 실행하면 낮과 밤, 실내와 실외, 차량 앞뒤를 비교할 수 있는 화면을 저장합니다. `python tools/test_predation.py --screenshots target/sidewalk-predation`은 시야, 감염, 밟기와 내려치기를 검사합니다. `python tools/test_senses.py`는 뒤돌기, 그림자, 소리의 거리감과 두 브라우저에서의 추적을 확인합니다. `cargo test --locked b144`는 서버의 청각 판정을 검사합니다.
+
+`python tools/test_street.py`로 문짝과 바닥 클릭, 터치 전력질주, 두 화면의 배회 좌표와 좀비 침입을 확인합니다. `python tools/test_sidewalk.py --players 100`으로 보행과 동시 접속을, `python tools/test_town.py --screenshots target`으로 [출입·운전·지도](tools/test_town.py)를 임시 서버에서 검사할 수 있습니다. `python tools/test_walk.py`로 보행을, `python tools/test_atmosphere.py --screenshots target`으로 실시간 채팅·실내 전환·시각·날씨를 검증합니다. 장시간 접속 후에도 새 방문자가 입장하는지 확인하려면 [대기 후 재접속 검사](docs/implementation/b102.md#장시간-접속-검사)를 참고하세요.
+
+[생존 규칙과 부하 검증](docs/implementation/b116.md)은 예제의 복사본을 임시 포트에서 실행합니다. Python 3.11 이상, Playwright, Chrome과 websockets를 사용합니다. 서버 성능 측정 도구는 psutil도 필요합니다.
+
+```sh
+cargo build --locked --release
+cargo test --locked world::scripted::tests::survival
+python tools/test_survival.py
+python tools/test_gameplay.py --screenshots target
+python tools/test_radio_routes.py --screenshots target
+python tools/test_survival_load.py --players 100 --seconds 300 --broadcast
+python tools/benchmark_sidewalk.py --players 100 --seconds 22
+python tools/benchmark_sidewalk_browser.py --players 100 --seconds 11
+```
+
+### 옥상 예제
+
+저장소 루트에서 [비 오는 옥상 예제](themes/courtyard/)를 실행하세요. 기본 블로그와 별도의 글 폴더와 DB를 사용합니다.
+
+```sh
+cargo run --locked -- check --config examples/world/config.toml
+cargo run --locked -- serve --config examples/world/config.toml
+```
+
+[예제 홈](http://127.0.0.1:8083/)을 두 창에서 열고 이동한 뒤 꽃 심기와 물 튀기기를 눌러 보세요. `base_url`과 브라우저 주소가 일치해야 합니다. [옥상 설정](examples/world/config.toml)과 [마을 설정](examples/sidewalk/config.toml)에서 [서버 Lua 규칙](docs/implementation/b98.md)을 켰습니다. 운영에서는 직접 확인한 테마에만 허용하세요. NAS의 역방향 프록시는 `/_world/`의 WebSocket 업그레이드와 `Sec-WebSocket-Protocol` 헤더를 전달해야 합니다. [조작 및 테스트 방법](docs/implementation/b99.md)
+
+### 같은 실행 파일에 다른 월드 연결하기
+
+1. 테마 루트의 [world.toml](themes/courtyard/world.toml)에 플레이어와 객체, 입력 명령, 이벤트의 필드와 자료형을 정합니다. [사이트 설정](config.example.toml)의 `max_players`, `tick_rate`, `max_entities`가 상한입니다. 테마에서 각각 더 낮출 수 있습니다.
+2. [server/world.lua](themes/courtyard/server/world.lua)에 방별 규칙을 작성합니다. `[world]`에서 `enabled = true`, `allow_scripts = true`로 설정합니다. `database` 경로가 필요합니다.
+3. 브라우저에서 `/_world/client.js`의 `WorldCodec`을 가져와 `innk.world.v2`로 접속합니다. 접속할 때 받은 필드 순서와 자료형으로 이후 이진 메시지를 처리합니다. 옥상은 2축 이동에 5바이트, [3축 테스트 테마](tools/fixtures/world-v2/world.toml)는 7바이트를 사용합니다.
+4. `innk check --config config.toml`로 확인한 뒤 서버를 재시작합니다. 게임 규칙과 패킷 선언 변경에는 서버 재빌드가 필요 없습니다. 형식표와 Lua는 시작 시 읽습니다. `world.toml`이 없는 기존 테마는 JSON과 `innk.world.v1`을 계속 사용합니다.
+
+[패킷 예시, Lua API, 저장 형식과 검증](docs/implementation/b101.md) · [브라우저 테스트](tools/test_world.py) · [서로 다른 테마의 호환성 검사](tools/test_world_schema.py)
 
 ## 성능 측정과 배포 준비
 
@@ -311,6 +435,13 @@ python tools/package.py
 ```
 
 측정 도구는 임시 글과 DB를 사용합니다. 검사 명령은 서버를 시작하거나 글과 DB를 변경하지 않습니다. 운영 검사는 HTTPS 주소, 고정 포트와 핫리로드 비활성화도 확인합니다.
+
+실시간 월드의 [부하 측정 방법](docs/implementation/b100.md)과 [현재 v2 결과](docs/implementation/b101.md)를 확인하세요. Python 3.11 이상 가상 환경에서 아래 명령을 실행하면 Cargo가 계측용 릴리스 빌드를 만들고 임시 로컬 서버의 송수신량과 글 응답 시간을 측정합니다.
+
+```sh
+python -m pip install "websockets>=15,<16" "psutil>=6,<8"
+python tools/benchmark_world.py --players 100 --seconds 32 --http-rate 5 --modes http move place
+```
 
 릴리스 ZIP은 `target/`에 생성됩니다. 현재 플랫폼의 실행 파일과 기본 테마, 빈 콘텐츠 폴더, [운영 설정](deploy/config.production.example.toml), [systemd](deploy/innk.service.example), [Caddy](deploy/Caddyfile.example) 예시가 들어갑니다. 기존 설정과 콘텐츠는 포함되지 않습니다. Linux 서버에는 호환되는 Linux 환경에서 만든 묶음을 사용하세요.
 

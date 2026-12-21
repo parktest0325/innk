@@ -24,6 +24,7 @@ use crate::{
 };
 
 struct Blog {
+    world: Option<crate::world::World>,
     catalog: Arc<reload::CatalogCache>,
     accounts: Arc<crate::login::Accounts>,
     config: Config,
@@ -31,6 +32,7 @@ struct Blog {
     checks: Arc<Semaphore>,
     store: Arc<Store>,
     spam: crate::spam::Limiter,
+    notifications: crate::notifications::Notifications,
 }
 
 type App = State<Arc<Blog>>;
@@ -102,22 +104,28 @@ pub fn routers(config: Config, theme: Theme) -> anyhow::Result<(Router, Router)>
 }
 
 pub(crate) fn routers_with_accounts(
-    config: Config,
+    mut config: Config,
     mut theme: Theme,
     accounts: Arc<crate::login::Accounts>,
 ) -> anyhow::Result<(Router, Router)> {
     let features = config.features;
+    let notifications = crate::notifications::Notifications::open(&config)?;
     theme.set_features(features);
     let geoip = config.geoip_db.as_deref().filter(|_| features.visits);
     let catalog = Arc::new(reload::CatalogCache::for_site(&config.base_url)?);
     let initial = catalog.current(&config.content_dir)?;
     let store = Arc::new(Store::open(config.database.as_deref(), geoip)?);
     store.migrate_comments(initial.legacy_topics())?;
+    let has_geoip = geoip.is_some();
+    let world = crate::world::World::start(&mut config, &theme.dir, &store)?;
+    theme.set_world(&config.world);
     let theme = reload::start(&config, theme, Arc::clone(&catalog))?;
-    if config.visit_map_auto && config.records_visits() && geoip.is_some() {
+    if config.visit_map_auto && config.records_visits() && has_geoip {
         crate::visit_map::start(&store);
     }
     let blog = Arc::new(Blog {
+        notifications,
+        world,
         catalog,
         accounts,
         store,
@@ -132,6 +140,7 @@ pub(crate) fn routers_with_accounts(
         .route("/rss.xml", get(rss))
         .route("/robots.txt", get(robots))
         .route("/sitemap.xml", get(sitemap))
+        .route("/assets/{*name}", get(asset))
         .route("/style.css", get(css))
         .route("/article.js", get(article_js))
         .route("/share.png", get(share_image))
@@ -139,6 +148,11 @@ pub(crate) fn routers_with_accounts(
         .route("/images/{key}/{*name}", get(image))
         .route("/projects/", get(projects))
         .route("/{*path}", get(post).post(unlock));
+    if blog.world.is_some() {
+        public = public
+            .route("/_world/{room}", get(world_socket))
+            .route("/_world/client.js", get(crate::world::client));
+    }
     if features.comments {
         public = public.route("/comments/{*path}", submit(comment));
     }
@@ -160,7 +174,8 @@ pub(crate) fn routers_with_accounts(
     }
     public = public
         .layer(DefaultBodyLimit::max(16384))
-        .layer(middleware::from_fn(headers));
+        .layer(middleware::from_fn(headers))
+        .layer(middleware::from_fn_with_state(blog.clone(), theme_policy));
     if blog.config.hot_reload {
         public = reload::attach(public, blog.theme.clone());
     }
@@ -168,6 +183,8 @@ pub(crate) fn routers_with_accounts(
     let management = Router::new()
         .merge(sharing::management())
         .route("/", get(dashboard))
+        .route("/community.json", get(community))
+        .route("/notifications/{request}", submit(notification_settings))
         .route(
             "/manage.css",
             get(|| async {
@@ -183,6 +200,55 @@ pub(crate) fn routers_with_accounts(
         .layer(middleware::from_fn_with_state(blog.clone(), local_only))
         .with_state(blog);
     Ok((public, management))
+}
+
+// B96. Extend only the public HTML policy, keeping protected files and admin pages separate.
+async fn theme_policy(State(blog): App, req: Request, next: Next) -> Response {
+    let mut res = next.run(req).await;
+    let theme = blog.theme();
+    if (theme.asset_policy || blog.world.is_some())
+        && res
+            .headers()
+            .get(header::CONTENT_TYPE)
+            .is_some_and(|v| v.as_bytes().starts_with(b"text/html"))
+        && let Some(policy) = res.headers_mut().get_mut(header::CONTENT_SECURITY_POLICY)
+    {
+        let mut extra = String::from("; connect-src 'self'");
+        if blog.world.is_some() {
+            let origin = blog.config.base_url.replacen("http", "ws", 1);
+            extra.push_str(&format!(" {origin}"));
+        }
+        if theme.asset_policy {
+            extra.push_str("; font-src 'self'; media-src 'self'; worker-src 'self'");
+        }
+        if let Ok(value) =
+            HeaderValue::from_str(&format!("{}{extra}", policy.to_str().unwrap_or_default()))
+        {
+            *policy = value;
+        }
+    }
+    res
+}
+
+async fn asset(State(blog): App, Path(name): Path<String>, headers: HeaderMap) -> Response {
+    let theme = blog.theme();
+    tokio::task::spawn_blocking(move || crate::theme::assets::serve(&theme.dir, &name, &headers))
+        .await
+        .ok()
+        .flatten()
+        .unwrap_or_else(|| StatusCode::NOT_FOUND.into_response())
+}
+
+async fn world_socket(
+    State(blog): App,
+    Path(room): Path<String>,
+    headers: HeaderMap,
+    ws: axum::extract::WebSocketUpgrade,
+) -> Response {
+    match &blog.world {
+        Some(world) => world.connect(room, headers, ws),
+        None => StatusCode::NOT_FOUND.into_response(),
+    }
 }
 
 pub(crate) async fn headers(req: Request, next: Next) -> Response {
@@ -203,10 +269,9 @@ pub(crate) async fn headers(req: Request, next: Next) -> Response {
             HeaderValue::from_static("noindex, nofollow"),
         );
     }
-    headers.insert(
-        header::CACHE_CONTROL,
-        HeaderValue::from_static("private, no-store"),
-    );
+    headers
+        .entry(header::CACHE_CONTROL)
+        .or_insert(HeaderValue::from_static("private, no-store"));
     headers.insert(
         header::X_CONTENT_TYPE_OPTIONS,
         HeaderValue::from_static("nosniff"),
@@ -394,18 +459,26 @@ async fn image(
         let root = &blog.config.content_dir;
         let catalog = blog.catalog.for_image(root, &key)?;
         let (post, private) = catalog.image_owner(&key)?;
-        if (private || post.entry.protected) && !blog.accounts.has_images(&headers, &post.images) {
-            // An owner-issued share is checked again for each image, including revocation.
-            if private
-                || !blog
-                    .shared_pages(&catalog, &headers)
-                    .ok()?
-                    .contains_key(post.entry.url.as_str())
-            {
-                return None;
-            }
+        // B94. Authorization and ownership always precede conditional requests.
+        if !private && !post.entry.protected {
+            return post.image(&name)?.response(root, Some(&headers));
         }
-        post.image(&name)?.response(root)
+        if let Some(ticket) = blog.accounts.image_ticket(&headers, &post.images) {
+            let mut response = post.image(&name)?.response(root, None)?;
+            return blog
+                .accounts
+                .renew_images(&mut response, &post.images, ticket)
+                .then_some(response);
+        }
+        if private
+            || !blog
+                .shared_pages(&catalog, &headers)
+                .ok()?
+                .contains_key(post.entry.url.as_str())
+        {
+            return None;
+        }
+        post.image(&name)?.response(root, None)
     })
     .await
     .ok()
@@ -477,7 +550,7 @@ async fn article(
             }
             return Ok(StatusCode::NOT_FOUND.into_response());
         };
-        let comments_enabled = blog.config.features.comments && post.id.is_some();
+        let comments_enabled = blog.config.features.comments && post.blog_id().is_some();
         if submission.is_some() && !comments_enabled {
             return Ok(StatusCode::NOT_FOUND.into_response());
         }
@@ -510,7 +583,7 @@ async fn article(
             let guest = blog.accounts.guest(&headers);
             let mut new_guest = None;
             // 보호 댓글은 글의 비밀번호를 제거한 뒤에도 공개 댓글로 전환하지 않는다.
-            let messages = if let Some(id) = post.id.filter(|_| comments_enabled) {
+            let messages = if let Some(id) = post.blog_id().filter(|_| comments_enabled) {
                 let topic = if post.entry.protected {
                     format!("{LOCKED}{id}")
                 } else {
@@ -551,7 +624,7 @@ async fn article(
                     menu, filter, messages, comments_enabled, login, blocked, view_count,
                 },
             );
-            let page = match post.id.filter(|_| blog.config.features.visits) {
+            let page = match post.blog_id().filter(|_| blog.config.features.visits) {
                 Some(id) => blog.store.with_post_views(id, increment, render)?,
                 None => render(None)?,
             };
@@ -560,6 +633,10 @@ async fn article(
             if !through_link && (post.entry.protected || unlisted.is_some())
                 && post.images.files.get().is_some_and(|files| !files.is_empty()) {
                 blog.accounts.grant_images(&mut result, &post.images);
+            }
+            // B148. Only rendered document reads. Exclude HEAD, forms, errors, and comment replies.
+            if increment && (post.entry.protected || unlisted.is_some()) {
+                blog.notifications.read(post, unlisted.is_some(), through_link);
             }
             result
         } else {
@@ -580,7 +657,8 @@ async fn article(
             response.extensions_mut().insert(Visit {
                 path: post.entry.url.clone(),
                 title: post.entry.title.clone(),
-                post_id: post.id,
+                post_id: post.blog_id(),
+                referrer: None,
                 kind: if password.is_some() || through_link { "unlock" }
                     else if post.entry.protected { "locked" }
                     else { "post" },
@@ -700,14 +778,54 @@ async fn projects(State(blog): App, headers: HeaderMap) -> Response {
     .await
 }
 
-// B11, B74. Only the TCP peer and the path of a successful HTML response are eligible.
+// B147. No raw URL, userinfo, path, fragment or query reaches the database.
+// Sec-Fetch-Site can identify internal navigation under our no-referrer policy.
+fn referrer(value: Option<&HeaderValue>, internal: bool, base: &str) -> String {
+    if let Some(raw) = value.and_then(|v| v.to_str().ok())
+        && raw.split_once("://").is_some_and(|(scheme, _)| {
+            scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https")
+        })
+        && let Ok(url) = url::Url::parse(raw)
+        && url.username().is_empty()
+        && url.password().is_none()
+        && url.host_str().is_some_and(|name| name.len() <= 253)
+    {
+        let origin = url.origin().ascii_serialization();
+        return if origin == base {
+            "internal".into()
+        } else {
+            origin
+        };
+    }
+    if internal { "internal" } else { "direct" }.into()
+}
+
+// B11, B74, B145. Keep ConnectInfo intact for local access checks and rate limits.
 async fn count_view(State(blog): App, req: Request, next: Next) -> Response {
-    let peer = req
-        .extensions()
-        .get::<ConnectInfo<SocketAddr>>()
-        .map(|c| c.0.ip());
     let get = req.method() == Method::GET;
-    // Never read a query, body, forwarded address, cookie or referer into the report.
+    if !(get || req.method() == Method::POST) {
+        return next.run(req).await;
+    }
+    let ip = req.extensions().get::<ConnectInfo<SocketAddr>>().map(|c| {
+        let peer = c.0.ip().to_canonical();
+        match &blog.config.visit_proxy {
+            Some(proxy) => proxy.client_ip(peer, req.headers(), &blog.config.base_url),
+            None => peer,
+        }
+    });
+    // B147. Keep the header only for the lifetime of a request with detailed tracking.
+    let source = (ip.is_some() && blog.config.records_visits()).then(|| {
+        let mut fields = req.headers().get_all(header::REFERER).iter();
+        let first = fields
+            .next()
+            .filter(|v| v.as_bytes().len() <= 4096)
+            .cloned();
+        let internal = req
+            .headers()
+            .get("sec-fetch-site")
+            .is_some_and(|v| v == "same-origin");
+        (first.filter(|_| fields.next().is_none()), internal)
+    });
     let page = (get && blog.config.records_visits()).then(|| req.uri().path().to_owned());
     let mut response = next.run(req).await;
     let article = response.extensions_mut().remove::<Visit>();
@@ -717,16 +835,20 @@ async fn count_view(State(blog): App, req: Request, next: Next) -> Response {
             .headers()
             .get(header::CONTENT_TYPE)
             .is_some_and(|v| v.as_bytes().starts_with(b"text/html"))
-        && let Some(ip) = peer
+        && let Some(ip) = ip
     {
-        let visit = article.or_else(|| {
+        let mut visit = article.or_else(|| {
             page.map(|path| Visit {
                 path,
                 title: String::new(),
                 post_id: None,
                 kind: "page",
+                referrer: None,
             })
         });
+        if let (Some(visit), Some((header, internal))) = (&mut visit, source) {
+            visit.referrer = Some(referrer(header.as_ref(), internal, &blog.config.base_url));
+        }
         let recorded = tokio::task::spawn_blocking(move || blog.store.record(ip, visit)).await;
         if !matches!(recorded, Ok(Ok(()))) {
             eprintln!("방문 통계 저장 실패");
@@ -762,27 +884,78 @@ async fn local_only(State(blog): App, req: Request, next: Next) -> Response {
     response
 }
 
+// B151. No credentials, callback URLs or filenames in the loopback request.
+async fn notification_settings(State(blog): App, Path(request): Path<uuid::Uuid>) -> Response {
+    let site = blog.clone();
+    let job =
+        tokio::task::spawn_blocking(move || site.notifications.receive(&site.config, request))
+            .await;
+    let result = match job {
+        Ok(Some(Ok(job))) => blog.notifications.finish(job).await,
+        Ok(Some(Err(err))) => Err(err),
+        Ok(None) => return StatusCode::FORBIDDEN.into_response(),
+        Err(_) => return StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+    };
+    match result {
+        Ok(report) => axum::Json(report).into_response(),
+        Err(err) => (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            axum::Json(serde_json::json!({"error":err.to_string()})),
+        )
+            .into_response(),
+    }
+}
+
+// B93. Both management views use exactly the same rules for protected messages.
+fn admin_messages(blog: &Blog, posts: &Catalog) -> anyhow::Result<Vec<minijinja::Value>> {
+    let topics: std::collections::HashMap<_, _> = posts.admin_entries().collect();
+    let mut messages = Vec::new();
+    for message in blog.store.messages(None, None, None)? {
+        let (topic, hidden, private) = if message.topic == GUESTBOOK {
+            ("방명록", false, false)
+        } else {
+            let locked = message.topic.strip_prefix(LOCKED);
+            match topics.get(locked.unwrap_or(&message.topic)) {
+                Some((entry, private)) => (
+                    entry.title.as_str(),
+                    entry.protected || locked.is_some(),
+                    *private,
+                ),
+                None => ("삭제되었거나 열 수 없는 글", true, false),
+            }
+        };
+        messages.push(context! {
+            topic, private, guestbook => message.topic == GUESTBOOK, id => message.id, created => message.created,
+            subject => (!hidden).then_some(message.admin_subject.as_deref()).flatten(),
+            content => (!hidden).then_some(&message)
+        });
+    }
+    Ok(messages)
+}
+
+async fn community(State(blog): App) -> Response {
+    with_posts(blog, |blog, posts| {
+        let database = blog
+            .config
+            .database
+            .as_ref()
+            .map(std::fs::canonicalize)
+            .transpose()?;
+        Ok(axum::Json(serde_json::json!({
+            "database": database,
+            "messages": admin_messages(blog, posts)?,
+            "accounts": blog.store.accounts()?,
+        }))
+        .into_response())
+    })
+    .await
+}
+
 async fn dashboard(State(blog): App) -> Response {
     with_posts(blog, |blog, posts| {
         let features = blog.config.features;
         let topics: std::collections::HashMap<_, _> = posts.admin_entries().collect();
-        let mut messages = Vec::new();
-        for message in blog.store.messages(None, None, None)? {
-            let (topic, hidden, private) = if message.topic == GUESTBOOK {
-                ("방명록", false, false)
-            } else {
-                let locked = message.topic.strip_prefix(LOCKED);
-                match topics.get(locked.unwrap_or(&message.topic)) {
-                    Some((entry, private)) => (entry.title.as_str(), entry.protected || locked.is_some(), *private),
-                    None => ("삭제되었거나 열 수 없는 글", true, false),
-                }
-            };
-            messages.push(context! {
-                topic, private, id => message.id, created => message.created,
-                subject => message.admin_subject.as_deref(),
-                content => (!hidden).then_some(&message)
-            });
-        }
+        let messages = admin_messages(blog, posts)?;
         let regions = if features.visits {
             blog.store.regions()?
         } else {

@@ -1,3 +1,7 @@
+mod referrer;
+mod visit_proxy;
+mod world_meter;
+
 use super::*;
 use axum::{
     Router,
@@ -24,6 +28,7 @@ fn app_with_shared_hash(
     post_password_hash: Option<String>,
 ) -> Router {
     let config = Config {
+        source: None,
         content_dir: root.to_owned(),
         site_title: "A & B".into(),
         base_url: "https://example.org".into(),
@@ -36,6 +41,9 @@ fn app_with_shared_hash(
         visit_details: None,
         visit_details_days: None,
         visit_map_auto: false,
+        visit_proxy: None,
+        telegram: None,
+        world: Default::default(),
         management_port: None,
         features: storage::Features::default(),
     };
@@ -278,7 +286,7 @@ async fn innk_editor_workspace() {
     assert!(xml.contains("<link>https://example.org/blog/notes/guide/</link>"));
 }
 
-// B01–B88. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
+// B01–B151. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
 #[tokio::test]
 async fn documentation_preview() {
     let mut config = Config::load("docs/preview.toml").unwrap();
@@ -328,8 +336,8 @@ async fn documentation_preview() {
         }
         count += 1;
     }
-    assert!(count >= 88);
-    // B45–B88. The published guide must describe the same operations as the feature index.
+    assert!(count >= 151);
+    // B45–B151. The published guide must describe the same operations as the feature index.
     for (path, marker) in [
         ("/blog/b43/", "buildImageDecorations"),
         ("/blog/b45/", "remember_workspace"),
@@ -430,7 +438,7 @@ async fn documentation_preview() {
         ("/blog/b73/", "snapshot.html"),
         ("/blog/b74/", "visitor_report"),
         ("/blog/b74/", "visit_details = true"),
-        ("/blog/b74/", "최근 7일"),
+        ("/blog/b74/", "최근 24시간"),
         ("/blog/b74/", "만료 없이"),
         ("/blog/b74/", "visit_log"),
         ("/blog/b74/", "region_views"),
@@ -482,6 +490,85 @@ async fn documentation_preview() {
         ),
         ("/blog/b87/", "b87_file_images_follow_the_current_article"),
         ("/blog/b88/", "b88_upload_move_replace_undo_and_delete"),
+        ("/blog/b89/", "b89_unreadable_password_is_isolated"),
+        ("/blog/b90/", "windows_selection.py"),
+        ("/blog/b91/", "tools/test_daemon.py"),
+        ("/blog/b92/", "windows_community.py"),
+        ("/blog/b93/", "community_management_json"),
+        ("/blog/b94/", "b94_project_revalidation"),
+        ("/blog/b95/", "check_find_and_images"),
+        ("/blog/b96/", "b96_theme_assets"),
+        ("/blog/b97/", "b97_room_state"),
+        ("/blog/b98/", "b98_theme_rules"),
+        ("/blog/b99/", "test_world.py"),
+        ("/blog/b100/", "benchmark_world.py"),
+        ("/blog/b101/", "innk.world.v2"),
+        ("/blog/b101/", "test_world_schema.py"),
+        ("/blog/b101/", "b101_sidewalk_idle_rejoin"),
+        ("/blog/b102/", "themes/sidewalk/server/world.lua"),
+        ("/blog/b102/", "test_sidewalk.py"),
+        ("/blog/b102/", "--idle-seconds"),
+        ("/blog/b103/", "interior.js"),
+        ("/blog/b104/", "vehicle.js"),
+        ("/blog/b105/", "minimap.js"),
+        ("/blog/b106/", "gait.js"),
+        ("/blog/b106/", "test_walk.py"),
+        ("/blog/b107/", "b107"),
+        ("/blog/b107/", "text_limit"),
+        ("/blog/b108/", "cutaway"),
+        ("/blog/b109/", "clockRate"),
+        ("/blog/b110/", "groundWeather"),
+        ("/blog/b110/", "test_atmosphere.py"),
+        ("/blog/b111/", "countOf"),
+        ("/blog/b112/", "drawInfected"),
+        ("/blog/b113/", "recoil"),
+        ("/blog/b114/", "recoverAt"),
+        ("/blog/b115/", "finishWave"),
+        ("/blog/b116/", "benchmark_sidewalk_browser.py"),
+        ("/blog/b117/", "trigger"),
+        ("/blog/b118/", "rainDamping"),
+        ("/blog/b119/", "createRally"),
+        ("/blog/b120/", "findPath"),
+        ("/blog/b121/", "deliver"),
+        ("/blog/b122/", "weaponRig"),
+        ("/blog/b123/", "healthPanel"),
+        ("/blog/b124/", "care.cure"),
+        ("/blog/b125/", "paintWindow"),
+        ("/blog/b126/", "topple"),
+        ("/blog/b126/", "test_realism.py"),
+        ("/blog/b127/", "encounter.attack"),
+        ("/blog/b128/", "hunt.closest"),
+        ("/blog/b129/", "crossPlayer"),
+        ("/blog/b130/", "hunt.turn"),
+        ("/blog/b130/", "world.max_entities"),
+        ("/blog/b131/", "survival.drag"),
+        ("/blog/b132/", "movementSpeed"),
+        ("/blog/b133/", "wanderOffset"),
+        ("/blog/b134/", "breach.door"),
+        ("/blog/b134/", "test_street.py"),
+        ("/blog/b135/", "elevations"),
+        ("/blog/b135/", "paintWindow"),
+        ("/blog/b136/", "depthAt"),
+        ("/blog/b136/", "test_depth.py"),
+        ("/blog/b137/", "gaze"),
+        ("/blog/b137/", "visible"),
+        ("/blog/b138/", "care.injure"),
+        ("/blog/b138/", "5%"),
+        ("/blog/b139/", "fallPose"),
+        ("/blog/b139/", "floorHit"),
+        ("/blog/b140/", "paintContact"),
+        ("/blog/b140/", "test_predation.py"),
+        ("/blog/b146/", "최근 24시간"),
+        ("/blog/b146/", "countryView"),
+        ("/blog/b147/", "Referer"),
+        ("/blog/b147/", "visit_log"),
+        ("/blog/b148/", "protected_read"),
+        ("/blog/b148/", "INNK_TELEGRAM_BOT_TOKEN"),
+        ("/blog/b149/", "서버 접속"),
+        ("/blog/b149/", "b149_manual_join"),
+        ("/blog/b150/", "townsInView"),
+        ("/blog/b151/", "notifications.json"),
+        ("/blog/b151/", "{{message}}"),
     ] {
         assert!(
             request(&app, path, None, 200).await.contains(marker),
@@ -1465,7 +1552,7 @@ async fn image_page(app: &Router, url: &str, password: Option<&str>) -> (String,
     let scope = image_url(&body).split('/').nth(2).unwrap();
     assert!(cookie.starts_with("blog_443_images="));
     assert!(cookie.ends_with(&format!(
-        "; Path=/images/{scope}/; Max-Age=600; HttpOnly; SameSite=Strict; Secure"
+        "; Path=/images/{scope}/; Max-Age=1800; HttpOnly; SameSite=Strict; Secure"
     )));
     (body, cookie.split(';').next().unwrap().to_owned())
 }
@@ -1478,11 +1565,22 @@ async fn image_bytes(app: &Router, url: &str, cookie: &str, code: u16) -> Vec<u8
         .unwrap();
     let response = app.clone().oneshot(req).await.unwrap();
     assert_eq!(response.status(), code, "{url}");
+    let public = code == 200 && cookie.is_empty();
     assert_eq!(
         response.headers()[header::CACHE_CONTROL],
-        "private, no-store"
+        if public {
+            "private, no-cache, must-revalidate"
+        } else {
+            "private, no-store"
+        }
     );
-    assert!(!response.headers().contains_key(header::SET_COOKIE));
+    assert_eq!(response.headers().contains_key(header::ETAG), public);
+    if code == 200 && cookie.contains("_images=") {
+        let refreshed = response.headers()[header::SET_COOKIE].to_str().unwrap();
+        assert!(refreshed.starts_with(cookie) && refreshed.contains("Max-Age=1800;"));
+    } else {
+        assert!(!response.headers().contains_key(header::SET_COOKIE));
+    }
     if code == 200 {
         let mime = response.headers()[header::CONTENT_TYPE].to_str().unwrap();
         assert!(mime.starts_with("image/"));
@@ -2479,6 +2577,8 @@ async fn rss_and_only_requested_routes() {
 }
 
 mod community {
+    mod notifications;
+    mod telegram;
     use super::*;
     use axum::extract::ConnectInfo;
     use std::net::SocketAddr;
@@ -3672,6 +3772,34 @@ mod community {
         absent(&page, &["Accepted"]);
     }
 
+    // B93. JSON is available only through the loopback management router.
+    #[tokio::test]
+    async fn community_management_json() {
+        let root = tempfile::tempdir().unwrap();
+        let (public, admin) = site(root.path());
+        call(&public, "/community.json", None, 404).await;
+        call(
+            &public,
+            "/guestbook/",
+            Some("name=Alice&message=hello"),
+            303,
+        )
+        .await;
+        let db = rusqlite::Connection::open(root.path().join("test.sqlite3")).unwrap();
+        db.execute("INSERT INTO messages(topic,name,message) VALUES('locked:unknown','SecretAuthor','HiddenBody')", []).unwrap();
+        let body = call(&admin, "/community.json", None, 200).await;
+        absent(&body, &["SecretAuthor", "HiddenBody", "delete_hash"]);
+        let data: serde_json::Value = serde_json::from_str(&body).unwrap();
+        assert!(data["messages"][0]["content"].is_null());
+        assert_eq!(data["messages"][1]["guestbook"], true);
+        assert_eq!(data["messages"][1]["content"]["message"], "hello");
+        call(&admin, "/delete/1", Some(""), 303).await;
+        absent(
+            &call(&admin, "/community.json", None, 200).await,
+            &["hello"],
+        );
+    }
+
     // B10
     #[tokio::test]
     async fn guestbook_and_moderation() {
@@ -3990,12 +4118,21 @@ mod community {
             )?;
             assert_eq!(
                 columns,
-                "id,visited_at,ip,country,country_code,region,city,latitude,longitude,path,post_id,title,kind"
+                "id,visited_at,ip,country,country_code,region,city,latitude,longitude,path,post_id,title,kind,referrer"
             );
             let fields: String = db.query_row(
                 "SELECT group_concat(id||','||visited_at||','||path||','||title,'|' ORDER BY id) FROM visit_log WHERE id<=12",
                 [], |row| row.get(0))?;
             assert_eq!(fields, "8,1,/old/,first|12,3,/recent/,second");
+            // B147. Historical rows without headers must stay distinguishable from direct visits.
+            assert_eq!(
+                db.query_row(
+                    "SELECT count(referrer) FROM visit_log WHERE id<=12",
+                    [],
+                    |r| r.get::<_, i64>(0)
+                )?,
+                0
+            );
             store.record(
                 "127.0.0.1".parse()?,
                 Some(storage::Visit {
@@ -4003,6 +4140,7 @@ mod community {
                     post_id: None,
                     title: String::new(),
                     kind: "page",
+                    referrer: None,
                 }),
             )?;
         }
@@ -4115,6 +4253,7 @@ mod community {
                         title: String::new(),
                         post_id: None,
                         kind: "page",
+                        referrer: None,
                     }),
                 )
                 .unwrap();
@@ -4415,5 +4554,333 @@ async fn b84_project_snapshots_follow_their_own_links() {
     let page = request(&router, "/projects/", None, 200).await;
     for link in expected {
         assert!(page.contains(&link));
+    }
+}
+
+// B94. Project identity survives renames, not transitions to private or draft.
+#[tokio::test]
+async fn b94_project_revalidation() {
+    let (dir, router) = fixture();
+    let root = dir.path();
+    let original = "![image](demo.v2.assets/file.png)";
+    write(
+        root,
+        "projects/demo.v2.md",
+        "title: Test\nvisibility: public",
+        original,
+    );
+    let folder = root.join("projects/demo.v2.assets");
+    fs::create_dir_all(&folder).unwrap();
+    let file = folder.join("file.png");
+    fs::write(&file, b"one").unwrap();
+    let page = request(&router, "/projects/demo.v2/", None, 200).await;
+    let url = image_url(&page);
+    let stored = fs::read_to_string(root.join("projects/demo.v2.md")).unwrap();
+    assert!(stored.starts_with("---\r\nid: ") && stored.ends_with(original));
+    let get = |tag: &str| {
+        router.clone().oneshot(
+            Request::builder()
+                .uri(url)
+                .header(header::IF_NONE_MATCH, tag)
+                .body(Body::empty())
+                .unwrap(),
+        )
+    };
+    let initial = get("\"other\"").await.unwrap();
+    assert_eq!(initial.status(), 200);
+    let etag = initial.headers()[header::ETAG].clone();
+    let tag = etag.to_str().unwrap();
+    assert_eq!(
+        to_bytes(initial.into_body(), 100).await.unwrap().as_ref(),
+        b"one"
+    );
+    let cached = get(&format!("\"other\", {tag}")).await.unwrap();
+    assert_eq!(cached.status(), 304);
+    assert_eq!(cached.headers()[header::ETAG], tag);
+    assert!(to_bytes(cached.into_body(), 0).await.unwrap().is_empty());
+    fs::write(&file, b"second").unwrap();
+    let changed = get(tag).await.unwrap();
+    assert_eq!(changed.status(), 200);
+    assert_ne!(changed.headers()[header::ETAG], tag);
+    assert_eq!(
+        to_bytes(changed.into_body(), 100).await.unwrap().as_ref(),
+        b"second"
+    );
+    let renamed = stored.replace("demo.v2.assets", "new.assets");
+    fs::rename(folder, root.join("projects/new.assets")).unwrap();
+    fs::remove_file(root.join("projects/demo.v2.md")).unwrap();
+    let path = root.join("projects/new.md");
+    fs::write(&path, &renamed).unwrap();
+    let page = request(&router, "/projects/new/", None, 200).await;
+    assert_eq!(image_url(&page), url);
+    fs::write(&path, renamed.replace("public", "private")).unwrap();
+    let denied = get("*").await.unwrap();
+    assert_eq!(denied.status(), 404);
+    assert!(!denied.headers().contains_key(header::ETAG));
+    assert_eq!(denied.headers()[header::CACHE_CONTROL], "private, no-store");
+    fs::write(&path, renamed.replace("public", "draft")).unwrap();
+    request(&router, "/projects/new/", None, 404).await;
+    fs::write(root.join("copy.md"), &renamed).unwrap();
+    assert!(posts::Catalog::check(root, false).is_err());
+}
+
+// B96. File transport and nested templates, with the default World feature off.
+#[tokio::test]
+async fn b96_theme_assets() {
+    use std::io::Read;
+    let site = tempfile::tempdir().unwrap();
+    let theme = copy_theme();
+    let root = theme.path();
+    fs::create_dir_all(root.join("assets/ui")).unwrap();
+    fs::create_dir_all(root.join("templates/layout")).unwrap();
+    fs::write(
+        root.join("templates/home.html"),
+        "{% include 'layout/banner.html' %}",
+    )
+    .unwrap();
+    fs::write(
+        root.join("templates/layout/banner.html"),
+        "{{ options.name }} {{ world.enabled }}",
+    )
+    .unwrap();
+    fs::write(root.join("theme.toml"), "[options]\nname='Custom'").unwrap();
+    let text = "export const answer=42;\n".to_owned() + "//" + &"x".repeat(800);
+    fs::write(root.join("assets/ui/main.mjs"), &text).unwrap();
+    fs::write(root.join("assets/ui/room.glb"), [1, 2, 3]).unwrap();
+    for name in [
+        "assets/.hidden.js",
+        "assets/secret.toml",
+        "assets/private.html",
+        "secret.js",
+    ] {
+        fs::write(root.join(name), "do not send").unwrap();
+    }
+    let router = app(site.path(), root);
+    assert_eq!(request(&router, "/", None, 200).await, "Custom False");
+    for name in [
+        "/_world/main",
+        "/_world/client.js",
+        "/assets/.hidden.js",
+        "/assets/secret.toml",
+        "/assets/private.html",
+        "/assets/%2e%2e/secret.js",
+        "/assets/ui%5c..%5csecret.js",
+        "/templates/layout/banner.html",
+    ] {
+        absent(&request(&router, name, None, 404).await, &["do not send"]);
+    }
+    let get = |name: &str, enc: &str, tag: &str| {
+        router.clone().oneshot(
+            Request::builder()
+                .uri(name)
+                .header(header::ACCEPT_ENCODING, enc)
+                .header(header::IF_NONE_MATCH, tag)
+                .body(Body::empty())
+                .unwrap(),
+        )
+    };
+    let src = "/assets/ui/main.mjs";
+    let res = get(src, "gzip", "").await.unwrap();
+    assert_eq!(res.status(), 200);
+    assert_eq!(res.headers()[header::CONTENT_ENCODING], "gzip");
+    assert_eq!(res.headers()[header::VARY], "Accept-Encoding");
+    let tag = res.headers()[header::ETAG].clone();
+    let bytes = to_bytes(res.into_body(), 5000).await.unwrap();
+    let mut decoded = String::new();
+    flate2::read::GzDecoder::new(&bytes[..])
+        .read_to_string(&mut decoded)
+        .unwrap();
+    assert_eq!(decoded, text);
+    let cached = get(src, "gzip", tag.to_str().unwrap()).await.unwrap();
+    assert_eq!(cached.status(), 304);
+    assert!(to_bytes(cached.into_body(), 0).await.unwrap().is_empty());
+    let plain = get(src, "gzip;q=0", "").await.unwrap();
+    assert!(!plain.headers().contains_key(header::CONTENT_ENCODING));
+    let binary = get("/assets/ui/room.glb", "gzip", "").await.unwrap();
+    assert_eq!(binary.headers()[header::CONTENT_TYPE], "model/gltf-binary");
+    assert_eq!(
+        to_bytes(binary.into_body(), 3).await.unwrap().as_ref(),
+        [1, 2, 3]
+    );
+}
+
+// B99, B102. Test both sample homes with the same set of publication states.
+#[tokio::test]
+async fn b99_courtyard() {
+    check_world_blog("examples/world/config.toml", "garden.js", "garden").await;
+}
+
+#[tokio::test]
+async fn b102_sidewalk() {
+    check_world_blog("examples/sidewalk/config.toml", "join.js", "town").await;
+
+    // Without the World service the same theme must still render the blog.
+    let mut cfg = Config::load("examples/sidewalk/config.toml").unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    cfg.content_dir = dir.path().join("content");
+    cfg.database = Some(dir.path().join("test.db"));
+    cfg.hot_reload = false;
+    cfg.world = Default::default();
+    write(
+        &cfg.content_dir,
+        "first.md",
+        "title: FirstPost\nvisibility: public",
+        "Body",
+    );
+    let theme = theme::Theme::load(Path::new("themes/sidewalk")).unwrap();
+    let app = web::routers(cfg, theme).unwrap().0;
+    let home = request(&app, "/", None, 200).await;
+    assert!(home.contains("FirstPost") && home.contains("dongkim.dev"));
+    absent(
+        &home,
+        &[
+            "/assets/town.js",
+            "/assets/join.js",
+            "town-join",
+            "town.css",
+            "hud.css",
+            "/assets/survival/",
+            "field-guide",
+            "chat-input",
+            "<canvas",
+        ],
+    );
+}
+
+async fn check_world_blog(path: &str, script: &str, room: &str) {
+    let dir = tempfile::tempdir().unwrap();
+    let mut cfg = Config::load(path).unwrap();
+    cfg.content_dir = dir.path().join("content");
+    cfg.database = Some(dir.path().join("example.db"));
+    cfg.hot_reload = false;
+    for (name, scope) in [
+        ("visible", "public"),
+        ("secret", "private"),
+        ("unfinished", "draft"),
+    ] {
+        write(
+            &cfg.content_dir,
+            &format!("{name}.md"),
+            &format!("title: {name}\nvisibility: {scope}"),
+            "example",
+        );
+    }
+    write(
+        &cfg.content_dir,
+        "locked.md",
+        &format!(
+            "title: Locked\nvisibility: public\npassword_hash: {}",
+            hash()
+        ),
+        "onlyafterpassword",
+    );
+    let theme = theme::Theme::load(&Path::new("themes").join(&cfg.theme)).unwrap();
+    let guestbook = cfg.features.guestbook;
+    let (app, _) = web::routers(cfg, theme).unwrap();
+    let home = request(&app, "/", None, 200).await;
+    assert!(home.contains(script) && home.contains("visible"));
+    assert!(home.contains(&format!(r#"data-room="{room}""#)));
+    // B103–B144. A disabled town and article routes carry no game UI or scripts.
+    if room == "town" {
+        // B149. A button precedes the inert game layout. No eager game script.
+        let (lobby, layout) = home.split_once(r#"<template id="town-layout">"#).unwrap();
+        assert!(lobby.contains("서버 접속") && lobby.contains("town-join"));
+        absent(
+            lobby,
+            &["/assets/town.js", "/_world/", "town.css", "<canvas"],
+        );
+        assert!(layout.contains("/assets/survival/game.css"));
+        assert!(home.contains("/assets/survival/health.css"));
+        for id in [
+            "interact",
+            "speed",
+            "town-map",
+            "locator",
+            "chat-input",
+            "voices",
+            "air",
+            "sky",
+            "game-time",
+            "conditions",
+            "intensity",
+            "scavenge",
+            "belt",
+            "strike",
+            "shove",
+            "pack-toggle",
+            "health-toggle",
+            "infection-phase",
+            "injuries",
+            "vaccine",
+            "dress",
+            "field-guide",
+            "vitals",
+            "aid-route",
+            "respawn",
+            "game-audio",
+            "objective",
+            "find-radio",
+            "sneak",
+            "horn",
+            "rally",
+            "move-stick",
+        ] {
+            assert!(home.contains(&format!(r#"id="{id}""#)));
+        }
+    }
+    for path in ["/blog/", "/blog/visible/", "/projects/"]
+        .into_iter()
+        .chain(guestbook.then_some("/guestbook/"))
+    {
+        absent(
+            &request(&app, path, None, 200).await,
+            &[
+                script,
+                "/_world/client.js",
+                "/assets/survival/",
+                "/assets/shadows.js",
+                "field-guide",
+            ],
+        );
+    }
+    assert!(home.contains(r#"data-protocol="innk.world.v2""#));
+    for path in ["/", "/blog/", "/rss.xml"] {
+        absent(
+            &request(&app, path, None, 200).await,
+            &["secret", "unfinished", "onlyafterpassword"],
+        );
+    }
+    assert!(
+        request(&app, "/blog/secret/", None, 200)
+            .await
+            .contains("example")
+    );
+    request(&app, "/blog/unfinished/", None, 404).await;
+    absent(
+        &request(&app, "/blog/locked/", None, 200).await,
+        &["onlyafterpassword"],
+    );
+    assert!(
+        request(&app, "/blog/locked/", Some("P@ssw0rd"), 200)
+            .await
+            .contains("onlyafterpassword")
+    );
+    absent(
+        &request(&app, "/blog/locked/", Some("wrong"), 403).await,
+        &["onlyafterpassword"],
+    );
+    // B101. Only the shared browser codec is served, never the schema file or server code.
+    let client = request(&app, "/_world/client.js", None, 200).await;
+    assert!(client.contains("class WorldCodec"));
+    absent(&client, &["onlyafterpassword", "flower", "goalX"]);
+    for url in [
+        "/server/world.lua",
+        "/server/wounds.lua",
+        "/server/breach.lua",
+        "/assets/world.lua",
+        "/theme.toml",
+        "/world.toml",
+    ] {
+        request(&app, url, None, 404).await;
     }
 }

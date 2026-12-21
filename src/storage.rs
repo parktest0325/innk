@@ -6,7 +6,6 @@ use std::{
 };
 
 use anyhow::{Context, Result};
-use maxminddb::Reader;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 
@@ -21,6 +20,7 @@ pub struct Features {
     pub visits: bool,
 }
 
+pub(crate) mod geoip;
 mod shares;
 mod visits;
 pub use visits::Visit;
@@ -36,7 +36,7 @@ pub struct Region {
 
 pub struct Store {
     db: Mutex<Connection>,
-    cities: Option<Reader<Vec<u8>>>,
+    cities: Option<geoip::Cities>,
 }
 
 impl Store {
@@ -99,11 +99,36 @@ impl Store {
         )?;
         visits::initialize(&db)?;
         shares::initialize(&db)?;
-        let cities = geoip.map(Reader::open_readfile).transpose()?;
+        let cities = geoip.map(geoip::open).transpose()?;
         Ok(Self {
             db: Mutex::new(db),
             cities,
         })
+    }
+
+    // B97, B100. Read the old table once when creating the separate World database.
+    pub(crate) fn copy_world_state(&self, to: &Connection) -> Result<()> {
+        let db = self.db()?;
+        // A separate connection may have created the table after this Store opened.
+        // Query the schema so SQLite refreshes its cached metadata before migration.
+        if !db
+            .prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='world_state'")?
+            .exists([])?
+        {
+            return Ok(());
+        }
+        let mut read = db.prepare("SELECT theme,room,objects FROM world_state")?;
+        let mut write =
+            to.prepare("INSERT INTO world_state(theme,room,objects) VALUES(?1,?2,?3)")?;
+        let mut rows = read.query([])?;
+        while let Some(row) = rows.next()? {
+            write.execute([
+                row.get_ref(0)?.as_str()?,
+                row.get_ref(1)?.as_str()?,
+                row.get_ref(2)?.as_str()?,
+            ])?;
+        }
+        Ok(())
     }
 
     fn db(&self) -> Result<MutexGuard<'_, Connection>> {

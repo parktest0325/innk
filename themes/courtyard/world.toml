@@ -1,0 +1,38 @@
+# B99, B101. This file defines only the public World data. The site sets hard limits.
+[world]
+tick_rate = 10
+max_players = 100
+max_entities = 256
+persistent = ["flower", "splash", "bloom"]
+
+[entity.player]
+x = "u16"
+y = "u16"
+goalX = "u16"
+goalY = "u16"
+hp = "u8"
+
+[entity.flower]
+x = "u16"
+y = "u16"
+
+[entity.splash]
+x = "u16"
+y = "u16"
+
+[entity.bloom]
+x = "u16"
+y = "u16"
+
+[command.move]
+x = "u16"
+y = "u16"
+
+[command.attack]
+target = "u32"
+
+[command.place]
+
+[event.hit]
+source = "u32"
+target = "u32"

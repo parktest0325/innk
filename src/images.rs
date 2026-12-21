@@ -1,23 +1,41 @@
 //! [B87](../docs/implementation/b87.md) · only files referenced by the owning article.
+use crate::files::open_file;
+use crate::reload::Stamp;
 use axum::{
-    body::Body,
-    http::{HeaderValue, header},
+    http::{HeaderMap, HeaderValue, StatusCode, header},
     response::{IntoResponse, Response},
 };
-use futures_util::stream;
 use percent_encoding::{NON_ALPHANUMERIC, percent_decode_str, utf8_percent_encode};
 use sha2::{Digest, Sha256};
 use std::{
     collections::BTreeMap,
-    fs::File,
     io,
     path::{Path, PathBuf},
-    sync::OnceLock,
+    sync::{Arc, Mutex, OnceLock, Weak},
 };
-use tokio::io::AsyncReadExt;
+
 use uuid::Uuid;
 
+// B94. Share only overlapping reads of the same document version.
+#[derive(Default)]
+struct Verification(Mutex<Option<(Stamp, Weak<OnceLock<bool>>)>>);
+impl Verification {
+    fn pending(&self, stamp: &Stamp) -> Option<Arc<OnceLock<bool>>> {
+        let mut state = self.0.lock().ok()?;
+        if let Some((known, weak)) = state.as_ref()
+            && stamp == known
+            && let Some(active) = weak.upgrade()
+        {
+            return Some(active);
+        }
+        let active = Arc::new(OnceLock::new());
+        *state = Some((stamp.clone(), Arc::downgrade(&active)));
+        Some(active)
+    }
+}
+
 pub struct Collection {
+    verification: Verification,
     pub key: String,
     pub revision: [u8; 32],
     pub files: OnceLock<BTreeMap<String, Image>>,
@@ -36,6 +54,7 @@ impl Collection {
             key.update(route.as_bytes());
         }
         Self {
+            verification: Verification::default(),
             key: format!("{:x}", key.finalize())[..32].to_owned(),
             revision: Sha256::digest(text).into(),
             files: OnceLock::new(),
@@ -110,25 +129,30 @@ impl Image {
         })
     }
 
-    pub fn response(&self, root: &Path) -> Option<Response> {
+    pub fn response(&self, root: &Path, public_request: Option<&HeaderMap>) -> Option<Response> {
         let file = open_file(root, &self.path)?;
-        let size = file.metadata().ok()?.len();
-        let data = stream::try_unfold(
-            (tokio::fs::File::from(file), size),
-            |(mut file, left)| async move {
-                if left == 0 {
-                    return Ok::<_, io::Error>(None);
-                }
-                let n = left.min(64 * 1024);
-                let mut buf = vec![0; n as usize];
-                file.read_exact(&mut buf).await?;
-                Ok(Some((buf, (file, left - n))))
-            },
-        );
-        let mut response = Body::from_stream(data).into_response();
+        let meta = file.metadata().ok()?;
+        let size = meta.len();
+        let validator = public_request.and_then(|headers| crate::files::validator(&meta, headers));
+        let mut response = crate::files::stream_body(file, size).into_response();
+        if let Some((tag, matched)) = validator {
+            if matched {
+                response = StatusCode::NOT_MODIFIED.into_response();
+            }
+            let headers = response.headers_mut();
+            headers.insert(header::ETAG, tag);
+            headers.insert(
+                header::CACHE_CONTROL,
+                HeaderValue::from_static("private, no-cache, must-revalidate"),
+            );
+        }
+        if response.status() != StatusCode::NOT_MODIFIED {
+            response
+                .headers_mut()
+                .insert(header::CONTENT_LENGTH, size.into());
+        }
         let headers = response.headers_mut();
         headers.insert(header::CONTENT_TYPE, HeaderValue::from_static(self.mime));
-        headers.insert(header::CONTENT_LENGTH, size.into());
         headers.insert(
             "x-robots-tag",
             HeaderValue::from_static("noindex, nofollow"),
@@ -141,26 +165,38 @@ impl Image {
     }
 }
 
-// Recheck every directory on the way to the file, even on a cached catalog hit.
-fn open_file(root: &Path, path: &Path) -> Option<File> {
-    let mut safe = root.to_owned();
-    for part in path.parent()?.strip_prefix(root).ok()?.components() {
-        safe.push(part);
-        if !safe.symlink_metadata().ok()?.is_dir() {
-            return None;
-        }
+impl Collection {
+    pub fn current(&self, root: &Path, source: &Path) -> bool {
+        self.verify(root, source).unwrap_or(false)
     }
-    if !path.symlink_metadata().ok()?.is_file() {
-        return None;
+
+    fn verify(&self, root: &Path, source: &Path) -> Option<bool> {
+        let mut file = open_file(root, source)?;
+        let stamp = Stamp::read(&file.metadata().ok()?).ok()?;
+        let check = self.verification.pending(&stamp)?;
+        let valid = *check.get_or_init(|| {
+            let mut hash = Sha256::new();
+            io::copy(&mut file, &mut hash).is_ok()
+                && <[u8; 32]>::from(hash.finalize()) == self.revision
+        });
+        Some(valid && Stamp::read(&source.symlink_metadata().ok()?).ok()? == stamp)
     }
-    let file = File::open(path).ok()?;
-    file.metadata().ok()?.is_file().then_some(file)
 }
 
-pub fn current(root: &Path, source: &Path, revision: &[u8; 32]) -> bool {
-    let Some(mut file) = open_file(root, source) else {
-        return false;
-    };
-    let mut hash = Sha256::new();
-    io::copy(&mut file, &mut hash).is_ok() && &<[u8; 32]>::from(hash.finalize()) == revision
+// B94. A completed verification is never reused across sequential requests.
+#[test]
+fn b94_overlapping_verification() {
+    let file = tempfile::NamedTempFile::new().unwrap();
+    let stamp = Stamp::read(&file.as_file().metadata().unwrap()).unwrap();
+    let state = Verification::default();
+    let first = state.pending(&stamp).unwrap();
+    let second = state.pending(&stamp).unwrap();
+    assert!(Arc::ptr_eq(&first, &second));
+    first.set(true).unwrap();
+    drop((first, second));
+    assert!(state.pending(&stamp).unwrap().get().is_none());
+    file.as_file().set_len(4).unwrap();
+    let a = state.pending(&stamp).unwrap();
+    let changed = Stamp::read(&file.as_file().metadata().unwrap()).unwrap();
+    assert!(!Arc::ptr_eq(&a, &state.pending(&changed).unwrap()));
 }

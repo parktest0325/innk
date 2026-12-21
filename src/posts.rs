@@ -79,9 +79,14 @@ pub struct Post {
 }
 
 impl Post {
+    // B94. Document identity is independent of comments and view counts.
+    pub fn blog_id(&self) -> Option<Uuid> {
+        self.id.filter(|_| !self.entry.project)
+    }
+
     // B87. Only the owning document is rechecked on each image request.
     pub fn current_images(&self, root: &Path) -> bool {
-        crate::images::current(root, &self.source, &self.images.revision)
+        self.images.current(root, &self.source)
     }
 
     pub fn image(&self, name: &str) -> Option<&crate::images::Image> {
@@ -93,8 +98,9 @@ impl Post {
 
     // B82. Neither the PHC value nor the Markdown path is stored in a share.
     fn share_key(&self, hash: &str) -> [u8; 32] {
+        // B94. Keep existing project shares scoped to their original route.
         let key = self
-            .id
+            .blog_id()
             .map(|id| id.to_string())
             .unwrap_or_else(|| self.entry.url.clone());
         Sha256::digest(format!("innk-post-v1\0{key}\0{hash}").as_bytes()).into()
@@ -144,7 +150,7 @@ pub struct Catalog {
 impl Catalog {
     pub fn load(root: &Path) -> Result<Self> {
         let mut catalog = Self::default();
-        catalog.scan(root, root, false)?;
+        catalog.scan(root, root, false, &mut BTreeMap::new())?;
         catalog.order = listing::Order::build(&catalog.posts, &catalog.routes);
         Ok(catalog)
     }
@@ -152,7 +158,7 @@ impl Catalog {
     // B41. 검사 시에는 ID를 추가하지 않고 잘못된 파일도 오류로 보고한다.
     pub fn check(root: &Path, has_shared_hash: bool) -> Result<usize> {
         let mut catalog = Self::default();
-        catalog.scan(root, root, true)?;
+        catalog.scan(root, root, true, &mut BTreeMap::new())?;
         if !has_shared_hash
             && let Some(post) = catalog
                 .posts
@@ -234,7 +240,7 @@ impl Catalog {
             .iter()
             .filter(|p| !p.entry.protected)
             .filter_map(|p| {
-                let id = p.id?;
+                let id = p.blog_id()?;
                 let views = counts.get(&id.to_string()).copied().unwrap_or(0);
                 Some((p.entry.url.as_str(), views))
             })
@@ -248,7 +254,8 @@ impl Catalog {
             .map(|p| (p, false))
             .chain(self.unlisted.values().map(|p| (p, true)))
             .filter_map(|(post, private)| {
-                post.id.map(|id| (id.to_string(), (&post.entry, private)))
+                post.blog_id()
+                    .map(|id| (id.to_string(), (&post.entry, private)))
             })
     }
 
@@ -310,7 +317,13 @@ impl Catalog {
         !self.excluded.contains(&route)
     }
 
-    fn scan(&mut self, root: &Path, dir: &Path, check: bool) -> Result<()> {
+    fn scan(
+        &mut self,
+        root: &Path,
+        dir: &Path,
+        check: bool,
+        seen: &mut BTreeMap<Uuid, String>,
+    ) -> Result<()> {
         for item in fs::read_dir(dir).with_context(|| dir.display().to_string())? {
             let item = item?;
             let kind = item.file_type()?;
@@ -322,7 +335,7 @@ impl Catalog {
                 continue;
             }
             if kind.is_dir() {
-                self.scan(root, &path, check)?;
+                self.scan(root, &path, check, seen)?;
             } else if kind.is_file() && name.ends_with(".md") {
                 let relative = path.strip_prefix(root)?;
                 let (key, post, visibility) = match parse(&path, relative, check) {
@@ -334,9 +347,14 @@ impl Catalog {
                     }
                 };
                 if let Some(id) = post.id {
-                    let legacy = post.entry.url.strip_prefix("/blog").unwrap();
-                    if let Some(other) = self.ids.insert(id, legacy.to_owned()) {
-                        bail!("글 ID 중복: {id} ({other}, {legacy}). 복사한 글의 id를 지우세요.");
+                    if let Some(other) = seen.insert(id, post.entry.url.clone()) {
+                        bail!(
+                            "글 ID 중복: {id} ({other}, {}). 복사한 글의 id를 지우세요.",
+                            post.entry.url
+                        );
+                    }
+                    if let Some(legacy) = post.entry.url.strip_prefix("/blog") {
+                        self.ids.insert(id, legacy.to_owned());
                     }
                 }
                 if visibility != Visibility::Public {
@@ -461,9 +479,7 @@ fn parse(path: &Path, relative: &Path, check: bool) -> Result<(String, Post, Vis
         fs::read_to_string(path)?
     };
     let (mut meta, mut body) = header(&text)?;
-    if project {
-        meta.id = None;
-    } else if !check && meta.id.is_none() {
+    if !check && meta.id.is_none() {
         // 동시에 들어온 요청이 서로 다른 ID를 발급하지 않도록 잠근 뒤 다시 읽는다.
         let _guard = ASSIGN
             .write()

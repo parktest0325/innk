@@ -66,7 +66,7 @@
 | [B56](#b56) | [테마 공개 범위와 시리즈 링크](implementation/b56.md) | [Catalog::series](../src/posts/listing.rs), [article](../src/web.rs), [기본 테마](../themes/default/post.html), [Hugo 공개 목록](https://git.dongkim.dev/blog/im-not-notion-theme/-/blob/master/layouts/partials/catalog.html)·[검색](https://git.dongkim.dev/blog/im-not-notion-theme/-/blob/master/layouts/_default/index.json) | [theme_public_data·theme_series_compatibility·series_navigation](../src/tests.rs), [Hugo](https://git.dongkim.dev/blog/im-not-notion-theme/-/blob/master/tests/check_catalog.py), [두 엔진](../tools/check_workspace.py) |
 | [B57](#b57) | [로컬 Hugo·innk 플러그인 즉시 실행](implementation/b57.md) | [PluginSite::from_local](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/plugin_service/site.rs), [LocalPlugins::run·copy_result](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/plugin_service/local.rs), [실행 화면](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/PluginPanel.svelte), [verify_site](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/verify-image-link/links.py), [create](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/blog-backup/main.py), [plugin_sources](../tools/local_preview/package.py) | [Windows 실제 실행](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_local_plugins.py), [호환성](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/tests/test_compatibility.py), [두 엔진 복원](../tools/check_workspace.py), [ZIP](../tools/local_preview/check.py), [문서 미리보기](../src/tests.rs) |
 | [B58](#b58) | [Hugo 글별 첨부와 이동](implementation/b58.md) | [ImageLayout::link·Workspace::attach](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/assets.rs), [HugoMove::add·commit](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/move_hugo.rs), [move_post](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/move_post.rs)·[move_directory](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/entries.rs), [SSH sync_images_on_move](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/file_service/images.rs) | [경로·충돌](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/workspace.rs), [SSH](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/loopback_sftp.py), [Windows check_hugo](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_inserts.py), [렌더링](../tools/check_workspace.py) |
-| [B59](#b59) | [이미지 크기·정렬·설명·교체와 제거](implementation/b59.md) | [inlineImages·imageMarkdown](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/inlineImages.ts), [imageView](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/inlineImageView.ts), [ImageTools](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/ImageTools.svelte), [applyImage](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte), [ArticleHtml](../src/markdown.rs), [기본 스타일](../themes/default/style.css), [Hugo render-image](https://git.dongkim.dev/blog/im-not-notion-theme/-/blob/master/layouts/_default/_markup/render-image.html), [검사 references](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/verify-image-link/links.py)·[수정 rewrite·정리 unmentioned_attachments](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/fix-image-link/refs.py) | [image_widths·images_and_toc](../src/tests.rs), [Markdown](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/frontmatter.test.mjs), [check_image_tools](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_inserts.py), [Hugo](https://git.dongkim.dev/blog/im-not-notion-theme/-/blob/master/tests/check_catalog.py), [플러그인](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/tests/test_compatibility.py) |
+| [B59](#b59) | [이미지 크기·정렬·설명·교체와 제거](implementation/b59.md) | [inlineImages·imageMarkdown](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/inlineImages.ts), [imageView](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/inlineImageView.ts), [이미지 버튼 스타일](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/markdownEditor.ts), [ImageTools](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/ImageTools.svelte), [applyImage](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte), [ArticleHtml](../src/markdown.rs), [기본 스타일](../themes/default/style.css), [Hugo render-image](https://git.dongkim.dev/blog/im-not-notion-theme/-/blob/master/layouts/_default/_markup/render-image.html), [검사 references](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/verify-image-link/links.py)·[수정 rewrite·정리 unmentioned_attachments](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/fix-image-link/refs.py) | [image_widths·images_and_toc](../src/tests.rs), [Markdown](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/frontmatter.test.mjs), [check_image_tools](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_inserts.py), [Hugo](https://git.dongkim.dev/blog/im-not-notion-theme/-/blob/master/tests/check_catalog.py), [플러그인](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/tests/test_compatibility.py) |
 | [B60](#b60) | [INN 이모지와 특수문자 입력](implementation/b60.md) | [단축키](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/shortcut.ts), [상태 표시줄](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/component/StatusBar.svelte), [openPalette·pickCharacter](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte), [검색과 선택](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/CharacterPalette.svelte), [searchCharacters·rememberCharacter·toggleFavorite](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/characters.ts), [shortcodeAt·characterCompletions](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/characterCompletion.ts) | [검색과 코드 예외](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/frontmatter.test.mjs), [check_characters·check_favorites](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_inserts.py), [두 엔진](../tools/check_workspace.py), [문서](../src/tests.rs) |
 | [B61](#b61) | [INN 읽기·편집 본문 미니맵](implementation/b61.md) | [화면 연결](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte), [observe·draw·move](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/Minimap.svelte), [minimapLayout·thumbTop·scrollAt](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/minimap.ts), [paintMinimap](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/paintMinimap.ts) | [좌표](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/frontmatter.test.mjs), [check_navigation·check_layout](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_minimap.py), [문서 응답](../src/tests.rs) |
 | [B62](#b62) | [SSH 테스트 배포와 원격 편집 검사](implementation/b62.md) | [package·deploy·verify](../tools/remote_preview/deploy.py), [server·check·wait_for_editor](../tools/remote_preview/check_sites.py), [포트 전달 미리보기](../tools/remote_preview/preview.py), [공통 HTTP 검사](../tools/local_preview/sites.py) | [Windows 원격 편집과 충돌](../tools/remote_preview/check_editor.py), [배포 실패와 기존 폴더 보호](../tools/remote_preview/test_deploy.py), [문서 응답](../src/tests.rs) |
@@ -96,6 +96,69 @@
 | [B86](#b86) | [글과 프로젝트에서 카테고리로 연결](implementation/b86.md) | [resolve · search_text](../src/markdown.rs), [Catalog::has_category](../src/posts/listing.rs), [visible_absolute](../src/posts.rs) | [b86_markdown_category_links_follow_public_menu](../src/tests.rs) |
 | [B87](#b87) | [이미지 파일 요청과 열람 권한](implementation/b87.md) | [Image::resolve · response](../src/images.rs), [image · article](../src/web.rs), [grant_images](../src/login.rs), [for_image](../src/reload.rs) | [b87_file_images_follow_the_current_article · shared_read_is_scoped_and_revocable](../src/tests.rs), [로컬과 SSH](../tools/local_preview/sites.py) |
 | [B88](#b88) | [INN에서 이미지 붙여넣기와 이동·삭제](implementation/b88.md) | [handlePaste · attach](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte), [imageChange](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/frontmatter.ts), [image_changes · finish_images · discard_images](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/assets.rs), [move_post](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/move_post.rs), [remove_entry](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/entries.rs) | [b88_upload_move_replace_undo_and_delete](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/workspace.rs), [삽입 위치](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/frontmatter.test.mjs), [Windows 앱](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_attachments.py), [문서 미리보기](../src/tests.rs) |
+| [B89](#b89) | [INN SSH 비밀번호 재입력](implementation/b89.md) | [decrypt_password · prepare_for_save](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/types/config/ssh_config.rs), [connect](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/WorkspaceHost.svelte), [saveServer](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/SettingsPopup.svelte), [update_entries](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/config_service.rs) | [b89_unreadable_password_is_isolated](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/config_service.rs), [Windows](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_password.py), [미리보기](../src/tests.rs) |
+| [B90](#b90) | [INN 탐색기 다중 선택과 일괄 이동·삭제](implementation/b90.md) | [pick · marquee · owner](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/treeSelection.ts), [treeKeys · confirmDelete](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/FileControlSection.svelte), [roots · batch](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/contentTree.ts), [onNodePointerDown](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/treeDrag.ts) | [모델](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/content-tree.test.mjs), [Windows 다중 선택](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_selection.py), [미리보기](../src/tests.rs) |
+| [B91](#b91) | [Linux에서 innk 백그라운드 실행과 자동 복구](implementation/b91.md) | [main · serve](../src/main.rs), [command · supervise · Site::spawn · Control::bind](../src/daemon.rs), [INN control](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/server_control.py) | [Linux 실행·복구](../tools/test_daemon.py), [INN 제어](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/server_control.py), [문서 미리보기](../src/tests.rs) |
+| [B92](#b92) | [INN 블로그·프로젝트 탐색기 분리](implementation/b92.md) | [createContentTree · sectionOf · expandAll](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/contentTree.ts), [toggleSection · createInSection](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/FileControlSection.svelte), [submit](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/PathDialog.svelte) | [Windows 탐색기](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_community.py), [문서](../src/tests.rs) |
+| [B93](#b93) | [INN 댓글·방명록과 작성 계정 관리](implementation/b93.md) | [community · admin_messages](../src/web.rs), [community_settings](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/visits.rs), [manage](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/community.py), [run · accountAction](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/community/CommunityPanel.svelte) | [community_management_json](../src/tests.rs), [Windows 관리 탭](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_community.py) |
+| [B94](#b94) | [이미지 검증·캐시·프로젝트 UUID와 경로 충돌 방지](implementation/b94.md) | [Verification · Image::response](../src/images.rs), [Stamp](../src/reload.rs), [image](../src/web.rs), [renew_images](../src/login.rs), [parse · blog_id](../src/posts.rs), [Workspace::create](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/mod.rs), [draft · prepare_save](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/profile/innk.rs) | [b94_project_revalidation](../src/tests.rs), [b94_image_idle](../src/login.rs), [b94_overlapping_verification](../src/images.rs), [b94_project_assets](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/workspace.rs) |
+| [B95](#b95) | [INN 이미지 미리보기 캐시](implementation/b95.md) | [previewCache · source](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/previewCache.ts), [loadPreview · inlineImagePlugin](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/inlineImageView.ts), [getFileContent · handleFileCleared](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte) | [동시 요청과 용량](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/frontmatter.test.mjs), [check_find_and_images](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_editor.py), [late_image](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_dialogs.py), [문서](../src/tests.rs) |
+| [B96](#b96) | [테마 템플릿과 정적 에셋](implementation/b96.md) | [Theme::load · load_templates](../src/theme.rs), [serve](../src/theme/assets.rs), [validator · stream_body](../src/files.rs), [theme_policy](../src/web.rs), [scan](../src/reload.rs) | [b96_theme_assets](../src/tests.rs) |
+| [B97](#b97) | [실시간 월드와 방별 상태 저장](implementation/b97.md) | [World::connect · session](../src/world.rs), [Engine::run](../src/world/runtime.rs), [Room::tick · act](../src/world/legacy.rs), [Database::load · Writer::submit](../src/world/persistence.rs) | [b97_room_state](../src/world/legacy/tests.rs), [정상 종료 응답](../tools/test_atmosphere.py), [WebSocket](../tools/test_world.py), [동시 접속과 전송량 측정](../tools/benchmark_world.py) |
+| [B98](#b98) | [테마별 Lua 상호작용 규칙](implementation/b98.md) | [Script::load · effect](../src/world/legacy/rules.rs), [Script::command · tick](../src/world/scripted/lua.rs), [world.lua](../themes/courtyard/server/world.lua) | [b98_theme_rules](../src/world/legacy/rules.rs) |
+| [B99](#b99) | [비 오는 옥상 예제](implementation/b99.md) | [설정](../examples/world/config.toml), [홈](../themes/courtyard/templates/home.html), [connect · update](../themes/courtyard/assets/garden.js), [world.toml](../themes/courtyard/world.toml), [scene](../themes/courtyard/assets/scene.js) | [b99_courtyard](../src/tests.rs), [두 창과 재시작](../tools/test_world.py) |
+| [B100](#b100) | [월드 전송 최적화와 블로그 저장 분리](implementation/b100.md) | [릴리스 설정](../Cargo.toml), [Pending::begin](../src/world.rs), [Input::binary · Room::tick](../src/world/legacy.rs), [Room::welcome · publish](../src/world/legacy/wire.rs), [Database::open · Writer::start](../src/world/persistence.rs), [copy_world_state](../src/storage.rs), [gardenCodec · advanceWorld](../themes/courtyard/assets/world.js) | [b100_motion · b100_storage · b100_slow_receiver](../src/world/legacy/tests.rs), [잠금과 재시작](../tools/test_world.py), [서버 계측](../src/tests/world_meter.rs), [부하 비교](../tools/benchmark_world.py) |
+| [B101](#b101) | [테마별 월드 패킷과 게임 규칙](implementation/b101.md) | [Settings::prepare · client](../src/world.rs), [Schema::parse · command](../src/world/schema.rs), [Room::advance](../src/world/scripted.rs), [limit · Script::invoke](../src/world/scripted/lua.rs), [State::finish · snapshot](../src/world/scripted/state.rs), [frame](../src/world/scripted/wire.rs), [WorldCodec](../src/world/client.js), [옥상 규칙](../themes/courtyard/server/world.lua) | [b101_input_and_sparse_delta · b101_sidewalk_idle_rejoin](../src/world/scripted/tests.rs), [3차원 테마 교차 검증](../tools/test_world_schema.py), [브라우저](../tools/test_world.py), [계측](../tools/benchmark_world.py) |
+| [B102](#b102) | [사거리에서 시작하는 2.5D 마을 테마](implementation/b102.md) | [설정](../examples/sidewalk/config.toml), [홈](../themes/sidewalk/templates/home.html), [world.toml](../themes/sidewalk/world.toml), [lot · command · tick](../themes/sidewalk/server/world.lua), [connect · walk](../themes/sidewalk/assets/town.js), [createScene · draw](../themes/sidewalk/assets/scene.js), [walker](../themes/sidewalk/assets/walker.js) | [b102_sidewalk · check_world_blog](../src/tests.rs), [장시간 대기 후 재입장](../src/world/scripted/tests.rs), [idle_rejoin · 두 방문자와 충돌·접속 검증](../tools/test_sidewalk.py) |
+| [B103](#b103) | [한빛동 건물 출입과 실내 이동](implementation/b103.md) | [building · furnish · surface · inside](../themes/sidewalk/server/world.lua), [layoutOf · route](../themes/sidewalk/assets/streets.js), [nextStep · arrived](../themes/sidewalk/assets/town.js), [prepareInterior · drawInteriorFloor](../themes/sidewalk/assets/interior.js), [createScene](../themes/sidewalk/assets/scene.js) | [building · all_entrances](../tools/test_town.py), [check_world_blog](../src/tests.rs) |
+| [B104](#b104) | [차량 탑승과 운전](implementation/b104.md) | [차량과 명령](../themes/sidewalk/world.toml), [seat · integrate · roadClear · dismount](../themes/sidewalk/server/world.lua), [steer · use](../themes/sidewalk/assets/town.js), [advanceCar · drawCar](../themes/sidewalk/assets/vehicle.js) | [driving · touch · all_entrances](../tools/test_town.py), [check_world_blog](../src/tests.rs) |
+| [B105](#b105) | [미니맵과 전체 지도](implementation/b105.md) | [홈](../themes/sidewalk/templates/home.html), [toggleMap](../themes/sidewalk/assets/town.js), [createMinimap · base](../themes/sidewalk/assets/minimap.js), [draw](../themes/sidewalk/assets/scene.js), [표시 규칙](../themes/sidewalk/assets/town.css) | [map_view · building · touch](../tools/test_town.py), [check_world_blog](../src/tests.rs) |
+| [B106](#b106) | [걸음과 달리기 애니메이션](implementation/b106.md) | [command · movementSpeed · place · tick](../themes/sidewalk/server/world.lua), [reset · walk · nextStep](../themes/sidewalk/assets/town.js), [stature · animateWalker · stride · transferWeight · skeleton](../themes/sidewalk/assets/gait.js), [pose · walker](../themes/sidewalk/assets/walker.js), [draw](../themes/sidewalk/assets/scene.js) | [b106_sidewalk_momentum](../src/world/scripted/tests.rs), [STATURE · STRIDES · movement · momentum · tap_and_observe](../tools/test_walk.py), [건물과 차량 진입](../tools/test_town.py) |
+| [B107](#b107) | [마을 실시간 채팅](implementation/b107.md) | [Layout::read_text · Schema::command](../src/world/schema.rs), [fields · api](../src/world/scripted/lua.rs), [WorldCodec](../src/world/client.js), [say · chat](../themes/sidewalk/world.toml), [command](../themes/sidewalk/server/world.lua), [채팅 영역](../themes/sidewalk/templates/home.html), [send · 키 입력](../themes/sidewalk/assets/town.js), [createChat · activate · post · deactivate · receive · paint](../themes/sidewalk/assets/chat.js), [표시 규칙](../themes/sidewalk/assets/hud.css) | [b107_bounded_text_layout · b107_sidewalk_chat](../src/world/scripted/tests.rs), [check_chat · wire_chat · CHAT_BURST](../tools/test_atmosphere.py), [100명 채팅과 퇴장](../tools/test_sidewalk.py), [board_red](../tools/test_town.py) |
+| [B108](#b108) | [같은 거리에서 건물 내부 보기](implementation/b108.md) | [door · doorway](../themes/sidewalk/server/breach.lua), [camera · draw](../themes/sidewalk/assets/scene.js), [prepareInterior · drawInteriorFloor](../themes/sidewalk/assets/interior.js), [shelter](../themes/sidewalk/assets/air.js) | [check_inside](../tools/test_atmosphere.py), [building · all_entrances](../tools/test_town.py) |
+| [B109](#b109) | [마을 시계와 낮밤 조명](implementation/b109.md) | [updateSky · join · tick](../themes/sidewalk/server/world.lua), [entity.sky](../themes/sidewalk/world.toml), [createSky · sampleSky · clockLabel](../themes/sidewalk/assets/sky.js), [nextClock](../themes/sidewalk/assets/scene.js), [nightGround · drawObject · wash](../themes/sidewalk/assets/lighting.js), [render](../themes/sidewalk/assets/town.js) | [b109_b110_sidewalk_sky](../src/world/scripted/tests.rs), [CLOCK · check_day · transition](../tools/test_atmosphere.py), [idle_rejoin](../tools/test_sidewalk.py) |
+| [B110](#b110) | [날씨 강도와 비·눈의 지면 효과](implementation/b110.md) | [forecast · updateSky](../themes/sidewalk/server/world.lua), [sampleSky](../themes/sidewalk/assets/sky.js), [groundWeather](../themes/sidewalk/assets/surfaces.js), [createAir · flash](../themes/sidewalk/assets/air.js), [frostedSprite](../themes/sidewalk/assets/lighting.js), [drawCar](../themes/sidewalk/assets/vehicle.js), [render](../themes/sidewalk/assets/town.js), [paintAir](../themes/sidewalk/assets/scene.js) | [b109_b110_sidewalk_sky](../src/world/scripted/tests.rs), [check_day · check_inside · check_precipitation · AIR_MOTION · transition · EFFECTS](../tools/test_atmosphere.py), [발자국 좌표](../tools/test_walk.py) |
+| [B111](#b111) | [물자 줍기와 가방 공유](implementation/b111.md) | [supply · take · drop · equip · upkeep](../themes/sidewalk/server/world.lua), [paintSupply · countOf](../themes/sidewalk/assets/survival/items.js), [prompt · run](../themes/sidewalk/assets/survival/field.js), [bag](../themes/sidewalk/assets/survival/hud.js) | [b111_shared_goods_and_restock · b111_drop_pool_backpressure](../src/world/scripted/tests/survival.rs), [inventory · consumables](../tools/test_survival.py), [partners](../tools/test_gameplay.py), [street_plans · follow · all_entrances](../tools/test_town.py) |
+| [B112](#b112) | [좀비의 추적과 근접 공격](implementation/b112.md) | [spawn · think · pursue · bite · survival.drive](../themes/sidewalk/server/world.lua), [enemy · step](../themes/sidewalk/assets/survival/field.js), [drawInfected · collapsed](../themes/sidewalk/assets/survival/infected.js) | [b112_b113_melee_and_sleep · b112_crowd_around_radio · b112_vehicle_contact_spares_people](../src/world/scripted/tests/survival.rs), [combat](../tools/test_survival.py), [encounter](../tools/test_gameplay.py) |
+| [B113](#b113) | [맨손과 방망이 공격, 서로 밀치기](implementation/b113.md) | [choose · fight · contact](../themes/sidewalk/server/encounter.lua), [reaches · recoil · wound](../themes/sidewalk/server/world.lua), [aim](../themes/sidewalk/assets/scene.js), [hold · fight · applyImpact](../themes/sidewalk/assets/survival/field.js), [walker](../themes/sidewalk/assets/walker.js), [impact](../themes/sidewalk/assets/survival/effects.js) | [b113_push_wall_and_immunity](../src/world/scripted/tests/survival.rs), [combat · inventory](../tools/test_survival.py), [partners · encounter · inputs](../tools/test_gameplay.py) |
+| [B114](#b114) | [체력과 기력, 동료 구조와 재시작](implementation/b114.md) | [energy · consume · hurt · aid · recover](../themes/sidewalk/server/world.lua), [targetOf · applyField](../themes/sidewalk/assets/survival/field.js), [rescue · update](../themes/sidewalk/assets/survival/hud.js) | [b114_down_aid_and_recover](../src/world/scripted/tests/survival.rs), [consumables](../tools/test_survival.py), [rescue](../tools/test_gameplay.py) |
+| [B115](#b115) | [비상방송 부품 수집과 송신기 방어](implementation/b115.md) | [syncRadio · signal · wave · broadcast · finishWave · survival.pause](../themes/sidewalk/server/world.lua), [radio · plan](../themes/sidewalk/assets/survival/field.js), [report](../themes/sidewalk/assets/survival/hud.js), [paintRelay](../themes/sidewalk/assets/survival/items.js) | [b115_vacant_during_wave · b115_public_mission_retry_and_reset](../src/world/scripted/tests/survival.rs), [mission](../tools/test_gameplay.py) |
+| [B116](#b116) | [생존 화면과 효과음, 마을 성능 검증](implementation/b116.md) | [render · nextStep · rest](../themes/sidewalk/assets/town.js), [createScene · draw](../themes/sidewalk/assets/scene.js), [createHud](../themes/sidewalk/assets/survival/hud.js), [createEffects](../themes/sidewalk/assets/survival/effects.js), [soundBoard](../themes/sidewalk/assets/survival/sound.js), [markers](../themes/sidewalk/assets/survival/field.js), [indexCar · survival.tick](../themes/sidewalk/server/world.lua) | [b101_sidewalk_idle_rejoin](../src/world/scripted/tests.rs), [b116_hundred_visitors_control_bursts](../src/world/scripted/tests/survival.rs), [layout · inputs · rejoin · reading](../tools/test_gameplay.py), [run](../tools/test_survival_load.py), [benchmark · measured_server](../tools/benchmark_sidewalk.py), [b97_traffic](../src/tests/world_meter.rs), [inspect](../tools/benchmark_sidewalk_browser.py) |
+| [B117](#b117) | [공구함으로 수리하거나 철사 덫 설치하기](implementation/b117.md) | [repair · scatter · trigger · removeSlot](../themes/sidewalk/server/world.lua), [paintSupply](../themes/sidewalk/assets/survival/items.js), [bag](../themes/sidewalk/assets/survival/hud.js), [applyField](../themes/sidewalk/assets/survival/field.js) | [b117_repair_or_set_wire](../src/world/scripted/tests/survival.rs), [mission](../tools/test_gameplay.py) |
+| [B118](#b118) | [조용히 걷기와 소리로 유인하기](implementation/b118.md) | [closest · vehicleSound](../themes/sidewalk/server/hunt.lua), [movementSpeed · honk · survival.tick](../themes/sidewalk/server/world.lua), [skeleton](../themes/sidewalk/assets/gait.js), [toggleStep · honk](../themes/sidewalk/assets/survival/field.js), [nextStep](../themes/sidewalk/assets/town.js) | [b118_footsteps_and_weather](../src/world/scripted/tests/survival.rs), [consumables](../tools/test_survival.py), [diversion · inputs](../tools/test_gameplay.py) |
+| [B119](#b119) | [마을 내 집결 핀과 동료 찾아가기](implementation/b119.md) | [rally · survival.command](../themes/sidewalk/server/world.lua), [createRally · receive · expire · paint](../themes/sidewalk/assets/survival/rally.js), [append](../themes/sidewalk/assets/chat.js), [targetOf · plan](../themes/sidewalk/assets/survival/field.js) | [rally](../tools/test_survival.py), [rally](../tools/test_gameplay.py), [run](../tools/test_survival_load.py) |
+| [B120](#b120) | [가방에서 부족한 물자 찾기](implementation/b120.md) | [bag · navigate](../themes/sidewalk/assets/survival/hud.js), [search · plan](../themes/sidewalk/assets/survival/field.js), [route · findPath](../themes/sidewalk/assets/streets.js), [choose](../themes/sidewalk/assets/scene.js), [nextStep · connect](../themes/sidewalk/assets/town.js) | [scout](../tools/test_gameplay.py), [all_entrances](../tools/test_town.py) |
+| [B121](#b121) | [비상방송 성공 후 보급 경로 순환](implementation/b121.md) | [lot · deliver · broadcast](../themes/sidewalk/server/world.lua), [sync · targetOf](../themes/sidewalk/assets/survival/field.js), [destination](../themes/sidewalk/assets/survival/hud.js) | [b115_public_mission_retry_and_reset](../src/world/scripted/tests/survival.rs), [gather · defend · tour](../tools/test_radio_routes.py) |
+| [B122](#b122) | [한빛동 양손 방망이와 타격 판정](implementation/b122.md) | [combatMotion · weaponRig · solve](../themes/sidewalk/assets/combat.js), [pose](../themes/sidewalk/assets/walker.js), [fight · contact](../themes/sidewalk/server/encounter.lua) | [b122_delayed_hit_rechecks_range_and_spares_bat](../src/world/scripted/tests/survival/outbreak.rs), [rig](../tools/test_outbreak.py) |
+| [B123](#b123) | [한빛동 부위별 부상과 상처 치료](implementation/b123.md) | [injure · chart · dress · tick](../themes/sidewalk/server/wounds.lua), [healthPanel](../themes/sidewalk/assets/survival/health.js), [stride](../themes/sidewalk/assets/gait.js) | [b123_anatomy_bleeding_dress_and_body_recovery](../src/world/scripted/tests/survival/outbreak.rs), [health · rest · driving](../tools/test_outbreak.py) |
+| [B124](#b124) | [한빛동 좀비 감염과 백신 운반자](implementation/b124.md) | [spawn · wound · scatter · aid](../themes/sidewalk/server/world.lua), [injure · cure · sync](../themes/sidewalk/server/wounds.lua), [search · plan](../themes/sidewalk/assets/survival/field.js) | [b124_probability_pickup_and_vaccine_does_not_clean_wounds](../src/world/scripted/tests/survival/outbreak.rs), [b123_b124_infection_boundaries_and_injury_penalties](../src/world/scripted/tests/survival/outbreak.rs), [health · driving](../tools/test_outbreak.py) |
+| [B125](#b125) | [한빛동 창문 파손과 실내 추격](implementation/b125.md) | [cross · indoor · jump · land](../themes/sidewalk/server/breach.lua), [think](../themes/sidewalk/server/world.lua), [updatePane · paintWindow](../themes/sidewalk/assets/survival/breach.js) | [b125_all_window_approaches_and_interior_routes](../src/world/scripted/tests/survival/outbreak.rs), [breach · fence](../tools/test_outbreak.py) |
+| [B126](#b126) | [한빛동 공격 속도와 밀치기, 균형과 일어서기](implementation/b126.md) | [commit · contact · topple · shove · tick](../themes/sidewalk/server/encounter.lua), [movementSpeed · recoil](../themes/sidewalk/server/world.lua), [combatMotion](../themes/sidewalk/assets/combat.js), [fallPose · collapsed · markCollapse](../themes/sidewalk/assets/survival/infected.js), [survivorPalette](../themes/sidewalk/assets/walker.js) | [b126_stride_and_eight_directions · b126_push_trips_and_rises · b126_infected_retains_pursuit_until_balance_fails](../src/world/scripted/tests/survival/realism.rs), [trips · pace](../tools/test_realism.py), [rig](../tools/test_outbreak.py) |
+| [B127](#b127) | [한빛동 좀비의 손아귀에서 벗어나기와 물림](implementation/b127.md) | [attack · grab · hold · release](../themes/sidewalk/server/encounter.lua), [injure](../themes/sidewalk/server/wounds.lua), [run · sync](../themes/sidewalk/assets/survival/field.js), [stance · key](../themes/sidewalk/assets/survival/hud.js) | [b127_grip_escapes_and_no_attack · b127_scratch_grip_pause_and_bite · b127_ally_can_break_hold · b127_ally_rescue_cannot_replay_a_cancelled_swing · b127_grip_keeps_thinking_after_hearing_expires](../src/world/scripted/tests/survival/realism.rs), [grip · nails](../tools/test_realism.py) |
+| [B128](#b128) | [한빛동 좀비가 기억하는 추격 대상](implementation/b128.md) | [remember · valid · closest · free](../themes/sidewalk/server/hunt.lua), [think · pursue · wake · provoke](../themes/sidewalk/server/world.lua) | [b128_memory_is_not_hearing · b128_first_contact_without_a_footstep · b128_shoving_without_footsteps_draws_pursuit](../src/world/scripted/tests/survival/realism.rs), [diversion](../tools/test_gameplay.py) |
+| [B129](#b129) | [한빛동 낮은 담과 울타리 넘기, 창문 깨고 통과하기](implementation/b129.md) | [nearWindow · railLanding · crossPlayer · finish](../themes/sidewalk/server/breach.lua), [crossingAt](../themes/sidewalk/assets/survival/passage.js), [closeMotion · tuckLegs](../themes/sidewalk/assets/combat.js) | [b129_fence_both_sides_and_blocked_landing · b129_every_window_smash_enter_and_leave · b129_bare_hands_and_window_traffic](../src/world/scripted/tests/survival/realism.rs), [crossing](../tools/test_realism.py) |
+| [B130](#b130) | [한빛동 감염 사망과 좀비로 변한 생존자](implementation/b130.md) | [collapse · recover](../themes/sidewalk/server/world.lua), [turn · sweep · retire](../themes/sidewalk/server/hunt.lua), [enemy · remains](../themes/sidewalk/assets/survival/field.js), [drawInfected](../themes/sidewalk/assets/survival/infected.js), [world.max_entities](../src/world/scripted/lua.rs) | [b130_own_body_survives_restart_and_stalks · b130_last_departure_in_full_pursuit · b130_full_room_replaces_and_expires_only_turned_bodies](../src/world/scripted/tests/survival/realism.rs), [turn](../tools/test_realism.py), [--turns](../tools/test_survival_load.py) |
+| [B131](#b131) | [한빛동에서 좀비에게 붙잡힌 채 움직이기](implementation/b131.md) | [grab · hold · release](../themes/sidewalk/server/encounter.lua), [movementSpeed · tick · survival.drag](../themes/sidewalk/server/world.lua), [interrupt · walk](../themes/sidewalk/assets/town.js) | [b131_drag_does_not_break_grip](../src/world/scripted/tests/survival/realism.rs), [grip](../tools/test_realism.py) |
+| [B132](#b132) | [한빛동 기본 달리기와 전력질주](implementation/b132.md) | [sprint · walk · steer](../themes/sidewalk/assets/town.js), [movementSpeed · energy · exert · tick](../themes/sidewalk/server/world.lua), [animateWalker](../themes/sidewalk/assets/gait.js), [update](../themes/sidewalk/assets/survival/hud.js) | [b132_sprint_spends_and_requires_release](../src/world/scripted/tests/survival/realism.rs), [sprint · pace](../tools/test_realism.py), [thumb](../tools/test_street.py), [movement](../tools/test_walk.py) |
+| [B133](#b133) | [한빛동 좀비의 배회와 시간 동기화](implementation/b133.md) | [plan · sample · pursue](../themes/sidewalk/server/hunt.lua), [updateSky · think · publish](../themes/sidewalk/server/world.lua), [enemy · wanderOffset · step](../themes/sidewalk/assets/survival/field.js), [idleInterval](../themes/sidewalk/assets/scene.js) | [b133_wandering_matches_the_clock_wrap · b133_starting_lanes_have_clear_shoulders](../src/world/scripted/tests/survival/realism.rs), [wander](../tools/test_street.py), [inspect](../tools/benchmark_sidewalk_browser.py) |
+| [B134](#b134) | [한빛동 문 열기와 닫기, 거리에 이어진 건물](implementation/b134.md) | [door · doorway · giveWay · cross](../themes/sidewalk/server/breach.lua), [surface · reaches · tick](../themes/sidewalk/server/world.lua), [route · acrossDoor](../themes/sidewalk/assets/streets.js), [drawDoor · sightline](../themes/sidewalk/assets/doors.js), [draw · hit](../themes/sidewalk/assets/scene.js), [nextStep · use](../themes/sidewalk/assets/town.js), [paint · shelter](../themes/sidewalk/assets/air.js) | [b134_](../src/world/scripted/tests/survival/realism.rs), [doors · pointer · cancel · forced_entry](../tools/test_street.py), [door_crowd](../tools/test_survival.py), [all_entrances](../tools/test_town.py), [breach](../tools/test_outbreak.py), [check_inside](../tools/test_atmosphere.py) |
+| [B135](#b135) | [한빛동 창문과 출입구 배치](implementation/b135.md) | [layoutOf](../themes/sidewalk/assets/streets.js), [paneOf · paintWindow](../themes/sidewalk/assets/survival/breach.js), [elevations](../themes/sidewalk/assets/facade.js), [building · storefront](../themes/sidewalk/assets/buildings.js), [windows](../themes/sidewalk/assets/lighting.js), [drawCutWall](../themes/sidewalk/assets/interior.js), [advanceDoor · drawThreshold](../themes/sidewalk/assets/doors.js) | [check · crowded](../tools/test_depth.py), [testDepth](../tools/test_depth.js), [watchCrowd · doorBetween](../tools/test_depth_crowd.js), [doors](../tools/test_street.py), [breach](../tools/test_outbreak.py) |
+| [B136](#b136) | [한빛동에서 겹쳐 보이는 물체와 클릭 순서](implementation/b136.md) | [draw · hit](../themes/sidewalk/assets/scene.js), [span · depthAt · overlapsCorner · depthPass](../themes/sidewalk/assets/depth.js), [prepareInterior](../themes/sidewalk/assets/interior.js), [hitDoor](../themes/sidewalk/assets/doors.js), [coversCar · hitCar](../themes/sidewalk/assets/vehicle.js), [composite](../themes/sidewalk/assets/projection.js), [leadMarker](../themes/sidewalk/assets/walker.js), [hit](../themes/sidewalk/assets/survival/field.js) | [check](../tools/test_depth.py), [testDepth](../tools/test_depth.js), [pointer](../tools/test_street.py), [building · driving](../tools/test_town.py), [브라우저 부하 검사](../tools/benchmark_sidewalk_browser.py) |
+| [B137](#b137) | [좀비가 정면의 생존자를 발견하는 조건](implementation/b137.md) | [think · halt](../themes/sidewalk/server/world.lua), [closest · sees · gaze](../themes/sidewalk/server/hunt.lua), [visible · opening · intersects](../themes/sidewalk/server/breach.lua), [step](../themes/sidewalk/assets/survival/field.js) | [b137](../src/world/scripted/tests/survival/predation.rs), [sight](../tools/test_predation.py), [radio_trip](../src/world/scripted/tests/survival.rs), [mission](../tools/test_gameplay.py), [부하 검사](../tools/test_survival_load.py) |
+| [B138](#b138) | [손톱에 의한 감염과 상처 구분](implementation/b138.md) | [attack · hold](../themes/sidewalk/server/encounter.lua), [hurt](../themes/sidewalk/server/world.lua), [injure · sync · cure](../themes/sidewalk/server/wounds.lua), [applyField](../themes/sidewalk/assets/survival/field.js) | [b138](../src/world/scripted/tests/survival/predation.rs), [transmission](../tools/test_predation.py), [nails](../tools/test_realism.py), [health](../tools/test_outbreak.py) |
+| [B139](#b139) | [넘어진 좀비의 자세와 클릭 범위](implementation/b139.md) | [shove](../themes/sidewalk/server/encounter.lua), [sweep](../themes/sidewalk/server/hunt.lua), [markCollapse · fallPose · floorHit](../themes/sidewalk/assets/survival/fall.js), [collapsed · drawHead](../themes/sidewalk/assets/survival/infected.js), [enemy · hit](../themes/sidewalk/assets/survival/field.js), [addActor](../themes/sidewalk/assets/depth.js) | [verifyFloor](../tools/test_predation.js), [finish](../tools/test_predation.py), [testDepth](../tools/test_depth.js), [rig](../tools/test_outbreak.py) |
+| [B140](#b140) | [누운 좀비 밟기와 양손 내려치기](implementation/b140.md) | [fight · low · contact](../themes/sidewalk/server/encounter.lua), [wound](../themes/sidewalk/server/world.lua), [wind · applyImpact](../themes/sidewalk/assets/survival/field.js), [combatMotion · weaponRig](../themes/sidewalk/assets/combat.js), [skeleton](../themes/sidewalk/assets/gait.js), [walker · paintContact](../themes/sidewalk/assets/walker.js), [draw](../themes/sidewalk/assets/scene.js), [impact](../themes/sidewalk/assets/survival/effects.js), [play](../themes/sidewalk/assets/survival/sound.js) | [b140](../src/world/scripted/tests/survival/predation.rs), [finish · poses](../tools/test_predation.py), [verifyFloor](../tools/test_predation.js), [testDepth](../tools/test_depth.js) |
+| [B141](#b141) | [뒤쪽을 향해 돌아서며 공격하기](implementation/b141.md) | [fight · wind · applyImpact](../themes/sidewalk/assets/survival/field.js), [prepareStrike · steerStrike · pivotFeet · animateWalker](../themes/sidewalk/assets/gait.js), [weaponRig](../themes/sidewalk/assets/combat.js), [walker · crowdTile](../themes/sidewalk/assets/walker.js) | [senses](../tools/test_senses.js), [run](../tools/test_senses.py), [rig](../tools/test_outbreak.py) |
+| [B142](#b142) | [해와 가로등에 따라 달라지는 그림자](implementation/b142.md) | [draw](../themes/sidewalk/assets/scene.js), [streetShadows · sunCast · castBody](../themes/sidewalk/assets/shadows.js), [lamp](../themes/sidewalk/assets/lighting.js), [contactShade](../themes/sidewalk/assets/projection.js), [carShadow](../themes/sidewalk/assets/vehicle.js), [shadow](../themes/sidewalk/assets/terrain.js) | [senses](../tools/test_senses.js), [check · crowded](../tools/test_depth.py), [inspect](../tools/benchmark_sidewalk_browser.py) |
+| [B143](#b143) | [거리와 문에 따라 들리는 좀비와 타격음](implementation/b143.md) | [soundBoard](../themes/sidewalk/assets/survival/sound.js), [synthesize · throat](../themes/sidewalk/assets/survival/foley.js), [acoustics · locate · update](../themes/sidewalk/assets/survival/acoustics.js), [cue · swish · applyImpact · frame](../themes/sidewalk/assets/survival/field.js), [updatePane](../themes/sidewalk/assets/survival/breach.js) | [run](../tools/test_senses.py), [testSpatial](../tools/test_senses.js), [partners · reading](../tools/test_gameplay.py) |
+| [B144](#b144) | [좀비가 타격과 유리 파손 소리를 좇는 조건](implementation/b144.md) | [fight · contact](../themes/sidewalk/server/encounter.lua), [glassHit · finish · doorway · cross](../themes/sidewalk/server/breach.lua), [sound · listen · closest](../themes/sidewalk/server/hunt.lua), [contactSound · think · survival.tick](../themes/sidewalk/server/world.lua) | [b144_impact_not_windup_and_origin_before_recoil 외 5건](../src/world/scripted/tests/survival/senses.rs), [b118_footsteps_and_weather](../src/world/scripted/tests/survival.rs), [run](../tools/test_senses.py), [run](../tools/test_survival_load.py) |
+| [B145](#b145) | [역방향 프록시 뒤의 방문자 IP와 지도](implementation/b145.md) | [Config::load](../src/main.rs), [count_view](../src/web.rs), [Settings::validate · client_ip · forwarded](../src/visit_proxy.rs), [geoip::open · snapshot](../src/storage/geoip.rs), [Store::record](../src/storage/visits.rs) | [주소 판별과 HTTP·SQLite 검증](../src/tests/visit_proxy.rs), [Linux 위치 DB 검사](../src/storage/geoip.rs) |
+| [B146](#b146) | [최근 24시간의 국가별 지도와 접속지 상세](implementation/b146.md) | [VisitorPanel.load](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/visits/VisitorPanel.svelte), [read_report](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/visitor_report.py), [VisitMap.center](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/visits/VisitMap.svelte), [countryView · clusterPoints · visibleArc](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/visits/visitGeometry.ts), [network · drawTrails](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/visits/trails.ts), [visit_map::start](../src/visit_map.rs) | [조회와 대표점](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/test_visits.py), [지도 경계와 경로](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/visit-map.test.mjs), [실행 화면](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_visits.py) |
+| [B147](#b147) | [방문 직전 사이트와 유입 경로별 기록](implementation/b147.md) | [count_view · referrer](../src/web.rs), [initialize · Store::record](../src/storage/visits.rs), [read_report](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/visitor_report.py), [VisitTable](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/visits/VisitTable.svelte) | [HTTP와 저장 범위](../src/tests/referrer.rs), [구버전과 필터](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/test_visits.py), [유입 경로 선택](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_visits.py) |
+| [B148](#b148) | [텔레그램으로 보호 글 열람 알림 받기](implementation/b148.md) | [Config::check](../src/main.rs), [routers_with_accounts · article](../src/web.rs), [Notifications::open · Notifications::read](../src/notifications.rs), [Sender::run](../src/notifications/delivery.rs) | [설정과 모의 Telegram 서버](../src/tests/community/telegram.rs) |
+| [B149](#b149) | [한빛동 홈의 서버 접속 버튼](implementation/b149.md) | [home.html](../themes/sidewalk/templates/home.html), [mount · lobby](../themes/sidewalk/assets/join.js), [enter · connect · backToLobby](../themes/sidewalk/assets/town.js), [미리보기](../themes/sidewalk/assets/site.css) | [b102_sidewalk](../src/tests.rs), [b149_manual_join](../tools/test_sidewalk.py), [읽기 화면 분리](../tools/test_gameplay.py) |
+| [B150](#b150) | [대한민국 시군구와 읍·면·동 방문 지도](implementation/b150.md) | INN 방문 통계 → 대한민국 · [VisitMap.zoomDistrict · loadTowns](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/visits/VisitMap.svelte), [detailLevel · townsInView · mapNames](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/visits/korea.ts), [KoreaCredit](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/visits/KoreaCredit.svelte), [build](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tools/visit_korea.py) | [전국 도형과 확대](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/visit-map.test.mjs), [b150_korean_map](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_visits.py) |
+| [B151](#b151) | [INN에서 텔레그램과 웹훅 알림 설정하기](implementation/b151.md) | INN 알림 설정 → [submit · run](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/notifications/NotificationPanel.svelte), [manage](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/notifications.py) → [POST /notifications/{request}](../src/web.rs), [Notifications::apply](../src/notifications/manage.rs), [save](../src/notifications/store.rs), [Fields::body](../src/notifications/template.rs), [Sender::deliver](../src/notifications/delivery.rs) | [설정과 전송](../src/tests/community/notifications.rs), [양식](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/notifications.test.mjs), [Windows 앱](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_notifications.py) |
 
 ## B01
 
@@ -158,7 +221,7 @@
 
 ## B11
 
-연결 상대 IP로 추정한 국가와 도시별로 HTML 조회 수를 집계합니다. 기본값은 IP 원문을 저장하지 않으며 누적치는 로컬 관리 화면의 `GET /`에서 확인합니다. [B74](#b74)에서 상세 기록을 별도로 켤 수 있습니다.
+연결 상대 IP 또는 [신뢰한 프록시](#b145)가 전달한 IP를 기준으로 국가와 도시별 HTML 조회 수를 집계합니다. 기본값은 IP 원문을 저장하지 않으며 누적치는 로컬 관리 화면의 `GET /`에서 확인합니다. [B74](#b74)에서 상세 기록을 별도로 켤 수 있습니다.
 
 ## B12
 
@@ -350,7 +413,7 @@ INN에서 새 Hugo 이미지를 `/글경로.md/파일명`으로 첨부합니다.
 
 ## B59
 
-INN에서 이미지를 누르면 해당 위치의 대체 문구, 설명, 너비, 최대 너비와 정렬을 편집하고 파일을 교체하거나 본문에서 제거할 수 있습니다. `/blog/{글 경로}/`와 `/projects/{프로젝트 경로}/`는 열람을 허용한 경우에만 이미지를 렌더링합니다. Hugo 테마와 이미지 플러그인도 설명과 배치 문법을 인식합니다. SSH Hugo의 미사용 이미지 정리는 기본값이 꺼져 있으며 글 전용 폴더로 한정합니다.
+INN 편집 모드에서 이미지에 마우스를 올리고 원문 버튼 옆 **이미지 속성 편집**을 누르면 해당 위치의 대체 문구, 설명, 너비, 최대 너비와 정렬을 편집하고 파일을 교체하거나 본문에서 제거할 수 있습니다. `/blog/{글 경로}/`와 `/projects/{프로젝트 경로}/`는 열람을 허용한 경우에만 이미지를 렌더링합니다. Hugo 테마와 이미지 플러그인도 설명과 배치 문법을 인식합니다. SSH Hugo의 미사용 이미지 정리는 기본값이 꺼져 있으며 글 전용 폴더로 한정합니다.
 
 ## B60
 
@@ -410,7 +473,7 @@ innk는 [공개 범위 메뉴](#b80)에서 YAML의 `visibility`를 바꾸고, �
 
 ## B74
 
-innk에서 왼쪽 방문 통계 버튼을 누르면 접속 국가와 도시 지도, 고유 IP 수, 페이지·본문 조회 수와 방문 기록을 확인합니다. 처음에는 최근 7일을 표시하며 전체 기간과 과거 글별·지역별 누적치도 볼 수 있습니다. IP와 경로 수집은 기본으로 꺼져 있고 켜면 서버의 SQLite에 만료 없이 남습니다.
+innk에서 왼쪽 방문 통계 버튼을 누르면 접속 국가와 도시 지도, 고유 IP 수, 페이지·본문 조회 수와 방문 기록을 확인합니다. 처음에는 최근 24시간을 표시하며 전체 기간과 과거 글별·지역별 누적치도 볼 수 있습니다. IP와 경로 수집은 기본으로 꺼져 있고 켜면 서버의 SQLite에 만료 없이 남습니다.
 
 ## B75
 
@@ -468,8 +531,260 @@ Windows용 INN이 SSH 연결을 시작할 때 서버와 ECDH 방식으로 키를
 
 INN에서 innk 글에 붙여넣은 이미지는 `글이름.assets/` 또는 `index.md` 옆의 `images/`에 저장합니다. 글을 옮기거나 이름을 바꾸면 전용 폴더와 본문 링크도 따라갑니다. 교체·제거 후 저장할 때 마지막 참조가 사라진 첨부를 정리하며 같은 편집 화면에서 실행 취소하면 복원할 수 있습니다. 글을 삭제할 때는 전용 폴더에 다른 글이나 알 수 없는 파일이 없는지 먼저 확인합니다.
 
+## B89
+
+다른 PC에서 저장한 SSH 비밀번호를 읽을 수 없어도 INN 연결 목록을 열 수 있습니다. 해당 서버를 선택하면 연결 수정 화면에서 비밀번호를 다시 입력할 수 있습니다.
+
+## B90
+
+INN 탐색기에서 Ctrl·Shift 또는 박스로 글과 폴더를 선택해 한 번에 옮기거나 삭제합니다. 왼쪽 들여쓰기와 파일명 오른쪽 여백에서 박스 선택을 시작할 수 있습니다. 폴더를 선택하면 나중에 펼친 하위 항목도 함께 표시하며 작업은 상위 폴더에 한 번만 적용합니다.
+
+## B91
+
+Linux에서 사이트 폴더별로 `innk start`, `status`, `restart`, `stop`을 사용합니다. 중복 실행을 막고 재시작 전 설정을 검증하며 비정상 종료한 웹 서버를 자동 복구합니다. INN은 사이트 내부의 `.innk.sock`으로 상태 확인과 재시작을 요청합니다.
+
+## B92
+
+innk 탐색기에서 일반 글과 프로젝트 소개를 별도 섹션으로 표시합니다. `project/`는 블로그 글이며 `projects/`만 프로젝트로 분류합니다.
+
+## B93
+
+innk 사이트를 열고 사이드바의 댓글·방명록 버튼을 누르면 관리 탭에서 목록 조회, 개별 삭제, 계정 차단·해제와 작성 내역 전체 삭제를 할 수 있습니다. 보호 댓글은 내용을 전달하지 않습니다.
+
+## B94
+
+글과 프로젝트의 UUID로 이미지 주소를 유지합니다. 공개 이미지에만 ETag 재검증을 적용하고 비공개·보호 이미지 전용 쿠키는 마지막 정상 요청부터 30분간 유효합니다. INN에서 새 글의 첨부 경로가 기존 파일이나 폴더와 겹치면 생성을 중단합니다.
+
+## B95
+
+INN은 현재 글의 첨부 미리보기를 메모리에 보관합니다. 동일한 파일을 여러 번 삽입하거나 원문을 펼치거나 읽기와 편집을 전환할 때 같은 결과를 사용합니다. 다른 글로 전환하거나 다시 읽으면 비웁니다.
+
+## B96
+
+`templates/` 안의 화면과 부분 템플릿, `theme.toml`의 options를 지원합니다. 선택한 테마의 공개 폴더만 `/assets/`로 제공하며 ETag와 gzip을 사용합니다.
+
+## B97
+
+`[world]`를 켜면 허용한 방의 `/_world/{room}`에서 익명 접속과 안전한 종료, 입력량과 정원 제한, 틱 진행과 테마별 상태 저장을 담당합니다. 정상적으로 나갈 때는 접속 자리를 비우고 종료 코드와 사유를 돌려줍니다. `world.toml`이 없는 테마에는 기존 이동·공격·체력·부활·배치를 제공합니다. `tools/benchmark_world.py`로 방 수와 인원에 따른 서버 송수신량과 글 응답 시간을 측정합니다.
+
+## B98
+
+운영자가 `allow_scripts`를 켜면 테마의 `server/world.lua`를 읽습니다. 기존 테마는 피해량과 흔적 종류·수명을 반환하고, [B101](#b101) 테마는 입장·입력·시간 경과·퇴장 규칙을 등록합니다.
+
+## B99
+
+`examples/world/config.toml`로 예제 홈을 실행합니다. 두 방문자가 옥상에서 움직이고 꽃을 심거나 서로 물을 튀길 수 있습니다. 글 화면은 기본 테마를 사용합니다.
+
+## B100
+
+월드 소켓을 전용 스레드에서 처리하고, 변경된 방의 최신 상태를 블로그 DB 옆 `.world.sqlite3` 파일에 모아서 저장합니다. `world.toml`이 없는 테마는 `innk.world.v1`과 JSON을 같은 방에서 사용할 수 있습니다. 옥상의 이동 목표와 도착, 위치 보정 방식은 [B101](#b101)에서도 유지합니다.
+
+## B101
+
+테마가 `world.toml`에 객체·명령·이벤트 필드를 선언하면 `/_world/{room}`에서 `innk.world.v2`로 형식표를 한 번 전달합니다. 이후 `/_world/client.js`와 서버가 같은 번호·자료형으로 명령과 변경분을 주고받습니다. 새 게임은 테마의 선언, Lua 규칙, 화면을 교체하고 서버를 재시작해 적용합니다. 방별 Lua 실행 한도는 대기 중에도 매 호출에 적용하며, 한도를 갱신하는 과정에서 Lua 임시 객체가 쌓이지 않도록 관리합니다.
+
+## B102
+
+`sidewalk` 테마는 홈 `/`에서만 `/_world/town`에 접속합니다. 방문자는 도로, 주택과 상점이 있는 마을을 키보드, 클릭, 터치로 돌아다닙니다. 서버는 한 배치 정보로 부지와 충돌을 관리하고 브라우저는 카메라, 가림과 걷는 동작을 그립니다. 글과 RSS, 프로젝트, 방명록은 기존 콘텐츠 엔진을 사용합니다. [구현 및 지도 편집 방법](implementation/b102.md)
+
+## B103
+
+한빛동에서 건물을 누르면 입구까지 길을 찾아 들어갑니다. 문 가까이에서 E로 열고 닫을 수 있으며 이동은 `/_world/town`에서 보폭마다 검사합니다. [출입문과 추격](implementation/b134.md)
+
+## B104
+
+홈에서 주차된 차를 누르거나 차 옆에서 E를 눌러 운전합니다. W와 S는 전후진, A와 D는 조향, 스페이스는 제동, E는 하차입니다. 터치 운전도 지원합니다. `/_world/town`에서 차마다 운전자 한 명을 배정하고 위치를 공유합니다. 운전자가 연결을 끊으면 차는 그 자리에 멈춥니다.
+
+## B105
+
+미니맵은 `/_world/town`의 도로와 차량을 표시하고 열린 출입구에 다가가면 평면도를 거리 위에 겹칩니다. M이나 지도 터치로 전체 지도를 엽니다.
+
+## B106
+
+홈의 캐릭터는 마을 축척으로 키가 약 1.78m입니다. 실내외 모두 달리기로 출발하며 Shift를 누르면 전력질주합니다. 브라우저가 `/_world/town`에서 받은 위치와 속도로 발을 지면에 고정하고 반대쪽 팔을 흔듭니다. 동작 줄이기 설정에서도 팔다리가 움직입니다.
+
+## B107
+
+홈 왼쪽 아래에 반투명 대화 내역과 입력칸을 고정합니다. Enter나 터치로 입력을 시작하고, Enter 또는 전송 버튼으로 보내면 바로 게임 조작으로 돌아갑니다. `/_world/town`이 접속 번호를 붙이고 최대 240바이트의 메시지를 초당 한 번까지 전달합니다. 메시지는 서버에 저장하지 않습니다.
+
+## B108
+
+`/_world/town`에서 열린 문을 확인하고 입구를 향해 접근하면 외관을 투명하게 하고 그 자리에 1층을 그립니다. 주변 거리와 확대 배율을 유지하고, 입구에서 멀어지면 지붕과 외벽을 다시 그립니다.
+
+## B109
+
+홈 시계는 `/_world/town`에서 받은 기준 시각과 배속으로 진행합니다. 기본 하루는 실제 24분입니다. 시계는 실제 5초마다 게임 시각을 5분 단위로 표시하고 조명은 계속 변합니다. 해가 지면 가로등과 상점, 집 창문과 차 전조등이 밝아집니다.
+
+## B110
+
+서버가 맑음·흐림·비·뇌우·눈과 강도 0~100%를 정합니다. `/_world/town`에 입장하거나 날씨가 바뀔 때 받은 상태를 바탕으로 브라우저가 빗물과 웅덩이, 번개, 쌓이는 눈, 발자국과 바퀴 자국을 그립니다. 멈춰 서 있어도 브라우저 시간에 맞춰 비와 눈이 계속 내립니다. 동작 줄이기에서는 번개 섬광을 생략합니다.
+
+## B111
+
+사거리에서 G로 물자를 줍고 I로 가방을 엽니다. 놓은 물자는 같은 공간에 있는 다른 사람이 주울 수 있습니다. 한 물건을 동시에 주우면 먼저 처리한 한 사람만 얻습니다. [한빛동 홈](http://127.0.0.1:8086/) · `/_world/town` · [구현 및 검증](implementation/b111.md)
+
+## B112
+
+마을에 배치된 좀비 네 종류와 감염으로 변한 생존자가 활동 중인 방문자를 따라갑니다. 공격 예고 없이 가까이서 긁거나 붙잡습니다. 충분히 빠른 차량은 좀비를 칠 수 있습니다. [한빛동 홈](http://127.0.0.1:8086/) · `/_world/town` · [구현 및 검증](implementation/b112.md)
+
+## B113
+
+J로 좀비를 공격하고 Space로 가까운 좀비나 동료를 밀칩니다. 특정 상대는 우클릭으로 고릅니다. 다른 방문자는 밀려나도 체력이 줄지 않고 잠시 연속 밀치기를 피합니다. [한빛동 홈](http://127.0.0.1:8086/) · `/_world/town` · [구현 및 검증](implementation/b113.md)
+
+## B114
+
+1은 상처 처치, 2는 기력 회복, 5는 백신 사용입니다. 쓰러진 동료가 보이면 구조 안내로 구급상자와 동료를 찾고 G로 일으킵니다. 감염이 없으면 3초 뒤 R로 다시 시작할 수도 있습니다. 감염으로 사망하면 동료 구조가 불가능합니다. [한빛동 홈](http://127.0.0.1:8086/) · `/_world/town` · [구현 및 검증](implementation/b114.md)
+
+## B115
+
+한빛슈퍼, 우리약국과 동쪽 정비소에서 부품을 모아 한빛사거리 송신기를 켭니다. 두 무리를 30초간 막아 내면 90초 동안 송신기 주변이 안전해집니다. [한빛동 홈](http://127.0.0.1:8086/) · `/_world/town` · [구현 및 검증](implementation/b115.md)
+
+## B116
+
+홈에서만 상태 표시, 미니맵, 터치 조작과 선택형 효과음을 사용합니다. 글을 읽는 동안 조작을 멈추고 서버는 바뀐 상태를 공유합니다. 글 요청과 마을 전송량을 함께 측정합니다. [한빛동 홈](http://127.0.0.1:8086/) · `/_world/town` · [구현 및 검증](implementation/b116.md)
+
+## B117
+
+공구함 하나로 방망이 내구도를 최대 6 회복하거나 야외에 철사 덫 하나를 설치합니다. 덫은 한 번만 작동하고 주변 좀비 최대 네 마리를 저지합니다. [한빛동 홈](http://127.0.0.1:8086/) · `/_world/town` · [구현 및 검증](implementation/b117.md)
+
+## B118
+
+C로 발소리를 줄이거나 3으로 자명종을 설치합니다. 운전자는 Q로 경적을 울릴 수 있습니다. 밤에는 발소리가 더 멀리 퍼지고 빗속에서는 덜 퍼집니다. [한빛동 홈](http://127.0.0.1:8086/) · `/_world/town` · [구현 및 검증](implementation/b118.md)
+
+## B119
+
+V 또는 채팅 옆 핀으로 마을 안의 위치를 10초간 표시합니다. 동료가 알림을 눌렀을 때만 경로를 찾습니다. 게임 좌표만 사용하며 접속이 끝나면 핀은 사라집니다. [한빛동 홈](http://127.0.0.1:8086/) · `/_world/town` · [구현 및 검증](implementation/b119.md)
+
+## B120
+
+가방에서 없는 물자를 선택하면 같은 바닥이나 거리에서 갈 수 있는 건물로 이동해 줍습니다. 다른 방문자가 먼저 집으면 멈춥니다. 실내에서는 자동으로 밖에 나가지 않습니다. [한빛동 홈](http://127.0.0.1:8086/) · `/_world/town` · [구현 및 검증](implementation/b120.md)
+
+## B121
+
+방송에 성공하고 안전 시간이 끝나면 사거리, 상가 골목, 북쪽 외곽, 남쪽 외곽 순서로 부품 세 개의 위치를 바꿉니다. 실패하면 기존 부품이 유지됩니다. [한빛동 홈](http://127.0.0.1:8086/) · `/_world/town` · [구현 및 검증](implementation/b121.md)
+
+## B122
+
+방망이를 두 손으로 쥐고 준비, 체중 이동, 타격, 복귀를 이어 갑니다. 타격 직전에 상대가 멀어지면 피해와 내구도 소모가 없습니다. [한빛동 홈](http://127.0.0.1:8086/) · `/_world/town` · [구현 및 검증](implementation/b122.md)
+
+## B123
+
+H나 체력 표시를 눌러 머리, 몸통, 양팔과 양다리의 물림·열상·찰과상을 확인합니다. 부위를 골라 구급상자로 치료하거나 1을 눌러 우선 처치합니다. [한빛동 홈](http://127.0.0.1:8086/) · `/_world/town` · [구현 및 검증](implementation/b123.md)
+
+## B124
+
+감염된 뒤 120초 안에 백신을 써야 합니다. 백신 좀비를 쓰러뜨리면 절반의 확률로 백신을 떨어뜨립니다. G로 줍고 5로 사용합니다. [한빛동 홈](http://127.0.0.1:8086/) · `/_world/town` · [구현 및 검증](implementation/b124.md)
+
+## B125
+
+추격 중인 좀비가 낮은 담과 울타리를 넘습니다. 출입문과 창문 상태에 따라 열린 문을 지나거나 닫힌 문과 유리를 부수고 가구를 피해 따라옵니다. [한빛동 홈](http://127.0.0.1:8086/) · `/_world/town` · [구현 및 검증](implementation/b125.md)
+
+## B126
+
+맨손, 방망이, 밀치기의 준비와 복귀 시간이 다릅니다. 연달아 밀리면 좀비와 방문자가 넘어질 수 있습니다. 휘두르는 동안만 보폭을 줄이고 동작이 끝나면 [달리기](implementation/b132.md)를 이어 갑니다. [한빛동 홈](http://127.0.0.1:8086/) · `/_world/town` · [구현 및 검증](implementation/b126.md)
+
+## B127
+
+좀비의 다음 공격 시점은 화면에 표시하지 않습니다. 붙잡히면 천천히 움직일 수 있습니다. Space, 우클릭, 밀치기 버튼을 여러 번 눌러 벗어납니다. 물리면 반드시 감염되고, 손톱 공격은 5% 확률로 감염을 일으킵니다. [한빛동 홈](http://127.0.0.1:8086/) · `/_world/town` · [구현 및 검증](implementation/b127.md)
+
+## B128
+
+C로 조용히 걸으면 들키기 어렵습니다. 이미 따라오는 좀비는 같은 생존자가 28m보다 멀어질 때까지 추격합니다. 자명종으로 잠시 유인할 수 있습니다. [한빛동 홈](http://127.0.0.1:8086/) · `/_world/town` · [구현 및 검증](implementation/b128.md)
+
+## B129
+
+B나 가까운 장애물의 버튼으로 담을 넘거나 창을 깹니다. 맨손으로 유리를 깨면 오른팔을 다칩니다. 깨진 창으로는 양쪽에서 드나들 수 있습니다. [한빛동 홈](http://127.0.0.1:8086/) · `/_world/town` · [구현 및 검증](implementation/b129.md)
+
+## B130
+
+감염된 채 체력이 다하거나 2분이 지나면 캐릭터가 좀비로 변합니다. 4초 뒤 R로 다시 시작해도 이전 몸은 별도 좀비로 남습니다. [한빛동 홈](http://127.0.0.1:8086/) · `/_world/town` · [구현 및 검증](implementation/b130.md)
+
+## B131
+
+좀비에게 붙잡혀도 방향키나 드래그로 천천히 버틸 수 있습니다. 잡은 좀비도 함께 움직입니다. 물리기 전에 여러 번 밀쳐 떼어 내세요. [한빛동 홈](http://127.0.0.1:8086/) · `/_world/town` · [구현 및 검증](implementation/b131.md)
+
+## B132
+
+이동을 시작하면 실내외 모두 바로 달립니다. Shift나 긴 터치 드래그로 기력을 써서 전력질주하고 C로 조용히 걷습니다. [한빛동 홈](http://127.0.0.1:8086/) · `/_world/town` · [구현 및 검증](implementation/b132.md)
+
+## B133
+
+주변에 표적이 없을 때도 좀비가 조금씩 움직입니다. 같은 시작점과 경로를 공유하고 마을 시각에 따라 각 화면에서 위치와 보행 자세를 계산합니다. [한빛동 홈](http://127.0.0.1:8086/) · `/_world/town` · [구현 및 검증](implementation/b133.md)
+
+## B134
+
+입구에서 E나 문짝을 누르면 그 자리에서 문이 열리거나 닫힙니다. 문을 열고 직접 걸어 들어갈 수 있습니다. 좀비도 같은 문을 통과하고, 추격 중 닫힌 문을 부술 수 있습니다. [한빛동 홈](http://127.0.0.1:8086/) · `/_world/town` · [구현 및 검증](implementation/b134.md)
+
+## B135
+
+건물마다 창문, 출입문, 진열대가 겹치지 않게 배치합니다. 밤에 불이 켜지거나 지붕이 걷히고 유리가 깨져도 같은 자리에 창틀이 남습니다. [한빛동 홈](http://127.0.0.1:8086/) · `/_world/town` · [구현 및 검증](implementation/b135.md)
+
+## B136
+
+사람과 좀비의 발, 돌아가는 차량과 문짝, 건물과 선반의 실제 위치를 기준으로 겹친 부분을 그립니다. 실외에서 발과 앞벽의 깊이가 정확히 같으면 사람을 벽 앞에 그립니다. 건물 모서리에서 발 중심이 그림 밖으로 나가도 몸통이 겹치면 바닥과 벽을 기준으로 순서를 정합니다. 열린 문 앞뒤에 사람이 몰려도 가게 안과 길가의 경계를 유지하고, 화면에서 앞에 보이는 대상부터 클릭과 조준을 판정합니다. [한빛동 홈](http://127.0.0.1:8086/) · `/assets/depth.js` · [구현 및 검증](implementation/b136.md)
+
 ## 변경 기록 방법
 
 기능을 추가할 때 다음 번호를 부여하고 `implementation/b번호.md`에 입력, 처리 과정, 실패 시 동작과 확인 방법을 적습니다. 이 파일을 미리보기 서버에서 읽을 수 있도록 제목과 `visibility: public`을 지정합니다. 기능 목록과 구현 문서는 `cargo test --locked documentation_preview`로 확인합니다.
 
 같은 변경에 목록 행, 동작 설명, 구현 링크와 테스트를 포함합니다. 해당 모듈과 테스트에 같은 ID를 적습니다. 동작이 바뀌면 기존 ID의 문서와 테스트를 함께 수정합니다. 사용법이 바뀌면 README의 예제도 갱신합니다.
+
+## B137
+
+좀비 앞을 지날 때는 발소리가 작아도 눈에 띕니다. 반경 6m, 정면 120도 안에서 보이고 웅크리면 거리가 4.2m로 줄어듭니다. 유리창 너머가 보이고, 닫힌 문과 벽 뒤는 보이지 않습니다. [한빛동 홈](http://127.0.0.1:8086/) · `/_world/town` · [구현 및 검증](implementation/b137.md)
+
+## B138
+
+좀비 손톱으로 찰과상이나 열상을 입으면 매번 5% 확률로 감염됩니다. 물리면 반드시 감염되고, 깨진 유리로 입은 상처에는 감염 판정이 없습니다. [한빛동 홈](http://127.0.0.1:8086/) · `/_world/town` · [구현 및 검증](implementation/b138.md)
+
+## B139
+
+넘어지는 방향과 일어나는 단계에 맞춰 얼굴과 복장, 손발 위치가 바뀝니다. 바닥에 누운 좀비의 머리나 발을 눌러도 해당 좀비를 선택합니다. [한빛동 홈](http://127.0.0.1:8086/) · `/_world/town` · [구현 및 검증](implementation/b139.md)
+
+## B140
+
+기존 공격 조작으로 바닥의 좀비를 공격합니다. 맨손 상태에서는 발로 밟고 방망이를 들면 두 손으로 내려칩니다. 일어서거나 사거리에서 벗어나면 빗나갈 수 있습니다. [한빛동 홈](http://127.0.0.1:8086/) · `/_world/town` · [구현 및 검증](implementation/b140.md)
+
+## B141
+
+공격 전에 발을 바꿔 디디고 몸과 양손을 목표 쪽으로 돌립니다. 공격 버튼을 누르고 있을 때는 거리가 비슷하면 기존 상대를 우선합니다. 타격을 마치면 현재 이동 방향으로 돌아옵니다. [한빛동 홈](http://127.0.0.1:8086/) · `/_world/town` · [구현 및 검증](implementation/b141.md)
+
+## B142
+
+낮에는 건물과 사람의 그림자 길이와 방향이 함께 바뀝니다. 밤에는 가로등과 상점 조명 가까이에서 사람과 좀비의 그림자가 생깁니다. [한빛동 홈](http://127.0.0.1:8086/) · `/_world/town` · [구현 및 검증](implementation/b142.md)
+
+## B143
+
+스피커를 켜면 좀비가 가까워질수록 그르렁거림이 커집니다. 맨손 공격, 방망이 타격, 밀치기, 밟기를 소리로 구분하고 유리에 금이 갈 때와 깨질 때도 서로 다른 소리가 납니다. [한빛동 홈](http://127.0.0.1:8086/) · `/_world/town` · [구현 및 검증](implementation/b143.md)
+
+## B144
+
+서버가 실제 타격과 헛스윙, 문과 창문 파손을 구분합니다. 소리를 들은 좀비는 발생 지점을 살핍니다. 추격을 시작한 뒤에는 원래 목표를 우선합니다. [한빛동 홈](http://127.0.0.1:8086/) · `/_world/town` · [구현 및 검증](implementation/b144.md)
+
+## B145
+
+`GET /`, `GET /blog/`, 글과 프로젝트 등 성공한 HTML 조회와 보호 글의 잠금 해제에서 방문 IP를 결정합니다. `[visit_proxy]`를 설정하면 신뢰하는 프록시가 전달한 주소로 지역 통계와 INN의 상세 지도를 채웁니다. [설정과 검증](implementation/b145.md)
+
+## B146
+
+INN의 **방문 통계**는 최근 24시간을 엽니다. 세계 지도에서 국가당 대표점과 경로를 하나씩 보여 줍니다. 국가를 누르면 행정구역과 개별 접속지를 확대하고, 지역이나 도시를 누르면 표도 함께 좁혀집니다. [구현 및 검증](implementation/b146.md)
+
+## B147
+
+상세 수집을 켜면 성공한 HTML 방문의 외부 `Referer`에서 사이트만 저장합니다. INN의 **유입 경로**에서 사이트별 활동을 보고 방문 기록, IP, 지역과 함께 필터링할 수 있습니다. [구현 및 검증](implementation/b147.md)
+
+## B148
+
+`[telegram]`에 등록한 이벤트에 한해 보호 글 본문과 비공개 본문의 성공한 열람을 알립니다. 잠금 화면과 잘못된 비밀번호 제출은 제외합니다. [구현 및 검증](implementation/b148.md)
+
+## B149
+
+[한빛동 홈](http://127.0.0.1:8086/)의 **서버 접속**을 누를 때 마을 코드와 스타일을 불러오고 `/_world/town`을 엽니다. 글만 읽는 방문자는 방의 접속 인원에 포함되지 않습니다. [구현 및 검증](implementation/b149.md)
+
+## B150
+
+INN **방문 통계 → 대한민국**에서 지도를 확대하면 시군구와 읍·면·동의 경계가 보입니다. 구역에 마우스를 올리면 전체 지명이 나타납니다. 지도 배경을 확대해도 방문 집계와 서버가 기록한 위치는 유지됩니다. [구현 및 검증](implementation/b150.md)
+
+## B151
+
+innk에 연결한 INN의 **알림 설정**에서 텔레그램 대화나 HTTPS 웹훅을 등록하고 보호 글과 비공개 글의 열람 메시지를 직접 작성합니다. 미리보기와 테스트 전송을 구분하며 저장한 채널은 재시작 없이 적용됩니다. [구현 및 검증](implementation/b151.md)

@@ -39,32 +39,46 @@ pub struct Snapshot {
     revision: Revision,
 }
 
-#[derive(Clone, PartialEq)]
-struct Stamp {
+#[derive(Clone, PartialEq, Hash)]
+pub(crate) struct Stamp {
     modified: SystemTime,
     created: Option<SystemTime>,
     len: u64,
     #[cfg(unix)]
-    changed: (i64, i64),
+    changed: (u64, u64, i64, i64),
+}
+
+impl Stamp {
+    pub(crate) fn read(meta: &fs::Metadata) -> std::io::Result<Self> {
+        #[cfg(unix)]
+        use std::os::unix::fs::MetadataExt;
+        Ok(Self {
+            modified: meta.modified()?,
+            created: meta.created().ok(),
+            len: meta.len(),
+            #[cfg(unix)]
+            changed: (meta.dev(), meta.ino(), meta.ctime(), meta.ctime_nsec()),
+        })
+    }
 }
 
 // B17, B40. 파일 변경은 경로와 상태의 일치 여부만 비교한다. 표시 순서는 Catalog가 관리한다.
 type Files = HashMap<OsString, Stamp>;
 
-// 콘텐츠 폴더만 재귀적으로 검사한다. 임시 파일, 숨김 폴더와 심볼릭 링크는 건너뛴다.
-fn scan(dir: &Path, content: bool, files: &mut Files) -> Result<()> {
+// 콘텐츠와 테마의 templates, assets만 재귀적으로 검사한다. 임시 파일, 숨김 폴더와 심볼릭 링크는 건너뛴다.
+fn scan(dir: &Path, content: bool, files: &mut Files, nested: bool) -> Result<()> {
     for item in fs::read_dir(dir)? {
         let item = item?;
         let path = item.path();
         let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
             continue;
         };
-        if content && name.starts_with(['.', '_']) {
+        if name.starts_with('.') || content && name.starts_with('_') {
             continue;
         }
         let kind = item.file_type()?;
-        if content && kind.is_dir() {
-            scan(&path, true, files)?;
+        if kind.is_dir() && (content || nested || matches!(name, "assets" | "templates")) {
+            scan(&path, content, files, true)?;
             continue;
         }
         let tracked = if content {
@@ -74,7 +88,8 @@ fn scan(dir: &Path, content: bool, files: &mut Files) -> Result<()> {
                     .any(|ext| extension.eq_ignore_ascii_case(ext))
             })
         } else {
-            name.ends_with(".html")
+            nested
+                || name.ends_with(".html")
                 || matches!(
                     name,
                     "theme.toml" | "style.css" | "article.js" | "share.png" | "favicon.svg"
@@ -82,18 +97,7 @@ fn scan(dir: &Path, content: bool, files: &mut Files) -> Result<()> {
         };
         if tracked && kind.is_file() {
             let meta = item.metadata()?;
-            #[cfg(unix)]
-            use std::os::unix::fs::MetadataExt;
-            files.insert(
-                path.into_os_string(),
-                Stamp {
-                    modified: meta.modified()?,
-                    created: meta.created().ok(),
-                    len: meta.len(),
-                    #[cfg(unix)]
-                    changed: (meta.ctime(), meta.ctime_nsec()),
-                },
-            );
+            files.insert(path.into_os_string(), Stamp::read(&meta)?);
         }
     }
     Ok(())
@@ -101,7 +105,7 @@ fn scan(dir: &Path, content: bool, files: &mut Files) -> Result<()> {
 
 fn files(dir: &Path, content: bool) -> Result<Files> {
     let mut files = Files::new();
-    scan(dir, content, &mut files)?;
+    scan(dir, content, &mut files, false)?;
     Ok(files)
 }
 
@@ -184,7 +188,15 @@ pub fn start(config: &Config, theme: Theme, catalog: Arc<CatalogCache>) -> Resul
     let dir = rx.borrow().theme.dir.clone();
     let root = config.content_dir.clone();
     let features = config.features;
-    let mut templates = files(&dir, false)?;
+    let world = config.world.clone();
+    let theme_files = |dir: &Path, base: Option<&Path>| -> Result<Files> {
+        let mut all = files(dir, false)?;
+        if let Some(base) = base {
+            all.extend(files(base, false)?)
+        }
+        Ok(all)
+    };
+    let mut templates = theme_files(&dir, rx.borrow().theme.inherited.as_deref())?;
     let mut failed = None;
     let mut content = files(&root, true)?;
     let css = dir.join("style.css").into_os_string();
@@ -193,7 +205,10 @@ pub fn start(config: &Config, theme: Theme, catalog: Arc<CatalogCache>) -> Resul
         .spawn(move || {
             while !tx.is_closed() {
                 thread::sleep(Duration::from_millis(400));
-                let (Ok(next), Ok(mut posts)) = (files(&dir, false), files(&root, true)) else {
+                let (Ok(next), Ok(mut posts)) = (
+                    theme_files(&dir, tx.borrow().theme.inherited.as_deref()),
+                    files(&root, true),
+                ) else {
                     continue;
                 };
                 let mut snapshot = tx.borrow().clone();
@@ -211,6 +226,7 @@ pub fn start(config: &Config, theme: Theme, catalog: Arc<CatalogCache>) -> Resul
                     match Theme::load(&dir) {
                         Ok(mut theme) => {
                             theme.set_features(features);
+                            theme.set_world(&world);
                             failed = None;
                             let mut previous = std::mem::replace(&mut templates, next);
                             let mut current = templates.clone();
@@ -287,7 +303,9 @@ async fn inject(State(current): State<Current>, req: Request, next: Next) -> Res
         },
     );
     parts.headers.remove(header::CONTENT_LENGTH);
-    if let Some(policy) = parts.headers.get_mut(header::CONTENT_SECURITY_POLICY) {
+    if let Some(policy) = parts.headers.get_mut(header::CONTENT_SECURITY_POLICY)
+        && !policy.to_str().unwrap_or("").contains("connect-src")
+    {
         let mut value = policy.as_bytes().to_vec();
         value.extend_from_slice(b"; connect-src 'self'");
         *policy = header::HeaderValue::from_bytes(&value).expect("유효한 개발용 CSP");

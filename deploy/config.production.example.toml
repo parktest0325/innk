@@ -9,12 +9,30 @@ hot_reload = false
 # protected: true를 쓰는 경우 innk hash-password --shared 출력 한 줄을 여기에 추가합니다.
 # post_password_hash = "<운영용 Argon2id 해시>"
 database = "data/blog.sqlite3"
-# B74. 상세 수집을 켜면 IP와 방문 경로를 만료 없이 저장합니다. INN에서 처음 보는 범위는 최근 7일입니다.
+# B74. 상세 수집을 켜면 IP와 방문 경로, 유입 사이트를 만료 없이 저장합니다. INN에서 처음 보는 범위는 최근 24시간입니다.
 visit_details = false
 # B75. 상세 수집과 geoip_db를 켠 경우 서버의 외부 IP를 ipify로 확인해 지도 도착점을 추정합니다.
 visit_map_auto = false
 # geoip_db = "data/city.mmdb"
 management_port = 8090
+
+# B145. 신뢰하는 프록시에서만 백엔드에 연결할 수 있게 한 후 아래 표를 켜세요.
+# 공개 Host와 X-Forwarded-Proto가 base_url과 일치해야 합니다. docs/implementation/b145.md 참고.
+# [visit_proxy]
+# trusted_ips = ["127.0.0.1"]
+# header = "x-forwarded-for" # 프록시가 단일 IP로 덮어쓰는 경우 "x-real-ip" 선택 가능
+# token_sha256 = "<프록시가 지정하는 X-Innk-Proxy-Token의 SHA-256, 64자리 16진수>"
+
+# B151. INN의 알림 설정에서 Telegram과 HTTPS 웹훅을 관리할 수 있습니다.
+# INN에서 처음 변경하면 data/notifications.json이 아래 표보다 우선합니다.
+# 이 파일에는 인증 정보가 들어 있습니다. Git과 배포 묶음에서 제외하세요.
+# B148. 서버에서 직접 텔레그램 알림을 설정하려면 다음 표를 사용하세요.
+# 비밀 파일을 생략하면 INNK_TELEGRAM_BOT_TOKEN과 INNK_TELEGRAM_CHAT_ID를 읽습니다.
+# 파일 작성 방법과 이벤트 범위는 docs/implementation/b148.md를 참고하세요.
+# [telegram]
+# events = ["protected_read"] # "private_read"를 추가하면 잠기지 않은 비공개 글도 알립니다.
+# credentials_file = "data/telegram.toml"
+# include_title = false
 
 [features]
 comments = true

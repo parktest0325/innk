@@ -1,4 +1,5 @@
 ---
+id: 697f3b16-c513-416f-beb6-561491053fad
 title: innk · Rust 마크다운 블로그
 visibility: public
 tags: [Rust, Axum, MiniJinja]
