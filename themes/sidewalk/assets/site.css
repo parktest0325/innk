@@ -70,10 +70,6 @@ body { min-height: 100svh; display: flex; flex-direction: column }
 .latest { padding-block: clamp(32px,4vw,54px) 80px }
 .latest-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem }
 .latest-heading h1, .list-heading h1 { font-size: clamp(1.35rem, 2.1vw, 1.62rem); font-weight: 770; letter-spacing: -.045em }
-.latest-heading h1::before, .list-heading h1::before {
-  content: "//"; color: var(--accent); display: inline-block; margin-right: .65em;
-  font: 800 1em var(--mono); letter-spacing: -.19em; transform: skew(-7deg); text-shadow: 1px 0 #d33564;
-}
 .latest-heading a { display: flex; align-items: center; gap: 10px; font-size: .88rem; color: #b9c4cc }
 .latest-heading a:hover, .feed a:hover h2, .feed a:hover svg { color: var(--accent) }
 .feed { border-top: 1px solid #333943 }

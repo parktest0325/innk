@@ -160,6 +160,14 @@ window.atRest=()=>me && !visitors[me].vx && !visitors[me].vy;
 """
 
 
+def check_heading(page, selector):
+    """B102. Titles start with their own text on desktop and mobile."""
+    title = page.locator(selector)
+    expect(title).to_be_visible()
+    assert not title.inner_text().lstrip().startswith("//")
+    assert title.evaluate("el => getComputedStyle(el, '::before').content") == "none"
+
+
 def visit(browser, origin, errors, mobile=False):
     page = browser.new_page(
         viewport={"width": 390, "height": 844} if mobile else {"width": 1440, "height": 954},
@@ -171,6 +179,7 @@ def visit(browser, origin, errors, mobile=False):
     page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
     page.add_init_script(PROBE)
     page.goto(origin)
+    check_heading(page, ".latest-heading h1")
     # B149. No socket or imported module before the explicit action.
     assert page.evaluate("!connections && !document.querySelector('#town')")
     page.get_by_role("button", name="서버 접속", exact=True).click()
@@ -371,8 +380,11 @@ def demo(browser, origin, screenshot):
     first.locator(".find input").press("Enter")
     first.wait_for_url("**/blog/?q=Rust")
     expect(first.locator("main")).to_contain_text("Rust")
+    check_heading(first, ".list-heading h1")
     for path in ("/blog/", "/blog/rendering/isometric/", "/projects/", "/guestbook/"):
         assert first.goto(origin + path).ok
+        if path in ("/blog/", "/projects/", "/guestbook/"):
+            check_heading(first, ".list-heading h1")
         assert first.evaluate("!connections && !document.querySelector('#town')")
         assert first.evaluate("document.documentElement.scrollWidth<=innerWidth")
     first.close()
