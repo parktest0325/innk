@@ -1,5 +1,7 @@
 //! [B01–B42](../docs/features.md)
+mod opener;
 mod sharing;
+use crate::activity::Activity;
 use axum::{
     Form, Router,
     extract::{ConnectInfo, DefaultBodyLimit, Path, Query, Request, State},
@@ -24,6 +26,7 @@ use crate::{
 };
 
 struct Blog {
+    openings: opener::Openings,
     world: Option<crate::world::World>,
     catalog: Arc<reload::CatalogCache>,
     accounts: Arc<crate::login::Accounts>,
@@ -124,6 +127,7 @@ pub(crate) fn routers_with_accounts(
         crate::visit_map::start(&store);
     }
     let blog = Arc::new(Blog {
+        openings: opener::Openings::default(),
         notifications,
         world,
         catalog,
@@ -134,9 +138,19 @@ pub(crate) fn routers_with_accounts(
         checks: Arc::new(Semaphore::new(2)),
         spam: crate::spam::Limiter::default(),
     });
+    // B152. Attach collection to the actual page handlers. Static files,
+    // game traffic, share redemption and the INN redirect skip this middleware.
     let mut public = Router::new()
         .route("/", get(home))
         .route("/blog/", get(index))
+        .route("/projects/", get(projects))
+        .route("/{*path}", get(post).post(unlock));
+    if features.guestbook {
+        public = public.route(GUESTBOOK, get(guestbook).post(sign));
+    }
+    public = public
+        .route_layer(middleware::from_fn_with_state(blog.clone(), count_view))
+        .route("/_inn/open/{ticket}", get(opener::activate))
         .route("/rss.xml", get(rss))
         .route("/robots.txt", get(robots))
         .route("/sitemap.xml", get(sitemap))
@@ -145,9 +159,7 @@ pub(crate) fn routers_with_accounts(
         .route("/article.js", get(article_js))
         .route("/share.png", get(share_image))
         .route("/favicon.svg", get(favicon))
-        .route("/images/{key}/{*name}", get(image))
-        .route("/projects/", get(projects))
-        .route("/{*path}", get(post).post(unlock));
+        .route("/images/{key}/{*name}", get(image));
     if blog.world.is_some() {
         public = public
             .route("/_world/{room}", get(world_socket))
@@ -155,12 +167,6 @@ pub(crate) fn routers_with_accounts(
     }
     if features.comments {
         public = public.route("/comments/{*path}", submit(comment));
-    }
-    if features.guestbook {
-        public = public.route(GUESTBOOK, get(guestbook).post(sign));
-    }
-    if features.visits {
-        public = public.layer(middleware::from_fn_with_state(blog.clone(), count_view));
     }
     // B82. Do not include link redemption in public visit history.
     let mut public = public.merge(sharing::public()).with_state(blog.clone());
@@ -185,6 +191,7 @@ pub(crate) fn routers_with_accounts(
         .route("/", get(dashboard))
         .route("/community.json", get(community))
         .route("/notifications/{request}", submit(notification_settings))
+        .route("/open-page/{request}", submit(opener::issue))
         .route(
             "/manage.css",
             get(|| async {
@@ -634,10 +641,6 @@ async fn article(
                 && post.images.files.get().is_some_and(|files| !files.is_empty()) {
                 blog.accounts.grant_images(&mut result, &post.images);
             }
-            // B148. Only rendered document reads. Exclude HEAD, forms, errors, and comment replies.
-            if increment && (post.entry.protected || unlisted.is_some()) {
-                blog.notifications.read(post, unlisted.is_some(), through_link);
-            }
             result
         } else {
             let failed = password.is_some() || submission.is_some();
@@ -652,16 +655,32 @@ async fn article(
             )?;
             (status, Html(page)).into_response()
         };
-        // B74. A successful unlock is an article read. The password form is a different event.
-        if increment && blog.config.features.visits && blog.config.records_visits() {
+        // B152. The rendered result, not a submitted password or a comment,
+        // distinguishes a successful read from a rejected attempt.
+        if increment && ((blog.config.features.visits && blog.config.records_visits())
+            || blog.notifications.enabled() || headers.contains_key(header::COOKIE)) {
+            let activity = if response.status() == StatusCode::FORBIDDEN {
+                Activity::PasswordFailed
+            } else if through_link {
+                Activity::SharedRead
+            } else if password.is_some() {
+                Activity::PasswordRead
+            } else if post.entry.protected {
+                Activity::ProtectedView
+            } else if unlisted.is_some() {
+                Activity::PrivateRead
+            } else {
+                Activity::PublicRead
+            };
             response.extensions_mut().insert(Visit {
                 path: post.entry.url.clone(),
                 title: post.entry.title.clone(),
-                post_id: post.blog_id(),
+                post_id: post.id,
                 referrer: None,
-                kind: if password.is_some() || through_link { "unlock" }
-                    else if post.entry.protected { "locked" }
-                    else { "post" },
+                activity,
+                private: unlisted.is_some(),
+                source: "missing",
+                client: "unknown",
             });
         }
         if unlisted.is_some() || post.entry.protected {
@@ -778,76 +797,102 @@ async fn projects(State(blog): App, headers: HeaderMap) -> Response {
     .await
 }
 
-// B147. No raw URL, userinfo, path, fragment or query reaches the database.
-// Sec-Fetch-Site can identify internal navigation under our no-referrer policy.
-fn referrer(value: Option<&HeaderValue>, internal: bool, base: &str) -> String {
-    if let Some(raw) = value.and_then(|v| v.to_str().ok())
-        && raw.split_once("://").is_some_and(|(scheme, _)| {
-            scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https")
-        })
-        && let Ok(url) = url::Url::parse(raw)
-        && url.username().is_empty()
-        && url.password().is_none()
-        && url.host_str().is_some_and(|name| name.len() <= 253)
-    {
-        let origin = url.origin().ascii_serialization();
-        return if origin == base {
-            "internal".into()
-        } else {
-            origin
-        };
-    }
-    if internal { "internal" } else { "direct" }.into()
-}
-
-// B11, B74, B145. Keep ConnectInfo intact for local access checks and rate limits.
+// B152–B154. Reuse the render outcome for log rows and subscriptions. No
+// ledger write or peer address is needed for notification-only sites.
 async fn count_view(State(blog): App, req: Request, next: Next) -> Response {
     let get = req.method() == Method::GET;
-    if !(get || req.method() == Method::POST) {
+    let count = blog.config.features.visits;
+    let notify = blog.notifications.enabled();
+    let path = req.uri().path();
+    if !get && req.method() != Method::POST {
         return next.run(req).await;
     }
-    let ip = req.extensions().get::<ConnectInfo<SocketAddr>>().map(|c| {
-        let peer = c.0.ip().to_canonical();
-        match &blog.config.visit_proxy {
-            Some(proxy) => proxy.client_ip(peer, req.headers(), &blog.config.base_url),
-            None => peer,
-        }
-    });
-    // B147. Keep the header only for the lifetime of a request with detailed tracking.
-    let source = (ip.is_some() && blog.config.records_visits()).then(|| {
-        let mut fields = req.headers().get_all(header::REFERER).iter();
-        let first = fields
-            .next()
-            .filter(|v| v.as_bytes().len() <= 4096)
-            .cloned();
-        let internal = req
-            .headers()
-            .get("sec-fetch-site")
-            .is_some_and(|v| v == "same-origin");
-        (first.filter(|_| fields.next().is_none()), internal)
-    });
-    let page = (get && blog.config.records_visits()).then(|| req.uri().path().to_owned());
+    let receipt = blog.openings.receipt(req.headers(), path);
+    if !count && !notify && receipt.is_none() {
+        return next.run(req).await;
+    }
+    let ip = req
+        .extensions()
+        .get::<ConnectInfo<SocketAddr>>()
+        .filter(|_| count)
+        .map(|c| {
+            let peer = c.0.ip().to_canonical();
+            match &blog.config.visit_proxy {
+                Some(proxy) => proxy.client_ip(peer, req.headers(), &blog.config.base_url),
+                None => peer,
+            }
+        });
+    let detailed = ip.is_some() && blog.config.records_visits();
+    let observe = detailed || notify || receipt.is_some();
+    let source = observe.then(|| crate::activity::Referral::capture(req.headers()));
+    let agent = req
+        .headers()
+        .get(header::USER_AGENT)
+        .filter(|v| observe && v.as_bytes().len() <= 2048)
+        .cloned();
+    let page = (get && observe).then(|| path.to_owned());
     let mut response = next.run(req).await;
     let article = response.extensions_mut().remove::<Visit>();
-    if (get || article.as_ref().is_some_and(|v| v.kind == "unlock"))
-        && response.status() == StatusCode::OK
-        && response
-            .headers()
-            .get(header::CONTENT_TYPE)
-            .is_some_and(|v| v.as_bytes().starts_with(b"text/html"))
-        && let Some(ip) = ip
-    {
-        let mut visit = article.or_else(|| {
+    // Only a password verified by the article handler can produce this event.
+    // Arbitrary 403s (e.g. origin checks, comments) never enter activity logs.
+    let failed = !get
+        && response.status() == StatusCode::FORBIDDEN
+        && article
+            .as_ref()
+            .is_some_and(|v| v.activity == Activity::PasswordFailed);
+    let html = response
+        .headers()
+        .get(header::CONTENT_TYPE)
+        .is_some_and(|v| v.as_bytes().starts_with(b"text/html"));
+    let accepted = html
+        && (failed
+            || (response.status() == StatusCode::OK
+                && (get
+                    || article
+                        .as_ref()
+                        .is_some_and(|v| v.activity == Activity::PasswordRead))));
+    let mut visit = if accepted {
+        article.or_else(|| {
             page.map(|path| Visit {
                 path,
                 title: String::new(),
                 post_id: None,
-                kind: "page",
                 referrer: None,
+                activity: Activity::PageView,
+                private: false,
+                source: "missing",
+                client: "unknown",
             })
-        });
-        if let (Some(visit), Some((header, internal))) = (&mut visit, source) {
-            visit.referrer = Some(referrer(header.as_ref(), internal, &blog.config.base_url));
+        })
+    } else {
+        None
+    };
+    let inn = receipt.is_some_and(|id| {
+        blog.openings.finish(
+            id,
+            visit.as_ref().map(|v| v.activity),
+            get,
+            blog.config.base_url.starts_with("https://"),
+            &mut response,
+        )
+    });
+    if !accepted {
+        return response;
+    }
+    if let (Some(v), Some(source)) = (&mut visit, source) {
+        let (kind, referrer) = source.classify(&blog.config.base_url, inn);
+        v.source = kind;
+        v.referrer = Some(referrer);
+        v.client = crate::activity::client(agent.as_ref());
+        if notify {
+            blog.notifications.record(v);
+        }
+    }
+    if let Some(ip) = ip
+        && (detailed || (get && !failed))
+    {
+        if !detailed {
+            visit = None;
         }
         let recorded = tokio::task::spawn_blocking(move || blog.store.record(ip, visit)).await;
         if !matches!(recorded, Ok(Ok(()))) {

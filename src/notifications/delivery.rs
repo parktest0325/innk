@@ -205,8 +205,12 @@ impl Sender {
                 .build()
                 .map_err(|_| anyhow::anyhow!("알림 전송 준비에 실패했습니다."))?,
         };
-        for &event in &channel.events {
-            sender.payload(&Fields::sample(&config.base_url, event))?;
+        for rule in channel.subscriptions() {
+            for activity in crate::activity::Activity::ALL {
+                if rule.possible(activity) {
+                    sender.payload(&Fields::sample(&config.base_url, activity, Some(&rule)))?;
+                }
+            }
         }
         Ok(sender)
     }

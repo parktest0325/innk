@@ -1,18 +1,20 @@
-//! B148/B151. Only successful, explicitly subscribed reads enter bounded per-channel queues.
+//! B148/B151/B152. Deliver a matching activity once per channel, off the HTTP request path.
 mod delivery;
 mod manage;
+mod rules;
 mod store;
 mod template;
 
 use anyhow::{Context, Result, ensure};
 use chrono::{DateTime, Utc};
 use delivery::Sender;
+use rules::{Event, Rule};
 use serde::{Deserialize, Serialize};
 use std::{
     path::PathBuf,
     sync::{
         Mutex, RwLock,
-        atomic::{AtomicU64, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
     },
     time::SystemTime,
 };
@@ -22,21 +24,6 @@ use uuid::Uuid;
 
 const LEGACY: Uuid = Uuid::from_u128(1);
 const MAX_CHANNELS: usize = 8;
-
-#[derive(Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(rename_all = "snake_case")]
-enum Event {
-    ProtectedRead,
-    PrivateRead,
-}
-impl Event {
-    fn key(self) -> &'static str {
-        match self {
-            Self::ProtectedRead => "protected_read",
-            Self::PrivateRead => "private_read",
-        }
-    }
-}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -95,15 +82,18 @@ impl Settings {
         if self.events.is_empty() {
             return None;
         }
-        let events = [Event::ProtectedRead, Event::PrivateRead]
-            .into_iter()
-            .filter(|e| self.events.contains(e))
-            .collect();
+        let mut events = Vec::new();
+        for &event in &self.events {
+            if !events.contains(&event) {
+                events.push(event);
+            }
+        }
         Some(Channel {
             id: LEGACY,
             name: "Telegram".into(),
             enabled: true,
             events,
+            rules: Vec::new(),
             include_title: self.include_title,
             message: DEFAULT_MESSAGE.into(),
             target: Target::Telegram {
@@ -165,7 +155,10 @@ struct Channel {
     id: Uuid,
     name: String,
     enabled: bool,
+    #[serde(default)]
     events: Vec<Event>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    rules: Vec<Rule>,
     include_title: bool,
     message: String,
     target: Target,
@@ -186,11 +179,7 @@ impl Channel {
                 && !self.name.chars().any(char::is_control),
             "채널 이름은 1~60자로 입력하세요."
         );
-        ensure!(
-            (1..=2).contains(&self.events.len())
-                && (self.events.len() == 1 || self.events[0] != self.events[1]),
-            "알림을 받을 이벤트를 선택하세요."
-        );
+        self.validate_rules()?;
         ensure!(
             !self.message.trim().is_empty() && self.message.chars().count() <= 4096,
             "메시지 양식은 1~4,096자로 입력하세요."
@@ -201,7 +190,7 @@ impl Channel {
 
 struct Binding {
     id: Uuid,
-    events: Vec<Event>,
+    rules: Vec<Rule>,
     title: bool,
     tx: mpsc::Sender<Read>,
     task: tokio::task::JoinHandle<()>,
@@ -221,7 +210,7 @@ impl Binding {
         let task = tokio::spawn(sender.run(site.to_owned(), rx));
         Self {
             id: channel.id,
-            events: channel.events.clone(),
+            rules: channel.subscriptions(),
             title: channel.include_title,
             tx,
             task,
@@ -234,6 +223,7 @@ pub struct Notifications {
     // Management may wait for an atomic file replacement. Article rendering never takes this mutex.
     state: Mutex<store::Document>,
     active: RwLock<Vec<Binding>>,
+    enabled: AtomicBool,
     testing: tokio::sync::Semaphore,
 }
 
@@ -256,21 +246,25 @@ impl Notifications {
         }
         Ok(Self {
             state: Mutex::new(state),
+            enabled: AtomicBool::new(!active.is_empty()),
             active: RwLock::new(active),
             testing: tokio::sync::Semaphore::new(1),
         })
     }
 
-    pub fn read(&self, post: &crate::posts::Post, unlisted: bool, shared: bool) {
-        let event = if post.entry.protected {
-            Event::ProtectedRead
-        } else if unlisted {
-            Event::PrivateRead
-        } else {
+    pub fn enabled(&self) -> bool {
+        self.enabled.load(Ordering::Acquire)
+    }
+
+    pub fn record(&self, visit: &crate::storage::Visit) {
+        if !self.enabled() {
             return;
-        };
+        }
         let bindings = self.active.read().unwrap_or_else(|e| e.into_inner());
-        for binding in bindings.iter().filter(|b| b.events.contains(&event)) {
+        for binding in bindings
+            .iter()
+            .filter(|b| b.rules.iter().any(|rule| rule.matches(visit)))
+        {
             let Ok(slot) = binding.tx.try_reserve() else {
                 let count = binding.dropped.fetch_add(1, Ordering::Relaxed) + 1;
                 if count.is_power_of_two() {
@@ -279,12 +273,14 @@ impl Notifications {
                 continue;
             };
             slot.send(Read {
-                event,
-                shared,
+                activity: visit.activity,
+                private: visit.private,
+                source: visit.source,
+                client: visit.client,
                 time: DateTime::<Utc>::from(SystemTime::now()),
-                id: post.id,
+                id: visit.post_id,
                 title: binding.title.then(|| {
-                    post.entry
+                    visit
                         .title
                         .chars()
                         .filter(|c| !c.is_control())

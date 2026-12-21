@@ -1,10 +1,11 @@
 //! B151. Owner-only edit protocol. Responses are built from a whitelist, never a Channel dump.
 use super::{
-    Binding, Channel, Event, MAX_CHANNELS, Notifications, Target,
+    Binding, Channel, MAX_CHANNELS, Notifications, Target,
     delivery::{Delivery, Sender},
     store::{self, Document},
     template::{DEFAULT_BODY, DEFAULT_MESSAGE, Fields},
 };
+use crate::activity::Activity;
 use anyhow::{Context, Result, bail, ensure};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -25,7 +26,7 @@ pub(super) enum Action {
     Test {
         revision: Uuid,
         channel: Channel,
-        event: Event,
+        event: Activity,
     },
 }
 
@@ -36,18 +37,23 @@ fn view(channel: &Channel) -> Value {
             body, use_bearer, ..
         } => json!({"kind":"webhook","body":body,"use_bearer":use_bearer}),
     };
-    json!({"id":channel.id,"name":channel.name,"enabled":channel.enabled,"events":channel.events,
+    json!({"id":channel.id,"name":channel.name,"enabled":channel.enabled,"events":channel.events, "rules":channel.rules,
         "include_title":channel.include_title,"message":channel.message,"target":target})
 }
 
 fn report(doc: &Document, site: &str) -> Value {
+    let mut samples = serde_json::Map::new();
+    for activity in Activity::ALL {
+        samples.insert(
+            activity.key().to_owned(),
+            json!(Fields::sample(site, activity, None)),
+        );
+    }
+    samples.insert("protected_read".into(), samples["password_read"].clone());
     json!({
         "revision":doc.revision,"channels":doc.channels.iter().map(view).collect::<Vec<_>>(),
-        "defaults":{"message":DEFAULT_MESSAGE,"body":DEFAULT_BODY,"limit":MAX_CHANNELS},
-        "samples":{
-            "protected_read":Fields::sample(site,Event::ProtectedRead),
-            "private_read":Fields::sample(site,Event::PrivateRead)
-        }
+        "defaults":{"message":DEFAULT_MESSAGE,"body":DEFAULT_BODY,"limit":MAX_CHANNELS,"rule_limit":super::rules::MAX_RULES},
+        "samples":samples
     })
 }
 
@@ -118,7 +124,7 @@ pub(crate) enum Job {
 
 impl Notifications {
     pub(crate) fn receive(&self, config: &crate::Config, id: Uuid) -> Option<Result<Job>> {
-        let action = store::take(config, id).ok()?;
+        let action = crate::owner::take(config, id, "notify").ok()?;
         Some(self.apply(config, action))
     }
 
@@ -141,7 +147,13 @@ impl Notifications {
             } => {
                 merge(&mut channel, &doc)?;
                 let sender = channel.prepare(config)?;
-                let payload = sender.payload(&Fields::sample(&config.base_url, event))?;
+                let rules = channel.subscriptions();
+                let rule = rules
+                    .iter()
+                    .find(|r| r.possible(event))
+                    .context("테스트할 활동과 일치하는 규칙이 없습니다.")?;
+                let payload =
+                    sender.payload(&Fields::sample(&config.base_url, event, Some(rule)))?;
                 return Ok(Job::Test(Box::new(sender), payload));
             }
             Action::Save { mut channel, .. } => {
@@ -181,6 +193,8 @@ impl Notifications {
             if let Some(binding) = add {
                 active.push(binding);
             }
+            self.enabled
+                .store(!active.is_empty(), std::sync::atomic::Ordering::Release);
         }
         *doc = next;
         Ok(Job::Done(report(&doc, &config.base_url)))

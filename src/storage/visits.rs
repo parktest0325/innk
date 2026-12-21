@@ -1,5 +1,6 @@
 //! B11 · B74. Region totals and opt-in visit details for the INN workspace.
 use super::Store;
+use crate::activity::Activity;
 use anyhow::Result;
 use maxminddb::geoip2;
 use rusqlite::{Connection, params};
@@ -11,7 +12,11 @@ pub struct Visit {
     pub path: String,
     pub post_id: Option<uuid::Uuid>,
     pub title: String,
-    pub kind: &'static str,
+    // B152–B154. More precise than the legacy page kind. No raw request headers.
+    pub activity: Activity,
+    pub private: bool,
+    pub source: &'static str,
+    pub client: &'static str,
     // B147. A normalized origin or a classification. NULL is reserved for older history.
     pub referrer: Option<String>,
 }
@@ -42,7 +47,11 @@ pub(super) fn initialize(db: &Connection) -> Result<()> {
             post_id TEXT,
             title TEXT NOT NULL,
             kind TEXT NOT NULL CHECK(kind IN ('page','post','locked','unlock')),
-            referrer TEXT
+            referrer TEXT,
+            activity TEXT,
+            is_private INTEGER,
+            source_kind TEXT,
+            client TEXT
          );
          CREATE INDEX IF NOT EXISTS visit_time ON visit_log(visited_at,id);
          CREATE INDEX IF NOT EXISTS visit_ip ON visit_log(ip,visited_at);
@@ -67,6 +76,23 @@ pub(super) fn initialize(db: &Connection) -> Result<()> {
     if !db.column_exists(None, "visit_log", "referrer")? {
         db.execute("ALTER TABLE visit_log ADD COLUMN referrer TEXT", [])?;
     }
+    // B154. Additive migration. NULL retains the distinction between unknown
+    // historical facts and a site or agent actually classified on this request.
+    let tx = db.unchecked_transaction()?;
+    for (name, ty) in [
+        ("activity", "TEXT"),
+        ("is_private", "INTEGER"),
+        ("source_kind", "TEXT"),
+        ("client", "TEXT"),
+    ] {
+        if !tx.column_exists(None, "visit_log", name)? {
+            tx.execute(&format!("ALTER TABLE visit_log ADD COLUMN {name} {ty}"), [])?;
+        }
+    }
+    tx.execute_batch(
+        "CREATE INDEX IF NOT EXISTS visit_activity ON visit_log(activity,visited_at)",
+    )?;
+    tx.commit()?;
     Ok(())
 }
 
@@ -140,7 +166,12 @@ impl Store {
         let mut db = self.db()?;
         let tx = db.transaction()?;
         // B11 still counts HTML GETs, including the password form, and never a POST.
-        if visit.as_ref().is_none_or(|v| v.kind != "unlock") {
+        if visit.as_ref().is_none_or(|v| {
+            !matches!(
+                v.activity,
+                Activity::PasswordRead | Activity::SharedRead | Activity::PasswordFailed
+            )
+        }) {
             tx.execute(
                 "INSERT INTO region_views VALUES (?1,?2,1)
                  ON CONFLICT(country,city) DO UPDATE SET views=views+1",
@@ -150,11 +181,13 @@ impl Store {
         if let Some(visit) = visit {
             tx.execute(
                 "INSERT INTO visit_log
-                 (visited_at,ip,country,country_code,region,city,latitude,longitude,path,post_id,title,kind,referrer)
-                 VALUES(unixepoch(),?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12)",
+                 (visited_at,ip,country,country_code,region,city,latitude,longitude,path,post_id,title,kind,referrer,activity,is_private,source_kind,client)
+                 VALUES(unixepoch(),?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16)",
                 params![ip.to_string(), place.country, place.country_code, place.region, place.city,
                     place.latitude, place.longitude, visit.path, visit.post_id.map(|id| id.to_string()),
-                    visit.title, visit.kind, visit.referrer],
+                    visit.title, visit.activity.kind(), visit.referrer, visit.activity.key(),
+                    (visit.activity != Activity::PageView).then_some(visit.private),
+                    visit.source, visit.client],
             )?;
         }
         tx.commit()?;

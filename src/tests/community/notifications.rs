@@ -1,4 +1,5 @@
 //! B151. End-to-end management protocol and real delivery workers against loopback stubs.
+mod activity;
 use super::*;
 use axum::{
     Json,
@@ -23,6 +24,9 @@ fn notifications_site(dir: &Path, addr: SocketAddr, legacy: bool) -> (Router, Ro
     }
     let mut cfg = Config::load(cfg.to_str().unwrap()).unwrap();
     cfg.content_dir = dir.join("content");
+    if cfg.features.visits {
+        cfg.database = Some(dir.join("data/blog.sqlite3"));
+    }
     cfg.post_password_hash = Some(hash().to_owned());
     write(
         &cfg.content_dir,

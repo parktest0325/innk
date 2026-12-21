@@ -26,6 +26,7 @@ management_port = 8090 # B93. 관리 화면과 INN 댓글·방명록 조회는 1
 # B150. 국내 행정구역 지도는 INN에 포함됩니다. 아래 DB는 IP에서 접속 위치를 추정할 때만 씁니다.
 # geoip_db = "data/city.mmdb"
 # B74. 상세 수집을 켜면 IP와 방문 경로, 유입 사이트를 만료 없이 저장합니다. INN에서 처음 보는 범위는 최근 24시간입니다.
+# B154. 켜면 글 공개 여부, 접속 유형과 비밀번호 실패도 기록합니다. 입력한 비밀번호와 헤더 원문은 저장하지 않습니다.
 visit_details = false
 # B75. 상세 수집과 geoip_db를 켠 경우 서버의 외부 IP를 ipify로 확인해 지도 도착점을 추정합니다.
 visit_map_auto = false
@@ -41,7 +42,9 @@ visit_map_auto = false
 # header = "x-forwarded-for" # 프록시가 단일 IP로 덮어쓰는 경우 "x-real-ip" 선택 가능
 # token_sha256 = "<프록시가 지정하는 X-Innk-Proxy-Token의 SHA-256, 64자리 16진수>"
 
-# B151. INN의 알림 설정에서 Telegram과 HTTPS 웹훅을 관리할 수 있습니다.
+# B151–B153. INN의 알림 설정에서 Telegram과 HTTPS 웹훅을 관리합니다.
+# 방문 조건과 INN 제외는 상세 수집을 꺼도 동작합니다. 사이트 보기는 management_port를 사용합니다.
+# 보호 글 접근, 인증 성공과 실패를 따로 받으려면 docs/implementation/b152.md를 참고하세요.
 # INN에서 처음 변경하면 data/notifications.json이 아래 표보다 우선합니다.
 # 이 파일에는 인증 정보가 들어 있습니다. Git과 배포 묶음에서 제외하세요.
 # B148. 서버에서 직접 텔레그램 알림을 설정하려면 다음 표를 사용하세요.

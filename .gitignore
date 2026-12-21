@@ -4,6 +4,7 @@
 **/data/notifications.json
 **/data/*.notifications.json
 **/data/.innk-notify-*.tmp
+**/data/.innk-visit-*.tmp
 /config.toml
 /.innk.sock
 /innk.log

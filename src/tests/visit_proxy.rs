@@ -248,6 +248,7 @@ async fn b145_forwarded_html_unlock_and_geoip_reach_visit_log() {
             "8.8.8.8 /blog/ page",
             "2001:db8::10 /blog/open/ post",
             "192.168.7.2 /blog/locked/ locked",
+            "192.0.2.23 /blog/locked/ locked", // B152. Failed password attempt.
             "8.8.8.8 /blog/locked/ unlock",
         ]
     );

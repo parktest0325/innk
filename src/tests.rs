@@ -286,7 +286,7 @@ async fn innk_editor_workspace() {
     assert!(xml.contains("<link>https://example.org/blog/notes/guide/</link>"));
 }
 
-// B01–B151. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
+// B01–B154. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
 #[tokio::test]
 async fn documentation_preview() {
     let mut config = Config::load("docs/preview.toml").unwrap();
@@ -336,8 +336,8 @@ async fn documentation_preview() {
         }
         count += 1;
     }
-    assert!(count >= 151);
-    // B45–B151. The published guide must describe the same operations as the feature index.
+    assert!(count >= 154);
+    // B45–B154. The published guide must describe the same operations as the feature index.
     for (path, marker) in [
         ("/blog/b43/", "buildImageDecorations"),
         ("/blog/b45/", "remember_workspace"),
@@ -569,6 +569,12 @@ async fn documentation_preview() {
         ("/blog/b150/", "townsInView"),
         ("/blog/b151/", "notifications.json"),
         ("/blog/b151/", "{{message}}"),
+        ("/blog/b152/", "Rule::matches"),
+        ("/blog/b152/", "{{activity}}"),
+        ("/blog/b153/", "innk_visit"),
+        ("/blog/b153/", "Openings::receipt"),
+        ("/blog/b154/", "password_failed"),
+        ("/blog/b154/", "activity_filters"),
     ] {
         assert!(
             request(&app, path, None, 200).await.contains(marker),
@@ -4071,7 +4077,7 @@ mod community {
                 |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
             )
             .unwrap();
-        assert_eq!(summary, (4, 2, 3, 3));
+        assert_eq!(summary, (5, 2, 4, 3));
         let rows: Vec<String> = db.prepare("SELECT ip||','||path||','||kind||','||title||','||country FROM visit_log ORDER BY id")
             .unwrap().query_map([], |r| r.get(0)).unwrap().collect::<Result<_,_>>().unwrap();
         assert_eq!(
@@ -4080,6 +4086,7 @@ mod community {
                 "10.2.3.4,/blog/,page,,로컬",
                 "127.0.0.1,/blog/hidden/,post,HiddenArticle,로컬",
                 "127.0.0.1,/blog/locked/,locked,LockedTitle,로컬",
+                "127.0.0.1,/blog/locked/,locked,LockedTitle,로컬", // B152. Failed form, no extra view.
                 "127.0.0.1,/blog/locked/,unlock,LockedTitle,로컬"
             ]
         );
@@ -4089,7 +4096,7 @@ mod community {
         assert_eq!(
             db.query_row("SELECT count(*) FROM visit_log", [], |r| r.get::<_, i64>(0))
                 .unwrap(),
-            5
+            6
         );
     }
 
@@ -4118,7 +4125,7 @@ mod community {
             )?;
             assert_eq!(
                 columns,
-                "id,visited_at,ip,country,country_code,region,city,latitude,longitude,path,post_id,title,kind,referrer"
+                "id,visited_at,ip,country,country_code,region,city,latitude,longitude,path,post_id,title,kind,referrer,activity,is_private,source_kind,client"
             );
             let fields: String = db.query_row(
                 "SELECT group_concat(id||','||visited_at||','||path||','||title,'|' ORDER BY id) FROM visit_log WHERE id<=12",
@@ -4139,7 +4146,8 @@ mod community {
                     path: "/".into(),
                     post_id: None,
                     title: String::new(),
-                    kind: "page",
+                    activity: activity::Activity::PageView,
+                    private: false, source: "missing", client: "unknown",
                     referrer: None,
                 }),
             )?;
@@ -4252,7 +4260,8 @@ mod community {
                         path: "/".into(),
                         title: String::new(),
                         post_id: None,
-                        kind: "page",
+                        activity: activity::Activity::PageView,
+                        private: false, source: "missing", client: "unknown",
                         referrer: None,
                     }),
                 )

@@ -1,5 +1,6 @@
 //! B151. Interpolate a fixed set of values once. Never interpret a title as a template.
-use super::{Channel, Event};
+use super::{Channel, Rule};
+use crate::activity::Activity;
 use anyhow::{Result, bail, ensure};
 use chrono::{DateTime, Utc};
 use serde::Serialize;
@@ -12,8 +13,10 @@ pub(super) const DEFAULT_BODY: &str =
     "{\n  \"event\": \"{{event_key}}\",\n  \"message\": \"{{message}}\"\n}";
 
 pub(super) struct Read {
-    pub event: Event,
-    pub shared: bool,
+    pub activity: Activity,
+    pub private: bool,
+    pub source: &'static str,
+    pub client: &'static str,
     pub time: DateTime<Utc>,
     pub id: Option<Uuid>,
     pub title: Option<String>,
@@ -22,8 +25,12 @@ pub(super) struct Read {
 #[derive(Serialize)]
 pub(super) struct Fields<'a> {
     pub event: &'static str,
-    pub event_key: Event,
+    pub event_key: &'static str,
+    pub activity: &'static str,
     pub access: &'static str,
+    pub visibility: &'static str,
+    pub source: &'static str,
+    pub client: &'static str,
     pub site: &'a str,
     pub time: String,
     pub post_id: String,
@@ -32,38 +39,83 @@ pub(super) struct Fields<'a> {
 
 impl<'a> Fields<'a> {
     pub fn from_read(site: &'a str, read: &'a Read) -> Self {
-        let (event, access) = match (read.event, read.shared) {
-            (Event::ProtectedRead, true) => ("보호 글 열람", "공유 권한"),
-            (Event::ProtectedRead, false) => ("보호 글 열람", "비밀번호"),
-            (Event::PrivateRead, _) => ("비공개 글 열람", "직접 주소"),
+        let mut fields = Self::base(site, read.activity);
+        fields.context(read.activity, read.private, read.source, read.client);
+        fields.time = read.time.format("%Y-%m-%d %H:%M:%S UTC").to_string();
+        fields.post_id = read.id.map(|id| id.to_string()).unwrap_or_default();
+        fields.title = read.title.as_deref().unwrap_or_default();
+        fields
+    }
+
+    fn context(&mut self, activity: Activity, private: bool, source: &str, client: &str) {
+        self.visibility = if activity == Activity::PageView {
+            "일반 페이지"
+        } else if private {
+            "비공개"
+        } else {
+            "공개"
+        };
+        self.source = match source {
+            "inn" => "INN",
+            "internal" => "사이트 내부",
+            "external" => "외부 사이트",
+            "withheld" => "외부 이동 · 주소 미전달",
+            "invalid" => "유효하지 않은 출처",
+            "direct" => "직접 실행 추정",
+            _ => "출처 미상",
+        };
+        self.client = match client {
+            "bot" => "자동화 추정",
+            "browser" => "브라우저",
+            "other" => "기타",
+            _ => "미확인",
+        };
+    }
+
+    fn base(site: &'a str, activity: Activity) -> Self {
+        let (event, access) = match activity {
+            Activity::PasswordRead => ("보호 글 열람", "비밀번호"),
+            Activity::SharedRead => ("보호 글 열람", "공유 권한"),
+            Activity::PrivateRead => ("비공개 글 열람", "직접 주소"),
+            Activity::PublicRead => ("일반 글 열람", "일반 열람"),
+            Activity::ProtectedView => ("보호 글 접근", "잠금 화면"),
+            Activity::PasswordFailed => ("비밀번호 실패", "인증 거절"),
+            Activity::PageView => ("페이지 방문", "일반 페이지"),
         };
         Self {
             event,
-            event_key: read.event,
             access,
             site,
-            time: read.time.format("%Y-%m-%d %H:%M:%S UTC").to_string(),
-            post_id: read.id.map(|id| id.to_string()).unwrap_or_default(),
-            title: read.title.as_deref().unwrap_or_default(),
+            activity: activity.key(),
+            // B151. Existing webhook consumers still receive protected_read for either grant.
+            event_key: if activity.protected() && activity.body() {
+                "protected_read"
+            } else {
+                activity.key()
+            },
+            source: "",
+            client: "",
+            visibility: "",
+            time: String::new(),
+            post_id: String::new(),
+            title: "",
         }
     }
 
-    pub fn sample(site: &'a str, event: Event) -> Self {
-        Self {
-            time: "2026-01-02 03:04:05 UTC".to_owned(),
-            post_id: "00000000-0000-4000-8000-000000000001".to_owned(),
-            title: "예시 글 \"서버 운영 기록\"",
-            site,
-            event_key: event,
-            event: match event {
-                Event::ProtectedRead => "보호 글 열람",
-                Event::PrivateRead => "비공개 글 열람",
-            },
-            access: match event {
-                Event::ProtectedRead => "비밀번호",
-                Event::PrivateRead => "직접 주소",
-            },
+    pub fn sample(site: &'a str, activity: Activity, rule: Option<&Rule>) -> Self {
+        let mut fields = Self::base(site, activity);
+        fields.time = "2026-01-02 03:04:05 UTC".to_owned();
+        if activity != Activity::PageView {
+            fields.post_id = "00000000-0000-4000-8000-000000000001".to_owned();
+            fields.title = "예시 글 \"서버 운영 기록\"";
         }
+        let (private, source, client) = rule.map(|r| r.example(activity)).unwrap_or((
+            activity == Activity::PrivateRead,
+            "external",
+            "browser",
+        ));
+        fields.context(activity, private, source, client);
+        fields
     }
 
     fn render(&self, mut input: &str, title: bool, message: Option<&str>) -> Result<String> {
@@ -75,7 +127,11 @@ impl<'a> Fields<'a> {
             ensure!(!prefix.contains("}}"), "메시지 변수의 중괄호를 확인하세요.");
             let value = match key.trim() {
                 "event" => self.event,
-                "event_key" => self.event_key.key(),
+                "event_key" => self.event_key,
+                "activity" => self.activity,
+                "visibility" => self.visibility,
+                "source" => self.source,
+                "client" => self.client,
                 "site" => self.site,
                 "access" => self.access,
                 "time" => &self.time,
