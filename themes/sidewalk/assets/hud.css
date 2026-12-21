@@ -1,0 +1,122 @@
+/* B107. Chat stays attached to the world in full screen. */
+#voices { position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden }
+#voices span {
+  position:absolute;left:0;top:0;display:block; color:#192b31; background:#fff8e7;
+  font:600 13px/27px "Malgun Gothic",sans-serif; text-align:center; padding-inline:9px;
+  white-space:nowrap; text-overflow:ellipsis; overflow:hidden; unicode-bidi:isolate;
+  border:1px solid #13202b;box-shadow:0 2px 5px #070d1754;border-radius:7px;
+}
+#voices .mine {background:#d5ffef}
+/* B107. Chat remains anchored above the movement controls, including while typing. */
+.conversation {
+  position:absolute; left:0; bottom:76px; width:min(336px,100%);
+  font-size:.82rem; line-height:1.5; color:#f8fbff;
+  background:linear-gradient(#08121c54,#08121c95);
+  border:1px solid #d9f7ff36; border-radius:5px;
+  box-shadow:0 2px 9px #0715251c; text-shadow:0 1px 3px #020611cd;
+}
+#chat-log {
+  display:flex; flex-direction:column; gap:3px;
+  height:clamp(78px,10svh,106px); padding:8px 11px; overflow:auto;
+  scrollbar-width:thin; scrollbar-color:#d9f7ff59 transparent;
+  pointer-events:none; overscroll-behavior:contain; user-select:text; -webkit-user-select:text;
+}
+/* A parked car or street underneath the idle log must remain tappable. */
+.conversation:focus-within #chat-log { pointer-events:auto }
+#chat-log p { flex:none; margin:0; overflow-wrap:anywhere; line-height:1.5 }
+#chat-log p:first-child { margin-top:auto }
+#chat-log b { margin-right:4px; color:#bde1ff; font-weight:650 }
+#chat-log .self { color:var(--accent) }
+#chat-log span { unicode-bidi:isolate }
+#chat-log .chat-help { color:#daebef; font-size:.76rem }
+#chat-form {
+  display:flex; align-items:center; gap:8px; height:38px; margin:0; max-width:none; padding:0 9px 0 11px;
+  border-top:1px solid #d6f4ff30; border-radius:0 0 4px 4px;
+  cursor:text; background:#08131d75; pointer-events:auto;
+}
+#chat-form label { display:grid; place-items:center; cursor:text; color:#c8d9df }
+#chat-form label svg { width:16px; height:16px }
+#chat-input {
+  padding:0; border:none; border-radius:0; margin:0; min-width:0; flex:1;
+  height:100%; background:transparent; color:#fff; font:inherit; outline:0;
+  cursor:text; caret-color:var(--accent); user-select:text; -webkit-user-select:text;
+}
+#chat-input::placeholder { color:#d1dfe6; opacity:1 }
+#chat-input:disabled { cursor:default; opacity:.75 }
+#chat-form kbd {
+  font:.7rem var(--mono); color:#dde9ed; border:1px solid #e2f9fa59;
+  padding:1px 5px; border-radius:3px; pointer-events:none;
+}
+#chat-send {
+  border:0; display:none; place-items:center; flex:none;
+  width:34px; height:34px; margin-right:-6px; padding:0;
+  background:transparent; color:var(--accent); cursor:pointer;
+}
+#chat-send:disabled { color:#91a7af; cursor:default }
+#chat-length { padding:0; background:none; border:0; font:.7rem var(--mono); color:#afc1cd }
+#chat-length:empty {display:none}
+#chat-length.over, #chat-info {color:#ffbb9e}
+#chat-info { position:absolute; bottom:100%; left:0; margin-bottom:4px; padding:3px 9px; background:#101b28e8; border-radius:4px; font-size:.75rem }
+.conversation:focus-within { background:#07131db8; border-color:#b9e2eb69 }
+#chat-form:focus-within { background:#08131dac; outline:1px solid var(--accent) }
+#chat-form:focus-within label { color:var(--accent) }
+#chat-input:not([readonly]) ~ kbd { display:none }
+#chat-input:not([readonly]) ~ #chat-send { display:grid }
+
+@media(max-width:860px),(pointer:coarse) {
+  .conversation { width:min(300px,100%) }
+  #chat-log { height:70px }
+  #town #interact { bottom:24px; left:0; transform:none }
+  #interact:not([hidden]) ~ .hints { visibility:hidden }
+}
+@media(max-width:760px),(pointer:coarse) {
+  .conversation { bottom:63px; font-size:.77rem }
+  #chat-log { height:clamp(42px,calc(24svh - 128px),78px); padding:5px 9px; gap:2px }
+  #chat-form { height:39px; padding-left:9px; gap:6px }
+  #chat-input { font-size:16px }
+  #chat-input::placeholder { font-size:.79rem }
+  #chat-form kbd { display:none }
+  #town #interact { bottom:15px; padding:8px 12px }
+  #town[data-mode=driving] .conversation { bottom:82px; width:min(300px,100% - 80px) }
+  #town[data-mode=driving] #interact { bottom:82px; left:auto; right:0 }
+  #town-tip { top:23%; bottom:auto }
+}
+@media(max-height:510px) and (orientation:landscape) {
+  .conversation { bottom:61px; width:min(260px,45%); font-size:.73rem }
+  #chat-log { height:42px; padding:4px 8px; gap:1px }
+  #chat-form { height:36px }
+  #town #interact { bottom:12px }
+  #town[data-mode=driving] .conversation { width:min(240px,42%) }
+  #town[data-mode=driving] #interact { bottom:12px; left:50%; right:auto; transform:translateX(-50%) }
+}
+
+/* B109, B110. The clock and weather use the server's latest forecast. */
+#air {position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
+#sky {
+  display:flex;align-items:center;gap:7px;
+  color:#eff7fa; font:600 .79rem/1.1 var(--mono),sans-serif;
+  background:#0b151de0; border:1px solid #d7eef036; padding:6px 11px; border-radius:4px;
+  min-height:33px; white-space:nowrap;
+}
+#sky svg {width:16px;height:16px;stroke-width:1.9}
+#sky .phase-icon {color:#ffce79}
+#sky[data-night] .phase-icon {color:#c1ceff}
+#sky .weather-icon {color:var(--weather-ink,#ffd178);width:19px;height:19px}
+#sky[data-weather="1"] .weather-icon {display:none}
+#sky-line {height:15px; width:1px; margin-inline:4px; background:#c1d8dd48}
+#conditions {font-family:inherit}
+#intensity {font-weight:500; color:#c0d4d9; font-size:.74rem}
+@media(max-width:760px),(pointer:coarse) {
+  #sky {gap:4px; padding:5px 8px; font-size:.72rem; min-height:28px}
+  #sky-line {margin-inline:2px}
+  #intensity {font-size:.68rem}
+  #sky svg,#sky .weather-icon {width:15px;height:15px}
+  #town[data-mode=driving] .tools {top:14px;left:auto;right:116px;transform:none}
+}
+@media(max-width:480px) {
+  #town[data-mode=driving] .tools {top:14px;left:121px;right:auto}
+}
+@media(max-width:364px) {
+  #sky {font-size:.69rem}
+  #sky .phase-icon {display:none}
+}

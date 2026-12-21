@@ -1,0 +1,1481 @@
+/* B111–B116. The game's controls are scoped to the home canvas. */
+#town {
+  --glass: #07131de8;
+  --edge: #bad7df45;
+  --brass: #ffd982;
+  --teal: #7bf4d0;
+  --red: #ff8069;
+  --hud-ink: #eaf3ee;
+  --hot-height: 64px;
+  --pad: 24px;
+  --ui: 'Malgun Gothic', 'Apple SD Gothic Neo', system-ui, sans-serif;
+}
+#town .hud {
+  font-family: var(--ui);
+  padding-block: var(--pad);
+}
+#town button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+#town .wheel-controls button {
+  touch-action: none;
+}
+#town button:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+#town .vitals,
+.objective,
+.belt,
+.nearby button,
+.notebook,
+#downed {
+  background: var(--glass);
+  color: var(--hud-ink);
+  border: 1px solid var(--edge);
+  box-shadow:
+    0 3px 9px #02091147,
+    inset 0 1px #e7ffff08;
+  border-radius: 6px;
+  text-shadow: 0 1px 3px #0007;
+}
+.vitals {
+  position: absolute;
+  left: 0;
+  top: calc(var(--pad) + 40px);
+  display: flex;
+  gap: 12px;
+  padding: 8px 11px;
+  align-items: center;
+}
+.gauges {
+  display: grid;
+  gap: 5px;
+}
+.gauge {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--teal);
+}
+.gauge.heart {
+  color: var(--red);
+}
+.vitals svg {
+  stroke: none;
+  fill: currentColor;
+  width: 14px;
+  height: 14px;
+}
+.gauge b,
+.tally b {
+  font: 700 0.75rem/1 var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: #f6f9f8;
+}
+.gauge b {
+  min-width: 3ch;
+  text-align: right;
+}
+.track {
+  width: 112px;
+  height: 7px;
+  display: block;
+  background: #3c4951;
+  overflow: hidden;
+  transform: skewX(-14deg);
+  position: relative;
+}
+.track::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to right,
+    transparent 0 calc(20% - 1px),
+    #09161f99 calc(20% - 1px) 20%
+  );
+}
+.track span {
+  display: block;
+  height: 100%;
+  background: currentColor;
+  transform-origin: 0 50%;
+}
+.tally {
+  border-left: 1px solid var(--edge);
+  padding-left: 10px;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.tally svg {
+  color: #e1e6de;
+  width: 16px;
+  height: 16px;
+}
+#town[data-critical] .vitals {
+  border-color: #fa6651d1;
+  background: #2a1117ed;
+}
+#town[data-critical] .heart {
+  color: #ff5039;
+}
+#town .objective {
+  cursor: pointer;
+  pointer-events: auto;
+  position: absolute;
+  top: var(--pad);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  padding: 9px 10px 9px 12px;
+  line-height: 1.2;
+  --radio: var(--brass);
+}
+#town .objective:hover,
+#town .objective[aria-expanded='true'] {
+  background: #111c21;
+  border-color: var(--radio);
+}
+.objective-text {
+  display: grid;
+  gap: 5px;
+  min-width: 95px;
+}
+#task-title {
+  letter-spacing: 0.012em;
+  font-size: 0.81rem;
+  white-space: nowrap;
+}
+#task-count {
+  color: var(--radio);
+  font: 650 0.85rem/1 var(--mono);
+  white-space: nowrap;
+}
+.task-track {
+  display: flex;
+  gap: 3px;
+  height: 3px;
+}
+.task-track i {
+  background: #546168;
+  flex: 1;
+  transform: skewX(-20deg);
+}
+.task-track i.collected {
+  background: var(--radio);
+}
+.objective svg.broadcast {
+  color: var(--radio);
+  width: 25px;
+  height: 25px;
+}
+.objective svg:last-child {
+  width: 13px;
+  height: 13px;
+  color: #b7c0c4;
+}
+#town .objective[data-stage='1'] {
+  --radio: #84eaff;
+}
+#town .objective[data-stage='2'] {
+  --radio: var(--teal);
+}
+#town .objective[data-stage='3'] {
+  --radio: var(--red);
+}
+#town .objective[data-stage='1'] .task-track {
+  background: #483736;
+  overflow: hidden;
+}
+#town .objective[data-stage='1'] .task-track i:first-child {
+  background: var(--radio);
+  transform-origin: left;
+}
+#town .objective[data-stage='1'] .task-track i:not(:first-child) {
+  display: none;
+}
+
+/* The action strip has no drag surface over the street above it. */
+#town .belt {
+  position: absolute;
+  bottom: var(--pad);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  pointer-events: auto;
+  padding: 5px;
+  border-color: #cfe4e45c;
+  height: var(--hot-height);
+}
+.belt > i {
+  width: 1px;
+  height: 31px;
+  background: var(--edge);
+  margin-inline: 2px;
+}
+#town .belt button {
+  position: relative;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 3px;
+  line-height: 1;
+  height: 100%;
+  width: 48px;
+  background: linear-gradient(160deg, #253540, #14202a);
+  color: var(--hud-ink);
+  border: 1px solid #b4d6de26;
+  cursor: pointer;
+  overflow: hidden;
+}
+#town .belt .skill {
+  width: 62px;
+}
+#town .belt #shove {
+  width: 78px;
+}
+#town .belt button:hover {
+  color: #fff;
+  background: #29434b;
+  border-color: var(--teal);
+}
+#town .belt .skill[data-target] {
+  background: #403329;
+  border-color: var(--brass);
+}
+#town .belt #strike[data-held] {
+  border-color: #8affe4;
+  background: #214742;
+}
+#town .belt #strike {
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+#town .objective[data-danger] {
+  --radio: var(--red);
+  border-color: var(--red);
+}
+#town .belt button:active {
+  transform: translateY(1px);
+}
+#town .belt .skill[data-ready='false']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #07121bcc;
+  transform: scaleY(var(--cooldown, 1));
+  transform-origin: 50% 100%;
+  pointer-events: none;
+}
+.belt .skill span {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  white-space: nowrap;
+  font-size: 0.68rem;
+  letter-spacing: -0.02em;
+}
+.belt kbd,
+.nearby kbd {
+  color: #cfe0e1;
+  background: #0a151e99;
+  border: 1px solid #c4dce55c;
+  font: 600 0.65rem/1.12 var(--mono);
+  padding: 0 3px;
+  border-radius: 3px;
+}
+#town .belt canvas,
+.notebook canvas,
+.nearby canvas {
+  image-rendering: pixelated;
+  width: 29px;
+  height: 29px;
+  flex: none;
+}
+.belt .slot kbd {
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  border: none;
+  background: none;
+}
+.belt b {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  font: 700 0.72rem/1 var(--mono);
+  color: var(--brass);
+  text-shadow: 1px 1px 2px #000;
+}
+#town .belt .slot:disabled {
+  cursor: default;
+  border-color: transparent;
+  background: #192732;
+}
+.belt .slot:disabled canvas {
+  opacity: 0.42;
+  filter: grayscale(0.58);
+}
+.belt .slot:disabled b {
+  color: #9aabb5;
+}
+.belt #durability {
+  font-size: 0.62rem;
+  top: 3px;
+  bottom: auto;
+}
+#town #game-audio[aria-pressed='false'] .audible,
+#town #game-audio[aria-pressed='true'] .muted {
+  display: none;
+}
+#town #game-audio[aria-pressed='true'] {
+  color: var(--teal);
+}
+#town-map[aria-expanded='true'] .legend {
+  row-gap: 0.45rem;
+}
+.legend span:nth-child(5)::before {
+  background: #ff6a54;
+  border-radius: 50%;
+}
+.legend span:nth-child(6)::before {
+  background: #ffe06a;
+  transform: rotate(45deg);
+}
+.legend span:nth-child(7)::before {
+  background: #80e0ff;
+  box-shadow:
+    0 0 0 1px #071112,
+    0 0 0 2px #80e0ff;
+}
+#town .nearby {
+  position: absolute;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  left: 50%;
+  bottom: calc(var(--hot-height) + var(--pad) + 10px);
+  transform: translateX(-50%);
+}
+#town .nearby button,
+#town .nearby #interact {
+  position: static;
+  transform: none;
+  cursor: pointer;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 0.78rem;
+  line-height: 1.22;
+  font-weight: 700;
+  white-space: nowrap;
+  padding: 6px 11px;
+  min-height: 37px;
+  color: var(--teal);
+  border-color: #89ffcd99;
+  background: #0b1e21f5;
+}
+#town .nearby #scavenge {
+  color: var(--brass);
+  border-color: #ffdc8b9c;
+  background: #211d16ef;
+}
+#town .nearby button:hover,
+#town .nearby #interact:hover,
+#town .nearby #scavenge:hover {
+  background: #0e1b27;
+  color: #fff;
+  border-color: #fff;
+}
+.nearby canvas {
+  width: 22px;
+  height: 22px;
+}
+#town[data-mode='driving'] .nearby {
+  bottom: var(--pad);
+}
+#town-tip {
+  bottom: auto;
+  top: calc(var(--pad) + 57px);
+  max-width: 65%;
+  white-space: normal;
+  text-align: center;
+  background: #07121ce6;
+  line-height: 1.36;
+  border-color: #ffc77e6e;
+  pointer-events: none;
+}
+#town[data-mode='driving'] .belt {
+  display: none;
+}
+#town[data-mode='driving'] .vitals {
+  display: none;
+}
+
+#town .guide {
+  position: absolute;
+  inset: 0 -50vw;
+  display: grid;
+  place-items: center;
+  background: #010b137d;
+  z-index: 10;
+  pointer-events: auto;
+}
+#town .notebook {
+  width: min(478px, calc(100vw - 30px));
+  max-height: calc(100% - 30px);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  background: #101c25f9;
+  border-color: #a7c5cd82;
+  box-shadow: 0 14px 34px #0105135e;
+  overflow: hidden;
+  line-height: 1.5;
+  font-size: 0.83rem;
+}
+.notebook nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--edge);
+  background: #0b1620;
+}
+#town .notebook button,
+#town #downed button {
+  color: #e1e9ed;
+  cursor: pointer;
+  background: #2a3c48;
+  border: 1px solid #d3e4e541;
+  font-size: 0.8rem;
+  font-weight: 650;
+  padding: 6px 11px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+#town .notebook nav button:focus-visible {
+  outline-offset: -3px;
+}
+#town .notebook nav button {
+  color: #c4d3da;
+  background: none;
+  border: none;
+  padding: 13px 11px;
+  font-size: 0.9rem;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+}
+#town .notebook [aria-pressed='true'] {
+  color: var(--teal);
+  border-color: currentColor;
+}
+#town .notebook #guide-close {
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  padding: 10px;
+}
+#town .notebook button:hover,
+#town #downed button:hover {
+  border-color: var(--teal);
+  color: var(--teal);
+}
+#town .notebook button:disabled,
+#town #downed button:disabled {
+  background: #23343d;
+  color: #7e929f;
+  border-color: transparent;
+  cursor: default;
+}
+#town .notebook .use:not(:disabled),
+#town #downed button:not(:disabled) {
+  color: #07262a;
+  background: var(--teal);
+  border-color: #a6ffe8;
+}
+#town .notebook .use:hover:not(:disabled),
+#town #downed button:hover:not(:disabled) {
+  background: #b4ffed;
+}
+.guide-content {
+  padding: 16px 19px 19px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #678489 transparent;
+}
+.guide-content p {
+  margin: 0 0 12px;
+  color: #c8d5da;
+  line-height: 1.6;
+  font-size: 0.81rem;
+  word-break: keep-all;
+}
+.ration {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid #bbd6e12b;
+  padding: 11px 0;
+  min-height: 64px;
+}
+.ration:last-child {
+  border: 0;
+}
+.ration figure {
+  margin: 0;
+  background: #223541;
+  border: 1px solid #7a959d70;
+  flex: none;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+}
+.ration.depleted figure canvas {
+  opacity: 0.52;
+  filter: grayscale(0.6);
+}
+.ration figure + div {
+  flex: 1;
+  min-width: 0;
+}
+.ration b {
+  font-weight: 700;
+  font-size: 0.86rem;
+}
+.ration em {
+  font: 600 0.82rem var(--mono);
+  color: var(--brass);
+  margin-left: 7px;
+}
+#town small {
+  background: none;
+  padding: 0;
+  margin: 0;
+  font-weight: normal;
+  line-height: 1.5;
+}
+.ration small {
+  display: block;
+  white-space: normal;
+  font-size: 0.73rem;
+  color: #aabfc8;
+  word-break: keep-all;
+}
+.ration .collected {
+  color: var(--teal);
+  padding-inline: 7px;
+}
+.radio-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #22333d;
+  border-radius: 4px;
+  padding: 10px 12px;
+  margin-top: 14px;
+}
+.radio-footer b {
+  color: var(--brass);
+}
+#help-page dl {
+  display: grid;
+  grid-template-columns: 3rem 1fr;
+  gap: 9px 11px;
+  margin: 4px 0 17px;
+}
+#help-page dd {
+  color: #d7e1ea;
+  word-break: keep-all;
+  margin: 0;
+}
+#help-page dt {
+  color: var(--teal);
+}
+#help-page p {
+  padding: 10px 12px;
+  border-left: 3px solid var(--brass);
+  background: #a8aeb415;
+  margin: 0;
+}
+#guide-note {
+  display: block;
+  padding: 10px 15px;
+  background: #22333d;
+  color: var(--brass);
+  text-align: center;
+}
+#town #downed {
+  position: absolute;
+  left: 50%;
+  bottom: var(--pad);
+  transform: translateX(-50%);
+  pointer-events: auto;
+  text-align: center;
+  padding: 15px;
+  line-height: 1.4;
+  width: min(325px, 100%);
+  z-index: 5;
+}
+#downed span {
+  font-size: 1.12rem;
+  color: var(--red);
+  font-weight: bold;
+}
+#downed p {
+  margin: 7px 0 11px;
+  font-size: 0.83rem;
+}
+#town #downed small {
+  margin-top: 8px;
+  display: block;
+  color: #b8cbd4;
+  font-size: 0.71rem;
+}
+#town[data-downed] .hints {
+  visibility: hidden;
+}
+#town .vitals svg {
+  fill: currentColor;
+  stroke: none;
+}
+@media (min-width: 861px) and (max-width: 1240px) {
+  #town .conversation {
+    bottom: calc(var(--pad) + var(--hot-height) + 8px);
+  }
+}
+@media (min-width: 1081px) and (max-width: 1280px) {
+  #town .hints .pointer {
+    display: none;
+  }
+}
+#town #speed,
+#town #place {
+  position: absolute;
+  left: 0;
+  top: calc(var(--pad) + 42px);
+}
+#town #place {
+  top: calc(var(--pad) + 98px);
+}
+@media (max-width: 1080px) {
+  #town {
+    --pad: 15px;
+  }
+  #town .hud {
+    width: calc(100% - 32px);
+  }
+  #town .conversation {
+    width: min(310px, calc(50% - 157px));
+  }
+  #town .hints {
+    gap: 9px;
+  }
+  #town .hints .action-key {
+    display: none;
+  }
+  #town .tools button {
+    width: 36px;
+    height: 36px;
+  }
+  #town .town-status {
+    max-width: calc(50vw - 141px);
+    gap: 5px;
+  }
+  #town .vitals {
+    gap: 9px;
+    padding: 7px 9px;
+  }
+  .track {
+    width: 88px;
+  }
+  #town #place {
+    top: calc(var(--pad) + 95px);
+  }
+}
+@media (max-width: 980px), (pointer: coarse) {
+  #town .town-status {
+    flex-direction: column;
+    gap: 5px;
+    max-width: none;
+  }
+  #town .vitals {
+    top: calc(var(--pad) + 76px);
+  }
+  #town #place {
+    top: calc(var(--pad) + 126px);
+  }
+  #town #speed {
+    top: calc(var(--pad) + 75px);
+  }
+  #town .tools {
+    gap: 4px;
+  }
+  #town #expand {
+    margin-left: 0;
+  }
+  #town .belt {
+    gap: 3px;
+    padding: 4px;
+  }
+  #town .belt button {
+    width: 42px;
+  }
+  #town .belt .skill {
+    width: 58px;
+  }
+  #town .belt #shove {
+    width: 76px;
+  }
+  #town .belt > i {
+    margin-inline: 0;
+  }
+  #town .objective {
+    gap: 8px;
+  }
+}
+
+@media (max-width: 860px), (pointer: coarse) {
+  #town {
+    --hot-height: 57px;
+    --pad: 12px;
+  }
+  #town .hud {
+    width: calc(100% - 24px);
+  }
+  #town .tools {
+    position: absolute;
+    grid-area: auto;
+    right: 0;
+    bottom: var(--pad);
+  }
+  #town .tools button {
+    width: 35px;
+    height: 37px;
+  }
+  #town .belt {
+    left: 0;
+    transform: none;
+  }
+  #town .hints {
+    position: absolute;
+    right: 0;
+    bottom: calc(var(--pad) + 43px);
+    font-size: 0.7rem;
+    padding: 4px 7px;
+  }
+  #town .conversation {
+    width: min(286px, calc(100% - 200px));
+    bottom: calc(var(--pad) + var(--hot-height) + 8px);
+  }
+  #town .nearby {
+    left: auto;
+    right: 0;
+    transform: none;
+    flex-direction: column-reverse;
+    align-items: end;
+    bottom: calc(var(--pad) + 79px);
+  }
+  #town .nearby #interact,
+  #town .nearby #scavenge {
+    font-size: 0.74rem;
+    padding: 5px 10px;
+    gap: 6px;
+    min-height: 39px;
+  }
+  #town[data-mode='driving'] .nearby {
+    bottom: 86px;
+  }
+  #town[data-mode='driving'] .conversation {
+    bottom: 86px;
+    width: min(273px, 100% - 100px);
+  }
+  #town[data-mode='driving'] .tools {
+    bottom: var(--pad);
+    top: auto;
+    right: 0;
+    left: auto;
+    transform: none;
+  }
+  #town[data-mode='driving'] .objective {
+    display: none;
+  }
+  #town #downed {
+    bottom: 40%;
+    padding: 10px;
+  }
+  #town-map:not([aria-expanded='true']) {
+    top: var(--pad);
+  }
+}
+@media (max-width: 760px), (pointer: coarse) {
+  #town {
+    height: clamp(464px, 68svh, 640px);
+  }
+  #town[data-mode='driving'] .tools {
+    bottom: auto;
+    top: var(--pad);
+    right: calc(clamp(100px, 23vw, 135px) + 9px);
+  }
+  #town .vitals {
+    top: calc(var(--pad) + 68px);
+    padding: 6px 8px;
+    gap: 6px;
+  }
+  #town .vitals svg {
+    width: 12px;
+    height: 12px;
+  }
+  .gauge {
+    gap: 6px;
+  }
+  .tally {
+    padding-left: 6px;
+  }
+  #town #place {
+    top: calc(var(--pad) + 115px);
+  }
+  #town #speed {
+    top: calc(var(--pad) + 69px);
+  }
+  .track {
+    width: 74px;
+  }
+  #town .belt button {
+    width: 42px;
+  }
+  #town .belt .skill,
+  #town .belt #shove {
+    width: 58px;
+  }
+  .belt kbd,
+  .nearby kbd,
+  #town #interact kbd {
+    display: none;
+  }
+  .belt .skill span {
+    font-size: 0.74rem;
+  }
+  .belt .slot kbd {
+    display: block;
+  }
+  #town .conversation {
+    width: min(285px, calc(100% - 173px));
+  }
+  #town .objective {
+    gap: 7px;
+    padding: 8px;
+  }
+  #task-title {
+    font-size: 0.77rem;
+  }
+  #town #task-count {
+    font-size: 0.78rem;
+  }
+  .objective-text {
+    min-width: 80px;
+  }
+  .objective svg.broadcast {
+    width: 21px;
+    height: 21px;
+  }
+  .objective svg:last-child {
+    display: none;
+  }
+  #town .notebook {
+    max-height: calc(100% - 16px);
+  }
+}
+@media (min-width: 621px) and (max-width: 900px) {
+  #town #town-tip {
+    max-width: calc(100% - 475px);
+    font-size: 0.74rem;
+    padding: 6px 9px;
+    word-break: keep-all;
+  }
+}
+@media (max-width: 620px) {
+  #town {
+    --pad: 10px;
+  }
+  #town .belt .slot,
+  #town .belt > i {
+    display: none;
+  }
+  #town .belt .skill,
+  #town .belt #shove {
+    width: 52px;
+  }
+  #town .tools {
+    gap: 3px;
+  }
+  #town .tools button {
+    width: 34px;
+    height: 36px;
+  }
+  #town .objective {
+    top: calc(var(--pad) + clamp(122px, 18vw + 29px, 136px));
+    transform: none;
+    left: auto;
+    right: 0;
+    padding: 7px;
+    gap: 6px;
+  }
+  #town #task-title {
+    font-size: 0.72rem;
+  }
+  #town .objective-text {
+    min-width: 66px;
+  }
+  #town #town-tip {
+    top: calc(var(--pad) + 162px);
+    max-width: 92%;
+    width: max-content;
+    font-size: 0.73rem;
+  }
+  #town #chat-log {
+    font-size: 0.73rem;
+    padding: 5px 7px;
+    height: clamp(42px, 9svh, 70px);
+  }
+  #town .nearby {
+    bottom: calc(var(--pad) + 74px);
+  }
+  #town .nearby #interact,
+  #town .nearby #scavenge {
+    max-width: 162px;
+    white-space: normal;
+    word-break: keep-all;
+  }
+  .guide-content {
+    padding: 13px 12px;
+  }
+  .ration {
+    gap: 7px;
+  }
+  .ration figure {
+    width: 36px;
+    height: 36px;
+  }
+  .ration em {
+    font-size: 0.73rem;
+    margin-left: 4px;
+  }
+  .ration small {
+    font-size: 0.7rem;
+  }
+  .ration b {
+    font-size: 0.8rem;
+  }
+  #town .ration button {
+    padding: 8px 6px;
+    font-size: 0.74rem;
+  }
+  #town #pack-items .ration:has([data-repair]) {
+    gap: 5px;
+  }
+  #town .notebook nav {
+    gap: 3px;
+    padding: 0 8px;
+  }
+  #town .notebook nav button {
+    padding: 12px 9px;
+    font-size: 0.83rem;
+  }
+  #town-map[aria-expanded='true'] .legend {
+    padding: 8px 0 2px;
+    gap: 6px 13px;
+  }
+  #town #help-page dl {
+    font-size: 0.79rem;
+    gap: 7px;
+  }
+  #town #help-page p {
+    font-size: 0.77rem;
+  }
+}
+@media (max-width: 364px) {
+  #town .hud {
+    width: calc(100% - 12px);
+  }
+  #town .tools button {
+    width: 30px;
+    height: 35px;
+  }
+  #town .belt .skill,
+  #town .belt #shove {
+    width: 46px;
+  }
+  #town .conversation {
+    width: calc(100% - 143px);
+  }
+  #town .nearby #scavenge,
+  #town .nearby #interact {
+    max-width: 136px;
+    padding-inline: 6px;
+  }
+  #town .objective svg.broadcast {
+    width: 16px;
+  }
+  #town .objective {
+    top: calc(var(--pad) + 119px);
+  }
+  #town #aid-route {
+    max-width: calc(100% - 144px);
+  }
+  #town #town-tip {
+    top: calc(var(--pad) + 161px);
+  }
+  #town #place {
+    font-size: 0.67rem;
+    padding-inline: 5px;
+  }
+  #town #vitals .track {
+    width: 58px;
+  }
+  #town #chat-form label {
+    display: none;
+  }
+  #town .notebook .ration figure {
+    width: 30px;
+    height: 33px;
+  }
+  #town .notebook .ration {
+    gap: 4px;
+  }
+  #town .ration button {
+    font-size: 0.72rem;
+  }
+  #town .guide-content {
+    padding: 10px 8px;
+  }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  #town {
+    height: max(80svh, 286px);
+    --pad: 7px;
+    --hot-height: 49px;
+  }
+  #town .hud {
+    width: calc(100% - 18px);
+  }
+  #town .conversation {
+    width: min(239px, 31vw);
+    bottom: calc(var(--pad) + var(--hot-height) + 3px);
+  }
+  #town .conversation:not(:focus-within) #chat-log {
+    height: 30px;
+    padding-block: 4px;
+  }
+  #town .town-status {
+    flex-direction: row;
+    flex-wrap: wrap;
+    max-width: 49%;
+    gap: 4px;
+  }
+  #town .vitals {
+    top: 42px;
+    padding: 5px 7px;
+  }
+  #town #place {
+    top: 92px;
+  }
+  #town #speed {
+    top: 42px;
+  }
+  #town[data-mode='driving'] .objective {
+    display: none;
+  }
+  #town #sky {
+    font-size: 0.68rem;
+  }
+  #town .objective {
+    top: var(--pad);
+    right: 132px;
+    left: auto;
+    transform: none;
+  }
+  #town #town-tip {
+    top: 56px;
+    left: 226px;
+    right: 111px;
+    margin-inline: auto;
+    transform: none;
+    width: fit-content;
+    max-width: calc(100% - 337px);
+    font-size: 0.72rem;
+    padding: 6px 8px;
+    word-break: keep-all;
+  }
+  #town .hints {
+    display: none;
+  }
+  #town .nearby {
+    bottom: calc(var(--pad) + 54px);
+  }
+  #town:not([data-mode='driving']) .tools {
+    position: absolute;
+    grid-area: auto;
+    right: 0;
+    bottom: var(--pad);
+  }
+  #town .belt canvas {
+    width: 23px;
+    height: 23px;
+  }
+  #town .belt .skill {
+    gap: 1px;
+  }
+  #town #downed {
+    bottom: 30%;
+  }
+  #town-map:not([aria-expanded='true']) {
+    width: 100px;
+  }
+  #town[data-mode='driving'] .tools {
+    grid-area: auto;
+    position: absolute;
+    top: var(--pad);
+    bottom: auto;
+    left: auto;
+    right: 111px;
+  }
+}
+
+/* B118. Quiet step and the car horn occupy the same status area. */
+#town #sneak,
+#town #horn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #253c48;
+  border: 1px solid #a0bac450;
+  padding: 0;
+  color: #d0e0e4;
+  cursor: pointer;
+  pointer-events: auto;
+  gap: 3px;
+  font: 650 0.7rem var(--mono);
+  width: 42px;
+  height: 32px;
+}
+#town #horn {
+  color: var(--brass);
+}
+#town #speed:has(#horn) {
+  padding-block: 3px;
+  padding-right: 3px;
+}
+#town #sneak svg,
+#town #horn svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  width: 20px;
+  height: 20px;
+}
+#town .stance[aria-pressed='false'] .low,
+#town .stance[aria-pressed='true'] .upright {
+  display: none;
+}
+#town .stance[aria-pressed='true'],
+#town #sneak:hover,
+#town #horn:hover {
+  background: #234f49;
+  color: var(--teal);
+  border-color: var(--teal);
+}
+#town #horn:disabled {
+  opacity: 0.65;
+  color: #91a9b5;
+  cursor: default;
+}
+#town[data-downed] #sneak {
+  display: none;
+}
+@media (max-width: 980px), (pointer: coarse) {
+  #sneak kbd,
+  #horn kbd {
+    display: none;
+  }
+  #town #sneak,
+  #town #horn {
+    width: 33px;
+    height: 33px;
+  }
+}
+@media (max-width: 360px) {
+  #town #sneak,
+  #town #horn {
+    width: 30px;
+    height: 30px;
+  }
+}
+
+/* B114. Optional rescue route. Hidden as soon as G can provide aid. */
+#town #aid-route {
+  position: absolute;
+  left: 0;
+  top: calc(var(--pad) + 99px);
+  background: #0a2628ed;
+  color: var(--teal);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  cursor: pointer;
+  font-size: 0.76rem;
+  line-height: 1.3;
+  pointer-events: auto;
+  border: 1px solid #8bcebd8c;
+}
+#town #aid-route svg {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+  stroke: none;
+}
+#town #aid-route:hover {
+  color: #fff;
+  border-color: var(--teal);
+}
+.legend .first-aid::before {
+  background: #93ffcd;
+  clip-path: polygon(
+    36% 0,
+    64% 0,
+    64% 36%,
+    100% 36%,
+    100% 64%,
+    64% 64%,
+    64% 100%,
+    36% 100%,
+    36% 64%,
+    0 64%,
+    0 36%,
+    36% 36%
+  );
+  width: 11px;
+  height: 11px;
+}
+@media (max-width: 980px), (pointer: coarse) {
+  #town #aid-route {
+    top: calc(var(--pad) + 134px);
+  }
+}
+@media (max-width: 760px), (pointer: coarse) {
+  #town #aid-route {
+    top: calc(var(--pad) + 121px);
+    font-size: 0.72rem;
+    padding: 8px 6px;
+    gap: 4px;
+  }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  #town #aid-route {
+    top: 94px;
+  }
+}
+
+/* B116. Touch direction starts exactly where the drag started. */
+#move-stick {
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  transform: translate(-50%, -50%);
+  width: 77px;
+  height: 77px;
+  border-radius: 50%;
+  background: #07141a60;
+  border: 1.5px solid #b9fff9b3;
+  box-shadow: inset 0 0 0 5px #0c1b2966;
+}
+/* B132. The same amber cue follows keyboard and touch effort. */
+#town[data-sprinting] #energy-bar,
+#town[data-sprinting] #move-stick i {
+  background: #ffc573;
+}
+#town[data-sprinting] #energy-value {
+  color: #ffcc80;
+}
+#town[data-sprinting] #move-stick {
+  border-color: #ffcc80;
+  box-shadow:
+    inset 0 0 0 5px #793f2366,
+    0 0 0 5px #ffcc8029;
+}
+#move-stick i {
+  background: #8cfbe3b3;
+  border: 2px solid #e1fffa;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  box-shadow: 0 1px 7px #071821ab;
+}
+
+/* B119. Leave the chat input and its Enter action intact when typing. */
+#town #chat-panel:has(#chat-input[readonly]) #chat-form {
+  padding-right: 55px;
+}
+#town #rally {
+  display: flex;
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  pointer-events: auto;
+  height: 32px;
+  width: 45px;
+  gap: 2px;
+  background: #174352a6;
+  color: #97f1ff;
+  padding: 0;
+  border: 1px solid #a2e4ff45;
+}
+#town #rally:hover {
+  background: #1e5966;
+  color: #fff;
+}
+#town #rally:disabled {
+  cursor: default;
+  background: #2038438c;
+  color: #8e9ba6;
+}
+#rally svg {
+  width: 16px;
+  height: 16px;
+}
+#rally kbd {
+  font: 600 0.72rem var(--mono);
+}
+#town #chat-panel:has(#chat-input:not([readonly])) #rally {
+  display: none;
+}
+#town #chat-log .rally-line {
+  color: #abe5ff;
+  font-size: 0.74rem;
+}
+#town .follow-call {
+  margin: 0;
+  padding: 4px 7px;
+  background: #153340d9;
+  color: #a8f5ff;
+  border: 1px solid #83d8e97a;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  pointer-events: auto;
+  word-break: keep-all;
+}
+#town .follow-call:hover {
+  background: #205767;
+  color: #fff;
+}
+@media (max-width: 860px), (pointer: coarse) {
+  #town #chat-panel:has(#chat-input[readonly]) #chat-form {
+    padding-right: 42px;
+  }
+  #town #rally {
+    width: 34px;
+    height: 33px;
+  }
+  #rally kbd {
+    display: none;
+  }
+}
+
+/* B126, B127, B129. Show status in the contextual action area. Keep the escape
+   button under the thumb and never announce the next hostile attack. */
+#town .nearby #cross {
+  color: #bceaff;
+  background: #102333f7;
+  border-color: #91d8ef9e;
+}
+#town .nearby #cross:hover {
+  color: #fff;
+  border-color: #edffff;
+}
+#town #physical-state {
+  color: #e9f2ed;
+  font-size: 0.8rem;
+  background: #101c24f2;
+  border: 1px solid #b7d7da8c;
+  border-radius: 4px;
+  text-align: center;
+  padding: 7px 12px;
+  line-height: 1.44;
+  white-space: nowrap;
+  font-weight: 700;
+}
+#town[data-pose='1'] #physical-state {
+  color: #ffc6ac;
+  border-color: #e3926c9c;
+  background: #291a17f2;
+  padding: 5px 10px;
+}
+#town[data-pose='1'] #physical-state::after {
+  content: '여러 번 밀어내세요';
+  display: block;
+  color: #e2e4dc;
+  font-size: 0.72rem;
+  font-weight: 400;
+}
+#town[data-pose='1'] #shove {
+  background: #5b3028;
+  border-color: #e3926c;
+}
+#town[data-pose='1'] #shove:active {
+  background: #884735;
+}
+#town .belt[data-locked] button:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+#town[data-pose='7'] #rally {
+  display: none;
+}
+@media (max-width: 860px), (pointer: coarse) {
+  #town .nearby #cross {
+    font-size: 0.74rem;
+    min-height: 39px;
+    padding: 5px 10px;
+  }
+}
+@media (max-width: 385px) {
+  #town[data-pose='1'] #physical-state {
+    padding: 4px 8px;
+    font-size: 0.72rem;
+  }
+  #town[data-pose='1'] #physical-state::after {
+    content: '계속 밀치기';
+  }
+}
+@media (max-height: 560px) {
+  #town[data-pose='7'] #downed {
+    bottom: 10px;
+    padding-block: 6px;
+    max-width: 272px;
+  }
+  #town[data-pose='7'] #downed small {
+    display: none;
+  }
+}

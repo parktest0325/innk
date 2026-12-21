@@ -1,0 +1,7 @@
+# B102. The public-facing brand comes from site_title.
+extends_default = true
+category_depth = 0
+category_collapsible = true
+category_default_open = true
+posts_per_page = 10
+tag_limit = 8

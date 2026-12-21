@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+{# B149. Leave the game markup inert until the reader explicitly chooses to join. #}
+{% block head %}
+  {% if world.enabled %}
+  <script type="module" src="/assets/join.js"></script>
+  {% endif %}
+{% endblock %}
+{% block main %}
+  {% if world.enabled %}
+  <section id="town-entry" aria-label="한빛동 게임">
+    <div class="wrap">
+      <button id="town-join" type="button" hidden>
+        <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="currentColor"><path d="M4 2 18 10 4 18Z"/></svg>
+        <span>서버 접속</span>
+      </button>
+      <output id="join-status" role="status"></output>
+      <noscript>게임에 접속하려면 자바스크립트를 켜 주세요.</noscript>
+    </div>
+  </section>
+  <template id="town-layout">
+  <link rel="stylesheet" href="/assets/town.css">
+  <link rel="stylesheet" href="/assets/hud.css">
+  <link rel="stylesheet" href="/assets/survival/game.css">
+  <link rel="stylesheet" href="/assets/survival/health.css">
+  <section hidden id="town" aria-label="한빛동 탐색" data-room="{{ world.rooms[0] }}" data-protocol="{{ world_protocol }}" data-state="loading">
+    <canvas id="streets" tabindex="0" aria-label="WASD 또는 방향키로 달리고 Shift로 전력질주합니다. 문 가까이에서 E로 열고 닫습니다. 열린 문은 그대로 통과합니다. 차량은 E로 탑니다. 차량은 W와 S로 전후진, A와 D로 조향, 스페이스로 제동합니다. G로 물자를 줍거나 동료를 구조합니다. J로 공격하고 Space로 밀칩니다. 붙잡히면 천천히 움직이며 Space를 여러 번 누르세요. B로 담을 넘거나 창문을 깨고 통과합니다. H는 건강, 1은 구급상자, 5는 백신, I는 가방, M은 지도, V는 게임 안에서 위치 알림, F는 전체 화면, Enter는 채팅, Esc는 취소입니다.">마을을 보려면 자바스크립트가 필요합니다.</canvas>
+    <canvas id="air" aria-hidden="true"></canvas>
+    <div id="move-stick" hidden aria-hidden="true"><i></i></div>
+    <div id="voices" aria-hidden="true"></div>
+    <div class="hud wrap">
+      <div class="town-status">
+        <output id="presence" aria-live="polite">연결 중</output>
+        <div id="sky" hidden aria-label="마을 시각과 날씨">
+          <svg class="phase-icon" viewBox="0 0 20 20" aria-hidden="true"><path id="phase-icon"/></svg>
+          <time id="game-time">09:00</time>
+          <span id="sky-line"></span>
+          <svg class="weather-icon" viewBox="0 0 24 24" aria-hidden="true"><path id="weather-icon"/></svg>
+          <span id="conditions"></span>
+          <span id="intensity"></span>
+        </div>
+        <span id="place" hidden></span>
+        <span id="speed" hidden><b id="gear">P</b><strong id="kph">0</strong> km/h
+          <span id="driver-health" title="차에서 내린 뒤 H로 치료하세요" hidden></span>
+          <button type="button" id="horn" aria-label="경적 울리기" aria-keyshortcuts="Q" title="경적으로 좀비 유인 (Q)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10h5l7-5v14l-7-5H2zM6 14l1 5h3l-1-4M18 8q3 4 0 8M20 5q6 7 0 14"/></svg>
+            <kbd>Q</kbd>
+          </button>
+        </span>
+      </div>
+      {# B114–B116. HUD for the town only. No extra scripts on articles. #}
+      <div class="vitals" id="vitals" hidden>
+        <button type="button" class="gauges" id="health-toggle" aria-controls="field-guide" aria-expanded="false" aria-keyshortcuts="H" title="부상과 감염 확인 (H)">
+          <span class="gauge heart" aria-label="체력">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h5v2h4V3h5v2h2v6h-2v2h-2v2h-2v2h-2v2H9v-2H7v-2H5v-2H3v-2H1V5h2z"/></svg>
+            <span class="track"><span id="hp-bar"></span><em id="health-alert" hidden></em></span><b id="hp-value">100</b>
+          </span>
+          <span class="gauge vigor" aria-label="기력">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M9 1h7l-5 7h6L6 20l2-9H3z"/></svg>
+            <span class="track"><span id="energy-bar"></span></span><b id="energy-value">100</b>
+          </span>
+        </button>
+        <span class="tally" title="처치한 좀비" aria-label="처치한 좀비">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M5 2h10v2h2v2h2v8h-4v4H5v-4H1V6h2V4h2zm-1 6v4h4V8zm8 0v4h4V8zm-3 6v2h2v-2z"/></svg>
+          <b id="kill-count">0</b>
+        </span>
+        <button type="button" class="stance" id="sneak" title="조용히 걷기 (C)" aria-label="조용히 걷기" aria-pressed="false" aria-keyshortcuts="C">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="upright" d="M13 6l-5 3-3 5m8-8 1 6 5 2m-7-7-2 7 5 2 1 6m-6-8-2 4-5 3"/><circle class="upright" cx="14" cy="3.2" r="1.6"/>
+            <path class="low" d="M14 9l-7 2-1 4m8-6 2 5 5-2m-7-3-5 7 5 1-2 5m-3-6-1 5H3M1 7h5M1 4h3"/><circle class="low" cx="17" cy="6" r="1.6"/>
+          </svg>
+          <kbd>C</kbd>
+        </button>
+      </div>
+      <button type="button" id="aid-route" hidden>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 1h6v6h6v6h-6v6H7v-6H1V7h6z"/></svg>
+        <span></span>
+      </button>
+      <button type="button" id="objective" class="objective" aria-label="비상방송 작전 보기" aria-controls="field-guide" hidden>
+        <svg class="broadcast" viewBox="0 0 26 26" aria-hidden="true"><path d="M9 23l4-12 4 12M11 19h4M8 6a7 7 0 0 0 0 9M18 6a7 7 0 0 1 0 9M5 3a11 11 0 0 0 0 15M21 3a11 11 0 0 1 0 15"/><circle cx="13" cy="10" r="1.6"/></svg>
+        <span class="objective-text"><span id="task-title">비상방송 복구</span><span class="task-track" id="task-track"><i></i><i></i><i></i></span></span>
+        <b id="task-count">0/3</b>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
+      </button>
+      <div id="map-shade" hidden></div>
+      <button type="button" id="town-map" aria-expanded="false" aria-label="전체 지도 열기" title="전체 지도 (M)">
+        <canvas id="locator" aria-hidden="true"></canvas>
+        <span class="map-caption"><span class="location">한빛동</span><kbd>M</kbd></span>
+        <span class="legend"><span>내 위치</span><span>방문자</span><span>차량</span><span>출입구</span><span>좀비</span><span>부품</span><span>송신기</span><span class="carrier-key">백신 좀비</span><span class="first-aid">구조</span></span>
+      </button>
+      <section class="conversation" id="chat-panel" aria-label="마을 채팅">
+        <div id="chat-log" role="log" aria-label="실시간 대화" aria-live="polite">
+          <p class="chat-help">대화는 현재 접속자에게만 보여요.</p>
+        </div>
+        <output id="chat-info" role="status" hidden></output>
+        <form id="chat-form" autocomplete="off">
+          <label for="chat-input" aria-label="마을 채팅">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H10l-5 4v-4H3zM7 9h10m-10 4h6"/></svg>
+          </label>
+          <input id="chat-input" aria-label="마을에 보낼 메시지" aria-keyshortcuts="Enter" placeholder="연결 대기 중" autocomplete="off" maxlength="240" enterkeyhint="send" disabled readonly>
+          <small id="chat-length"></small>
+          <kbd aria-hidden="true">Enter</kbd>
+          <button id="chat-send" type="submit" aria-label="전송" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4l18 8-18 8 3-8zM6 12h14"/></svg></button>
+        </form>
+        <button type="button" id="rally" title="마을에 내 게임 위치 알리기 (V)" aria-label="마을에 내 게임 위치 알리기" aria-keyshortcuts="V" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+          <kbd>V</kbd>
+        </button>
+      </section>
+      <output id="town-tip" role="status" hidden></output>
+      <div class="nearby">
+        <output id="physical-state" role="status" hidden></output>
+        <button type="button" id="scavenge" hidden><kbd>G</kbd><canvas width="20" height="20" aria-hidden="true"></canvas><span></span></button>
+        <button type="button" id="cross" aria-keyshortcuts="B" hidden><kbd>B</kbd> <span></span></button>
+        <button type="button" id="interact" hidden><kbd>E</kbd> <span></span></button>
+      </div>
+      <div class="belt" id="belt" aria-label="생존 도구" hidden>
+        <button type="button" class="skill" id="strike" data-play="strike" aria-keyshortcuts="J" title="좀비 공격 (J)"><canvas width="20" height="20" data-sprite-id="fist" aria-hidden="true"></canvas><span><kbd>J</kbd> 공격</span><b id="durability" hidden></b></button>
+        <button type="button" class="skill" id="shove" data-play="shove" aria-keyshortcuts="Space" title="좀비 또는 가까운 방문자 밀치기 (Space)"><canvas width="20" height="20" data-sprite-id="push" aria-hidden="true"></canvas><span><kbd>Space</kbd> 밀치기</span></button>
+        <i></i>
+        <button type="button" class="slot" data-consume="1" aria-keyshortcuts="1" title="구급상자 (1)" aria-label="구급상자"><kbd>1</kbd><canvas width="20" height="20" data-sprite-id="1" aria-hidden="true"></canvas><b>0</b></button>
+        <button type="button" class="slot" data-consume="2" aria-keyshortcuts="2" title="에너지 음료 (2)" aria-label="에너지 음료"><kbd>2</kbd><canvas width="20" height="20" data-sprite-id="2" aria-hidden="true"></canvas><b>0</b></button>
+        <button type="button" class="slot" data-consume="3" aria-keyshortcuts="3" title="자명종 놓기 (3)" aria-label="자명종"><kbd>3</kbd><canvas width="20" height="20" data-sprite-id="3" aria-hidden="true"></canvas><b>0</b></button>
+        <button type="button" class="slot" data-consume="9" aria-keyshortcuts="4" title="철사 덫 설치 (4) · 가방에서 방망이 수리" aria-label="철사 덫 설치"><kbd>4</kbd><canvas width="20" height="20" data-sprite-id="9" aria-hidden="true"></canvas><b>0</b></button>
+        <i></i>
+        <button type="button" class="skill" id="pack-toggle" aria-keyshortcuts="I" aria-controls="field-guide" aria-expanded="false" title="가방과 조작법 (I)"><canvas width="20" height="20" data-sprite-id="pack" aria-hidden="true"></canvas><span><kbd>I</kbd> 가방</span></button>
+      </div>
+      <section id="downed" aria-label="구조 대기" hidden>
+        <span id="down-title">구조 대기 중</span>
+        <p id="rescue-need">근처 동료가 구급상자로 구조할 수 있어요.</p>
+        <button type="button" id="respawn" disabled>사거리에서 다시 시작</button>
+        <small>다시 시작하면 가방과 처치 기록이 초기화됩니다.</small>
+      </section>
+      <div class="wheel-controls" aria-label="터치 운전">
+        <div>
+          <button data-key="KeyA" aria-label="왼쪽으로 조향">◀</button>
+          <button data-key="KeyD" aria-label="오른쪽으로 조향">▶</button>
+        </div>
+        <div>
+          <button data-key="KeyS" aria-label="후진">후진</button>
+          <button data-key="Space" aria-label="브레이크">정지</button>
+          <button data-key="KeyW" aria-label="전진">전진</button>
+        </div>
+      </div>
+      <div class="hints" aria-hidden="true">
+        <span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동</span>
+        <span class="pointer"><svg viewBox="0 0 18 22"><rect x="2" y="1" width="14" height="20" rx="7"/><path d="M9 5v4"/></svg> 클릭 이동</span>
+        <span class="action-key"><kbd>E</kbd> 문 · 승하차</span>
+        <span class="touch">건물 · 차량 터치</span>
+        <span class="indoor-touch">바닥 터치로 이동</span>
+        <span class="driving"><kbd>W</kbd><kbd>S</kbd> 전후진　<kbd>A</kbd><kbd>D</kbd> 조향　<kbd>Space</kbd> 제동</span>
+      </div>
+      <div class="tools">
+        <button type="button" id="game-audio" title="효과음 켜기" aria-label="효과음 켜기" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="muted" d="M16 10l5 5m-5 0 5-5"/><path class="audible" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg>
+        </button>
+        <button id="zoom-out" aria-label="축소" title="축소 (−)"><svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg></button>
+        <button id="zoom-in" aria-label="확대" title="확대 (+)"><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg></button>
+        <button id="expand" aria-label="전체 화면" title="전체 화면 (F)" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
+        </button>
+      </div>
+      <section id="field-guide" class="guide" role="dialog" aria-modal="true" aria-label="생존 수첩" hidden>
+        <div class="notebook">
+          <nav aria-label="생존 수첩">
+            <button type="button" data-tab="pack" aria-pressed="true" aria-controls="pack-page">가방</button>
+            <button type="button" data-tab="health" aria-pressed="false" aria-controls="health-page">건강</button>
+            <button type="button" data-tab="mission" aria-pressed="false" aria-controls="mission-page">비상방송</button>
+            <button type="button" data-tab="help" aria-pressed="false" aria-controls="help-page">조작법</button>
+            <button type="button" id="guide-close" aria-label="닫기 (Esc)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M4 16L16 4"/></svg></button>
+          </nav>
+          <div class="guide-content">
+            <section id="pack-page">
+              <p>빈칸에서 물자를 찾아 주울 수 있어요. 바닥에 놓으면 동료가 가져갈 수 있어요.</p>
+              <div id="pack-items"></div>
+            </section>
+            {# B123, B124. Anatomical left is on the viewer's right. #}
+            <section id="health-page" hidden>
+              <div id="virus-status">
+                <div><strong id="infection-phase">감염 없음</strong> <b id="infection-time"></b></div>
+                <span class="fever-bar" aria-hidden="true"><i></i></span>
+              </div>
+              <div class="examination">
+                <figure class="body-map">
+                  <svg viewBox="0 0 100 180" aria-hidden="true">
+                    <path class="corners" d="M5 15V5h10m70 0h10v10M5 165v10h10m70 0h10v-10"/>
+                    <g data-slot="1">
+                      <path d="M40 12h4V9h12v3h4v4h2v13h-3v5h-4v3H45v-3h-4v-5h-3V16h2z"/>
+                      <path class="skeleton" d="M43 22h5m4 0h5m-11 8h8"/>
+                    </g>
+                    <g data-slot="2">
+                      <path d="M44 38h12v3h7v3h6v16h-3v13h-3v12h3v12H34V85h3V73h-3V60h-3V44h6v-3h7z"/>
+                      <path class="skeleton" d="M50 42v44M35 49l15 3 15-3M36 56l14 3 14-3M38 64l12 3 12-3M40 72l10 3 10-3M39 87l11 5 11-5"/>
+                    </g>
+                    <g data-slot="3">
+                      <path d="M71 45h5v4h3v17h2v13h3v13h3v12h-3v4h-7v-9h-3V86h-2V75h-3V62h2z"/>
+                      <path class="skeleton" d="M74 52v18l6 25"/>
+                    </g>
+                    <g data-slot="4">
+                      <path d="M29 45h-5v4h-3v17h-2v13h-3v13h-3v12h3v4h7v-9h3V86h2V75h3V62h-2z"/>
+                      <path class="skeleton" d="M26 52v18l-6 25"/>
+                    </g>
+                    <g data-slot="5">
+                      <path d="M51 99h15v20h-2v16h2v13h-3v12h5v4h3v5H52v-10h2v-12h-2v-21h-1z"/>
+                      <path class="skeleton" d="M59 104v21m0 6v29"/>
+                    </g>
+                    <g data-slot="6">
+                      <path d="M49 99H34v20h2v16h-2v13h3v12h-5v4h-3v5h19v-10h-2v-12h2v-21h1z"/>
+                      <path class="skeleton" d="M41 104v21m0 6v29"/>
+                    </g>
+                  </svg>
+                  <figcaption>정면</figcaption>
+                </figure>
+                <div id="injuries" aria-label="치료할 부위"></div>
+              </div>
+              <div id="symptom"></div>
+              <div class="treatment">
+                <button type="button" id="dress"><canvas width="20" height="20" data-sprite-id="1" aria-hidden="true"></canvas><span>구급상자 찾기</span></button>
+                <button type="button" id="vaccine"><canvas width="20" height="20" data-sprite-id="11" aria-hidden="true"></canvas><span>백신 찾기</span></button>
+              </div>
+              <p>좀비에게 긁히거나 베이면 5% 확률로, 물리면 반드시 감염돼요. 구급상자는 한 부위의 출혈과 염증을 치료해요. 감염되면 2분 안에 백신을 쓰세요. 지도에서 청록색 십자가가 달린 좀비를 쓰러뜨리면 50% 확률로 백신이 떨어져요.</p>
+            </section>
+            <section id="mission-page" hidden>
+              <p id="mission-description"></p>
+              <div id="mission-parts"></div>
+              <div class="radio-footer">
+                <span>방송 성공 <b id="rescues">0</b>회</span>
+                <button type="button" id="find-radio">송신기로 이동</button>
+              </div>
+            </section>
+            <section id="help-page" hidden>
+              <dl>
+                <dt>이동</dt><dd>방향키·WASD·드래그로 바로 달려요. Shift를 누르거나 길게 끌면 기력을 써서 전력질주해요.</dd>
+                <dt>은신</dt><dd>C로 몸을 낮춰도 좀비 정면에선 들킬 수 있어요. 이미 쫓아오면 거리를 크게 벌리세요.</dd>
+                <dt>소리</dt><dd>스피커를 켜면 가까울수록 좀비 소리가 커져요. 소리를 꺼도 좀비는 타격음과 유리 깨지는 소리를 듣고 그곳으로 와요.</dd>
+                <dt>출입</dt><dd>문 옆에서 E 또는 문을 눌러 여닫아요. 열린 문은 그대로 통과할 수 있어요. 차량은 E로 타고 내려요.</dd>
+                <dt>담·창문</dt><dd>가까이에서 B나 화면의 넘기 버튼을 누르세요. 맨손으로 창을 깨면 팔을 다쳐요.</dd>
+                <dt>물자</dt><dd>가까이에서 G나 줍기 버튼을 누르세요. I나 가방 버튼으로 물자를 확인하고 쓸 수 있어요.</dd>
+                <dt>건강</dt><dd>H 또는 체력 표시로 상처 확인 · 1로 가장 심한 상처 치료 · 5로 백신 사용</dd>
+                <dt>공격</dt><dd>J나 공격 버튼을 누르고 있으면 가까운 좀비를 공격해요. 넘어진 좀비는 맨손일 때 발로 밟고, 방망이가 있으면 두 손으로 내려쳐요.</dd>
+                <dt>밀치기</dt><dd>Space, 우클릭 또는 밀치기 버튼으로 밀어내세요. 연달아 밀면 상대가 넘어질 수 있어요. 일어나기 전에 공격하세요.</dd>
+                <dt>붙잡힘</dt><dd>방향키나 드래그로 조금씩 버티며 Space, 우클릭, 밀치기 버튼 중 하나를 여러 번 누르세요. 동료가 좀비를 밀어줘도 풀려나요.</dd>
+                <dt>공구함</dt><dd>4로 길에 철사 덫 설치 · 가방에서 방망이 수리</dd>
+                <dt>구조</dt><dd>쓰러진 동료 옆에서 구급상자를 가지고 G</dd>
+                <dt>운전</dt><dd>W, S로 전후진 · A, D로 조향 · Space로 제동 · Q로 경적</dd>
+                <dt>화면</dt><dd>M 지도 · F 전체 화면 · +, − 확대와 축소</dd>
+                <dt>집결</dt><dd>V나 채팅 옆 핀으로 게임 속 내 위치를 10초간 표시해요. 동료의 알림을 누르면 그쪽으로 이동합니다.</dd>
+                <dt>채팅</dt><dd>Enter 입력과 전송 · Esc 취소</dd>
+              </dl>
+              <p>좀비의 일반 공격에도 5% 확률로 감염돼요. 물리면 반드시 감염돼요. 감염된 채 죽으면 남은 몸은 다른 생존자를 쫓아갑니다.</p>
+            </section>
+          </div>
+          <output id="guide-note" role="status" hidden></output>
+        </div>
+      </section>
+    </div>
+  </section>
+  </template>
+  {% endif %}
+  <section class="latest wrap" aria-labelledby="latest-heading">
+    <div class="latest-heading">
+      <h1 id="latest-heading">최근 글</h1>
+      <a href="/blog/">전체 글 보기 <svg width="17" height="17" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 10h15m-6-6 6 6-6 6"/></svg></a>
+    </div>
+    <ul class="feed">
+    {% for entry in posts[:5] %}
+      <li>
+        <a href="{{ entry.url }}">
+          <time{% if entry.date %} datetime="{{ entry.date }}"{% endif %}>{{ (entry.date|string)|replace('-', '.') if entry.date else '—' }}</time>
+          <h2>{{ entry.title }}{% if entry.protected %} <small>{{ '공유로 열람 가능' if entry.url in shared_pages else '보호 글' }}</small>{% endif %}</h2>
+          <span class="topics">{% for tag in entry.tags[:2] %}<span>#{{ tag.name }}</span>{% endfor %}</span>
+          <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg>
+        </a>
+      </li>
+    {% else %}
+      <li class="empty">아직 공개된 글이 없습니다.</li>
+    {% endfor %}
+    </ul>
+  </section>
+{% endblock %}

@@ -1,0 +1,150 @@
+/* B102. Keep the same controls and blog features across the whole site. */
+:root {
+  color-scheme: dark;
+  --ink: #edf0f1;
+  --muted: #939fa9;
+  --line: #262c34;
+  --accent: #65f8d0;
+  --tint: #162d2d;
+  --bg: #0b0e13;
+  --panel: #12171f;
+  --mono: "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: Pretendard, "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  text-rendering: optimizeLegibility;
+}
+::selection { color: #071112; background: var(--accent) }
+.wrap { width: min(100% - 112px, 1170px) }
+body { min-height: 100svh; display: flex; flex-direction: column }
+.skip { position: absolute; left: 0; top: -10rem; padding: .9rem; background: var(--bg); z-index: 12 }
+.skip:focus { top: 0 }
+.masthead { position: relative; z-index: 5; background: #090c11; border-bottom: 1px solid #242933 }
+.masthead .wrap { min-height: 74px; padding-block: .7rem; gap: 2.4rem }
+.brand { margin-right: auto; gap: 12px; color: #f5f8f6; font: 800 1.48rem/1.2 var(--mono); letter-spacing: -.044em }
+.prompt { color: var(--accent); filter: drop-shadow(2px 1px #fa4475) }
+.wordmark { position: relative; text-shadow: 1px 0 #ff5281, -1px 0 #34d7ef; white-space: nowrap }
+.wordmark::before, .wordmark::after {
+  content: attr(data-word); position: absolute; inset: 0; pointer-events: none;
+  clip-path: polygon(0 43%,100% 43%,100% 52%,0 52%); transform: translateX(1.3px); color: #97ffeb;
+}
+.wordmark::after { clip-path: polygon(0 70%,100% 70%,100% 77%,0 77%); transform: translateX(-1.5px); color: #ff7896 }
+@media (prefers-reduced-motion: no-preference) {
+  .brand:hover .wordmark::before { animation: split .46s steps(2) }
+  .brand:hover .wordmark::after { animation: split .38s reverse steps(2) }
+  @keyframes split { 30% { transform: translate(4px, 1px) } 50% { transform: translate(-3px,-2px) } 70% { transform: translate(5px,0) } }
+}
+.site-links { font-size: .96rem; letter-spacing: -.02em; gap: clamp(1.35rem,3.3vw,2.6rem); color: #bac1cb }
+.site-links [aria-current]::after { height: 2px; bottom: -.44rem; border-radius: 0; box-shadow: 0 0 8px #4ce9cb55 }
+.find { position: relative; border-left: 1px solid #2e343b; padding-left: 1.8rem }
+.find summary { list-style: none; display: grid; place-items: center; padding: 3px; cursor: pointer }
+.find summary::-webkit-details-marker { display: none }
+.find[open] summary, .find summary:hover { color: var(--accent) }
+.find .blog-search { position: absolute; right: 0; top: calc(100% + 14px); width: min(365px, 90vw); box-shadow: 0 16px 38px #0009; padding: 3px }
+.find .blog-search button { width: auto; padding-inline: 14px; font-size: .88rem; color: var(--accent) }
+/* B149. One static scene for readers. Controls and all game styles load on demand. */
+#town-entry {
+  position: relative; isolation: isolate; border-bottom: 1px solid var(--line);
+  background: #101b20; text-align: center;
+}
+#town-entry::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(180deg,#06121d38,#060f1ab8), url("./town-still.webp") center / cover;
+  image-rendering: pixelated;
+}
+#town-entry .wrap {
+  min-height: clamp(220px, 25vw, 420px); display: grid; place-content: center;
+  align-items: center; justify-items: center; gap: 12px;
+}
+#town-join:not([hidden]) {
+  display: inline-flex; width: auto; align-items: center; gap: 10px; padding: .86rem 1.75rem;
+  font-size: 1rem; border-radius: 5px; line-height: 1.25;
+  box-shadow: 0 0 0 4px #0b1d21a6, 0 8px 36px #0719237d;
+}
+#town-join:focus-visible { outline: 3px solid white; outline-offset: 5px }
+#town-join:disabled { filter: grayscale(.45); cursor: progress }
+#town-entry output:not(:empty), #town-entry noscript {
+  background: #080e18eb; padding: 6px 12px; border-radius: 4px; color: var(--ink); font-size: .9rem;
+}
+#town-entry output:empty, #town-entry[hidden], #town[hidden] { display: none !important }
+.latest { padding-block: clamp(32px,4vw,54px) 80px }
+.latest-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem }
+.latest-heading h1, .list-heading h1 { font-size: clamp(1.35rem, 2.1vw, 1.62rem); font-weight: 770; letter-spacing: -.045em }
+.latest-heading h1::before, .list-heading h1::before {
+  content: "//"; color: var(--accent); display: inline-block; margin-right: .65em;
+  font: 800 1em var(--mono); letter-spacing: -.19em; transform: skew(-7deg); text-shadow: 1px 0 #d33564;
+}
+.latest-heading a { display: flex; align-items: center; gap: 10px; font-size: .88rem; color: #b9c4cc }
+.latest-heading a:hover, .feed a:hover h2, .feed a:hover svg { color: var(--accent) }
+.feed { border-top: 1px solid #333943 }
+.feed li { border-bottom: 1px solid var(--line) }
+.feed a { min-height: 78px; padding-block: 1rem; display: grid; grid-template-columns: 7.15rem minmax(0,1fr) auto 18px; align-items: center; gap: 1.6rem }
+.feed time, .topics { font: 400 .87rem/1.65 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums }
+.feed h2 { font-size: 1.12rem; letter-spacing: -.036em; font-weight: 630; transition: color .14s }
+.feed svg { color: #687482; transition: color .14s, transform .16s }
+.feed a:hover svg { transform: translate(2px,-2px) }
+.topics { display: flex; gap: 1rem; color: #94a8b1; font-size: .81rem }
+.topics span { max-width: 10rem; text-overflow: ellipsis; overflow: hidden; white-space: nowrap }
+.site-foot { border-top: 1px solid var(--line); padding-block: 26px; display: flex; align-items: center; justify-content: space-between; color: var(--muted); font: .89rem var(--mono); margin: auto auto 0 }
+.rss, .rss svg { color: #adb7bf }
+
+/* Index, navigation, articles, search, projects and conversations. */
+.layout, .single { margin-block: 0; padding-top: 3rem }
+.list-heading { border-bottom: 1px solid #39404b; min-height: 64px; padding-bottom: 1rem }
+.posts h2 { font-size: 1.34rem; font-weight: 660 }
+.posts li { border-color: var(--line) }
+#navigation { padding-top: .85rem }
+#navigation .section-link, .tree li a, .tree ul a, .pagination a, .outline nav a, .excerpt { color: #bdc6d1 }
+.outline nav a[aria-current] { color: var(--accent) }
+.tree ul, .tree ul li::before, .tree ul li::after { border-color: #374250 }
+.tree ul li::before, .tree ul li::after { background-color: #374250 }
+#navigation a, .tag-more summary, .project-icon, .project-tags span, .outline, .series-nav a, .count, .pagination a, .pagination [aria-current], .message-form, input, textarea, button, .toggle-label, .blog-search { border-radius: 4px }
+.tag-list a { background-color: #1b222b; color: #aebcc7 }
+.labels a { color: #99afbb }
+#navigation b { font-variant-numeric: tabular-nums }
+.crumbs, .series-link { font-size: .85rem }
+.crumbs span { color: #65727b }
+.labels a:hover, .tag-more summary:hover { background: var(--tint); color: var(--accent) }
+small { color: #f5bf74; background: #35291b }
+.body, .messages p { color: #cbd3dd }
+.body { letter-spacing: -.014em; line-height: 1.95 }
+.body :is(h1,h2,h3,h4,strong) { color: var(--ink) }
+.body a { text-underline-offset: .22em }
+.outline, .series-nav a, .message-form, .message-tools form, .write-blocked, .toggle-label, .messages li:target, .shared-access { background: var(--panel); border: 1px solid var(--line) }
+.outline a:hover, .outline nav a:hover { color: var(--accent) }
+code { background: #202a34; color: #9debd9 }
+pre, .code-block { background: #070a0f; color: #d0d9e2 }
+.code-block { border-radius: 5px; border: 1px solid var(--line) }
+.code-bar { background: #1b222c; color: #b0c1cd }
+.code-bar button, .image-viewer button { background: #283241; color: #e7ecf1; border-color: #41505e }
+input, textarea, .message-form input, .message-form textarea, .identity a, .identity button, .blog-search { background: #11181f; color: var(--ink); border-color: #303b48 }
+::placeholder { color: #8997a7 }
+.blog-search button { color: #aabaca }
+button, .message-actions button, .message-tools button, .pagination [aria-current] { background: var(--accent); color: #061913; border-color: var(--accent); font-weight: 700 }
+button:hover, .message-actions button:hover, .message-tools button:hover, .code-bar button:hover, .image-viewer button:hover { background: #b4ffea; color: #061913 }
+.message-tools .danger { color: white }
+[role="alert"] { color: #ff869c }
+@media (max-width: 950px) {
+  .wrap { width: calc(100% - 56px) }
+  .masthead .wrap { gap: 1.4rem }
+  .topics { display: none }
+  .feed a { grid-template-columns: 6.6rem 1fr 18px; gap: 1rem }
+  .find { padding-left: 1.05rem }
+}
+@media (max-width: 720px) {
+  .wrap { width: calc(100% - 36px) }
+  .masthead .wrap { min-height: 0; display: grid; grid-template-columns: auto 34px; gap: .6rem; padding-block: .85rem .9rem }
+  .site-links { grid-column: 1/-1; grid-row: 2; width: 100%; justify-content: space-between; gap: .2rem; padding: 0; font-size: .9rem }
+  .site-links [aria-current]::after { bottom: -.11rem }
+  .brand { font-size: 1.3rem }
+  .find { grid-column: 2; grid-row: 1; padding: 0; border: none }
+  .find .blog-search { top: calc(100% + 50px); width: calc(100vw - 36px) }
+  .feed a { padding-block: 1.2rem; grid-template-columns: 1fr 18px; gap: .27rem 1rem }
+  .feed h2 { font-size: 1rem; grid-row: 2 }
+  .feed time { font-size: .78rem }
+  .feed svg { grid-row: 1/3; grid-column: 2 }
+  .latest-heading { margin-bottom: 1rem }
+  .latest-heading a { font-size: .82rem }
+  .layout, .single { padding-top: 1.4rem }
+  .latest { padding: 1.8rem 0 3.6rem }
+}

@@ -1,0 +1,373 @@
+/* B123, B124. Keep the playfield unobstructed even on narrow screens. */
+#town #driver-health {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 0;
+  padding: 5px 9px;
+  white-space: nowrap;
+  color: #ffd6bc;
+  background: #35232aee;
+  border: 1px solid #f6a37a60;
+  border-radius: 5px;
+  font: 700 11px/1.25 var(--ui);
+  font-variant-numeric: tabular-nums;
+}
+#town #driver-health.critical {
+  color: #fff3ee;
+  background: #8e3024ed;
+}
+#town #health-toggle {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  margin: 0;
+  padding: 0;
+  border-radius: 2px;
+}
+#town #health-toggle:hover .heart,
+#town #health-toggle:focus-visible .heart {
+  color: #ffaf96;
+}
+#town #health-toggle[data-wound] .heart .track {
+  height: 15px;
+  transform: none;
+  background: #442e35;
+}
+#town #health-toggle[data-wound] #hp-bar {
+  opacity: 0.48;
+}
+#town #health-toggle[data-wound] .heart .track::after {
+  display: none;
+}
+#town #health-toggle[data-phase='3'] .heart .track {
+  background: #ac392d;
+}
+#town #health-toggle[data-phase='0'][data-wound] .heart .track {
+  background: #594637;
+}
+#town #health-alert {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 700 11px/15px var(--ui);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  color: #fff6e4;
+  text-shadow: 0 1px 2px #271722;
+  white-space: nowrap;
+}
+#town #virus-status {
+  background: #122c32;
+  color: var(--teal);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 13px 12px;
+  border-radius: 4px;
+  font-size: 0.88rem;
+}
+#virus-status > div {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+#town #virus-status[data-phase='1'] {
+  background: #302e26;
+  color: var(--brass);
+}
+#town #virus-status[data-phase='2'] {
+  background: #392927;
+  color: #ffa278;
+}
+#town #virus-status:is([data-phase='3'], [data-phase='4']) {
+  background: #49252c;
+  color: #ff8d90;
+}
+#infection-time {
+  font: 700 1rem/1 var(--mono);
+}
+.fever-bar {
+  height: 5px;
+  background: #0c141d;
+  position: relative;
+}
+.fever-bar i {
+  display: block;
+  height: 100%;
+  transform-origin: 0 50%;
+  background: currentColor;
+}
+.fever-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to right,
+    transparent 0 calc(8.333% - 2px),
+    #0c141d99 calc(8.333% - 2px) 8.333%
+  );
+}
+.examination {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(82px, 0.65fr) 1.35fr;
+  margin: 14px 0 0;
+}
+.body-map {
+  display: grid;
+  align-content: center;
+  position: relative;
+  border-radius: 4px;
+  background-color: #0b1720;
+  background-image:
+    linear-gradient(#72c9cb0a 1px, transparent 1px), linear-gradient(90deg, #72c9cb0a 1px, transparent 1px);
+  background-size: 14px 14px;
+  border: 1px solid #6f9fac38;
+  margin: 0;
+}
+#town .body-map svg {
+  width: 100%;
+  height: 213px;
+  stroke: none;
+  fill: #445f6c;
+  margin: auto;
+}
+#town .body-map .corners {
+  fill: none;
+  stroke: #526b77;
+  stroke-width: 1.5;
+}
+.body-map figcaption {
+  position: absolute;
+  left: 5px;
+  bottom: 3px;
+  font-size: 0.62rem;
+  color: #93aeb7;
+}
+.body-map .skeleton {
+  stroke: #d8e8ed6b;
+  stroke-width: 2;
+  fill: none;
+  stroke-linejoin: bevel;
+}
+.body-map g {
+  cursor: pointer;
+}
+.body-map g:hover,
+.body-map g.selected {
+  stroke: #fdedc2;
+  stroke-width: 1.4;
+  fill: #647f8a;
+}
+#town #injuries {
+  display: grid;
+  gap: 4px;
+  grid-template-rows: repeat(6, 1fr);
+}
+#town #injuries button {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr auto;
+  gap: 5px;
+  align-items: center;
+  padding: 7px 10px;
+  color: #dae7ea;
+  background: #162732;
+  text-align: left;
+  border-color: transparent;
+}
+#town #injuries button:hover,
+#town #injuries [aria-pressed='true'] {
+  border-color: #7ea6b6;
+  background: #203643;
+}
+#town #injuries button span {
+  color: #bbcfd5;
+  font-size: 0.73rem;
+}
+#town #injuries b {
+  font-size: 0.7rem;
+  color: #96b1bb;
+  font-weight: 600;
+}
+#town #injuries [data-wound='open'] b,
+#town .body-map g[data-wound='open'] {
+  color: var(--red);
+  fill: #ce5a49;
+}
+#town #injuries [data-wound='hot'] b,
+#town .body-map g[data-wound='hot'] {
+  color: var(--brass);
+  fill: #d49636;
+}
+#town #injuries [data-wound='clean'] b,
+#town .body-map g[data-wound='clean'] {
+  color: var(--teal);
+  fill: #328e80;
+}
+#town #symptom {
+  color: #f6ead5;
+  line-height: 1.4;
+  padding: 11px 0;
+  font-size: 0.8rem;
+}
+.treatment {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(2, 1fr);
+}
+#town .treatment button {
+  padding: 9px 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.treatment canvas {
+  image-rendering: pixelated;
+}
+#town #health-page p {
+  margin: 12px 0 0;
+  font-size: 0.77rem;
+  color: #aebfc8;
+  word-break: keep-all;
+}
+#town .legend .carrier-key::before {
+  background: #70f9e6;
+  clip-path: polygon(
+    35% 0,
+    65% 0,
+    65% 35%,
+    100% 35%,
+    100% 65%,
+    65% 65%,
+    65% 100%,
+    35% 100%,
+    35% 65%,
+    0 65%,
+    0 35%,
+    35% 35%
+  );
+  border-radius: 0;
+}
+@media (max-width: 470px) {
+  #town .notebook nav {
+    gap: 3px;
+    padding-inline: 7px;
+  }
+  #town .notebook nav button {
+    padding: 13px 8px;
+    font-size: 0.82rem;
+  }
+  #town #injuries button {
+    padding: 8px 6px;
+    font-size: 0.77rem;
+  }
+  .examination {
+    gap: 8px;
+    grid-template-columns: 0.57fr 1.43fr;
+  }
+  #town .treatment button {
+    font-size: 0.73rem;
+    gap: 3px;
+  }
+  #town #health-alert {
+    font-size: 10px;
+    letter-spacing: -0.04em;
+  }
+}
+@media (max-width: 359px) {
+  #town .notebook nav button {
+    padding-inline: 6px;
+    font-size: 0.78rem;
+  }
+  #town #injuries button {
+    padding-inline: 4px;
+    font-size: 0.73rem;
+    gap: 2px;
+  }
+  .body-map figcaption {
+    display: none;
+  }
+  #town .treatment canvas {
+    width: 16px;
+    height: 16px;
+  }
+}
+@media (max-height: 650px) and (orientation: landscape) {
+  #town .notebook nav button {
+    padding-block: 8px;
+  }
+  #town #virus-status {
+    padding: 6px 10px;
+  }
+  .examination {
+    margin-top: 8px;
+  }
+  #town #injuries button {
+    padding-block: 4px;
+  }
+  #town .body-map svg {
+    height: 170px;
+  }
+}
+
+@media (max-height: 510px) and (min-width: 530px) and (orientation: landscape) {
+  #town .notebook:has(#health-page:not([hidden])) {
+    width: min(620px, 100vw - 18px);
+    max-height: calc(100% - 14px);
+  }
+  #town .guide-content:has(#health-page:not([hidden])) {
+    padding: 7px 11px;
+  }
+  #town #health-page {
+    display: grid;
+    grid-template-columns: minmax(245px, 1.4fr) minmax(189px, 1fr);
+    gap: 6px 12px;
+  }
+  #town #health-page .examination {
+    grid-row: 1/4;
+    grid-column: 1;
+    margin-top: 0;
+    gap: 6px;
+  }
+  #town #health-page #virus-status {
+    grid-row: 1;
+    grid-column: 2;
+    align-self: start;
+    font-size: 0.8rem;
+    padding-inline: 6px;
+  }
+  #town #health-page #infection-time {
+    font-size: 0.83rem;
+  }
+  #town #health-page #injuries button {
+    padding-block: 4px;
+    font-size: 0.72rem;
+  }
+  #town #health-page #symptom {
+    font-size: 0.77rem;
+    padding: 0;
+  }
+  #town #health-page .treatment {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  #town .treatment button {
+    padding: 5px 9px;
+    justify-content: flex-start;
+  }
+  #town .treatment canvas {
+    width: 20px;
+    height: 20px;
+  }
+  #town #health-page p {
+    grid-column: 1/-1;
+    font-size: 0.72rem;
+    margin: 6px 0 2px;
+  }
+}

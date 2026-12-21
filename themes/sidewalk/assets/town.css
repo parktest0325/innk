@@ -1,0 +1,141 @@
+/* B102. The map fills the width. Controls never cover the character. */
+#town {
+  position: relative; isolation: isolate; overflow: hidden;
+  width: 100%; height: clamp(465px, min(46vw, 66svh), 780px);
+  color: #fff; background: #161f20; border-bottom: 1px solid #252c31;
+  user-select: none; -webkit-user-select: none;
+}
+#town::before {
+  position: absolute; content: ""; inset: 0; pointer-events: none; z-index: 1;
+  background: radial-gradient(ellipse at 50% 50%, transparent 48%, #09112132 110%),
+    linear-gradient(180deg,#07131647,transparent 17%, transparent 77%,#06101c6b 100%);
+}
+#streets { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; cursor: crosshair; touch-action: none; outline: none }
+#streets:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px }
+.hud { display: grid; grid-template-columns: minmax(0,1fr) auto; grid-template-rows: auto 1fr auto; position: relative; height: 100%; z-index: 2; padding: 24px 0; pointer-events: none; gap: .65rem; max-width: none; width: calc(100% - 72px) }
+#town [hidden] { display: none !important }
+.town-status { grid-column: 1; grid-row: 1; align-self:start; display:flex; align-items:flex-start; flex-wrap:wrap; gap:8px; max-width:calc(100% - 80px) }
+#presence { display: flex; align-items: center; gap: 8px; background: #070f19c9; border: 1px solid #b6cece3b; width: fit-content; padding: 6px 12px; font: 600 .78rem/1.5 var(--mono),sans-serif; letter-spacing: .015em; border-radius: 4px }
+#presence::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #ffc963 }
+#town[data-state="live"] #presence::before { background: var(--accent); box-shadow: 0 0 7px #54f7bd99 }
+#town[data-state="error"] #presence::before { background: #fe726c }
+.hints,.tools { grid-row: 3; display: flex; align-items: center; gap: 1.1rem; align-self: end; font-size: .8rem; font-weight: 540 }
+.hints { background: #090e17c4; border: 1px solid #b6cece38; border-radius: 5px; padding: 9px 12px; width: fit-content }
+.hints span { display: flex; align-items: center; gap: 7px }
+.hints .keys { gap: 3px }
+.hints kbd, #interact kbd { font: 550 .78rem var(--mono); border: 1px solid #bdc4c4a1; border-bottom-width: 2px; border-radius: 3px; padding: .12rem .27rem; line-height: 1; background:#a6bbc91a }
+.hints kbd:last-child { margin-right: 4px }
+.hints .touch, .hints .driving, .hints .indoor-touch { display: none }
+.hud svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round }
+.hints svg { width: 16px; height: 19px }
+.tools { gap: 5px; pointer-events: auto }
+.tools button { background: #090e17ce; border: 1px solid #b6cece42; color: white; display: grid; place-items: center; width: 41px; height: 41px; padding: 0 }
+.tools button:hover { background: #151e27; color: var(--accent) }
+.tools button:disabled { color:#7b8185 }
+#expand { margin-left: 6px }
+#expand[aria-pressed="true"] { color: var(--accent) }
+#town:fullscreen, #town.expanded { width: 100%; height: 100dvh; inset: 0; border: 0 }
+#town.expanded { position: fixed; z-index: 99 }
+body:has(#town.expanded) { overflow: hidden }
+@media (scripting: none) { #town { display: none } }
+noscript a { position: absolute; left: 40%; top: 40%; z-index: 3 }
+@media (max-width: 760px) {
+  #town { height: clamp(360px, 58svh, 535px) }
+  .hud { width: calc(100% - 32px); padding-block: 15px }
+  .hints { padding: 6px 9px; font-size: .74rem }
+  .tools button { width: 39px; height: 39px }
+  #expand { margin-left: 0 }
+}
+@media (pointer: coarse), (max-width: 580px) {
+  .hints .keys, .hints .pointer { display: none }
+  .hints .touch { display: flex }
+  #town[data-mode=inside] .hints .touch { display: none }
+  #town[data-mode=inside] .indoor-touch { display: flex }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  #town { height: 72svh; min-height: 255px }
+  .hud { padding-block: 12px }
+}
+@media (max-width: 335px) { .hints { display:none } .tools { grid-column: 2 } }
+
+/* B103. Only the relevant action appears when a door or a seat is in reach. */
+#place, #speed, #interact, #town-tip {
+  display:flex; align-items:center; gap:8px; padding:6px 12px;
+  font-weight:650; font-size:.8rem; line-height:1.48; color:#ffe5ad;
+  background:#0b151de8; border:1px solid #ffe3a853; border-radius:4px;
+}
+#interact, #town-tip { position:absolute; left:50%; transform:translateX(-50%); white-space:nowrap; box-shadow:0 3px 12px #10192645 }
+#interact { bottom:24px; cursor:pointer; padding:10px 16px; pointer-events:auto; background:#13211ff2; border-color:#81f5ce99; color:#c9ffed; font-size:.87rem; touch-action:manipulation }
+#interact:hover { color:#122523; background:#90fbd9 }
+#interact kbd { border-color:currentColor }
+#town-tip { bottom:83px; border-color:#cba05c59; z-index:4 }
+#town[data-mode=inside] .hints .action-key { display:none }
+/* B104. The left and right control groups accept concurrent touch pointers. */
+#speed { color:#f8f4d9; font:600 .75rem/1.4 var(--mono) }
+#speed b { color:#12221e; background:#7bffdc; padding:0 5px; border-radius:2px }
+#speed strong { font-size:1rem; line-height:1; min-width:2ch; text-align:right }
+#town[data-mode=driving] .hints>span { display:none }
+#town[data-mode=driving] .hints>.driving { display:flex; gap:4px }
+.wheel-controls { display:none }
+.wheel-controls div { display:flex; gap:6px; pointer-events:auto }
+.wheel-controls button { width:clamp(43px,12vw,60px); height:clamp(46px,12vw,60px); touch-action:none; user-select:none; padding:0; background:#08111adb; color:white; border:1px solid #cbe1e677; font-size:.85rem }
+.wheel-controls button.pressed { background:var(--accent); color:#062620 }
+.wheel-controls button[data-key=Space] { color:#ffd29f }
+.wheel-controls button[data-key=Space].pressed { background:#eeae65; color:#462309 }
+
+/* B105. The inset and full map share a canvas and the existing world socket. */
+#town-map { position:absolute; right:0; top:24px; width:clamp(156px,13.5vw,200px); padding:3px;
+  line-height:1; color:#e8f1f2; background:#0b151df2; border:1px solid #a6c4bf8a;
+  border-radius:6px; box-shadow:0 5px 22px #03080f4d; pointer-events:auto; overflow:hidden;
+  display:flex; flex-direction:column; cursor:zoom-in; touch-action:manipulation }
+#town-map:hover { border-color:var(--accent) }
+#locator { width:100%; height:auto; aspect-ratio:1.35; min-height:0; display:block; border-radius:3px; flex:0 0 auto }
+.map-caption { width:100%; display:flex; justify-content:space-between; align-items:center; padding:7px 6px 3px;
+  font-size:.75rem; letter-spacing:.01em; color:#f0f1e5 }
+.map-caption kbd { font: .72rem/1.2 var(--mono); color:#bfd2d1; padding:0 4px; border:1px solid #788785; border-radius:3px }
+.legend { display:none }
+#map-shade { position:absolute; inset:0 -50vw; background:#020813a8; z-index:6; pointer-events:auto }
+#town-map[aria-expanded=true] { z-index:7; right:50%; top:50%; transform:translate(50%,-50%); cursor:zoom-out;
+  width:min(95%,660px); height:min(94%,700px); padding:9px; border-color:#a6d8ccab; background:#0a141b }
+#town-map[aria-expanded=true] #locator { flex:1 1 auto; aspect-ratio:auto; height:0 }
+#town-map[aria-expanded=true] .map-caption { order:-1; font-size:.98rem; padding:.6rem .3rem 1rem }
+#town-map[aria-expanded=true] .map-caption kbd::before { content:"접기  "; font-family:inherit }
+#town-map[aria-expanded=true] .legend { display:flex; gap:1rem; align-items:center; padding:14px 0 5px; font-size:.76rem; flex-wrap:wrap; justify-content:center; width:100% }
+.legend span::before { content:""; display:inline-block; margin-right:6px; width:8px; height:8px; border-radius:1px; background:#75ffdb }
+.legend span:nth-child(2)::before { border-radius:50%; background:#83bbff }
+.legend span:nth-child(3)::before { width:12px; height:6px; background:#ede7ca }
+.legend span:nth-child(4)::before { background:#f9d080 }
+@media (max-width: 1080px) {
+  #town:not([data-mode=driving]) .hints .pointer { display:none }
+  #interact:not([hidden]) ~ .hints .action-key { display:none }
+  #town[data-mode=driving] .hints { font-size:.75rem }
+}
+@media (max-width: 860px) {
+  #town-map {width:139px}
+  .hints .action-key { display:none }
+  #interact { bottom:72px;padding:9px 14px }
+}
+@media (max-width: 760px), (pointer: coarse) {
+  #town-map { width:clamp(100px,23vw,135px); top:15px; padding:2px }
+  .map-caption { font-size:.7rem; padding:6px 4px 4px; color:#f4f5e9 }
+  .map-caption kbd { display:none }
+  #town-map[aria-expanded=true] .map-caption kbd { display:inline }
+  #town-map[aria-expanded=true] .legend {font-size:.68rem; gap:.6rem}
+  #town-map[aria-expanded=true] .map-caption {font-size:.85rem; padding:.44rem .35rem .8rem}
+  #interact {bottom:68px}
+  #interact kbd {display:none}
+  #town-tip {bottom:114px}
+  .town-status {flex-direction:column;gap:5px}
+  #speed,#place,#presence {padding:5px 9px; font-size:.72rem}
+  #town[data-mode=driving] .hints {display:none}
+  #town[data-mode=driving] .wheel-controls {position:absolute;bottom:14px;display:flex;align-items:center;justify-content:space-between;width:100%}
+  #town[data-mode=driving] .tools { position:absolute; top:15px; left:50%; transform:translateX(-50%) }
+  #town[data-mode=driving] .tools button:not(#expand) { display:none }
+  #town[data-mode=driving] #interact {bottom:clamp(75px,17vw,88px)}
+}
+@media (max-height: 510px) and (orientation:landscape) {
+  #town-map { width:100px;top:10px }
+  #interact, #town[data-mode=driving] #interact {bottom:12px}
+  #town-tip {bottom:59px}
+  .hints .action-key {display:none}
+}
