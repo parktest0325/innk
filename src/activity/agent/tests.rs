@@ -1,4 +1,4 @@
-//! B157. Accepted markers are canonical constants, never arbitrary header data.
+//! B157. Only canonical program labels accompany the automation classification.
 use super::*;
 
 fn classify(text: &str) -> Client {
@@ -13,67 +13,42 @@ fn b157_every_named_marker_wins_over_browser_and_generic_tokens() {
             marker.to_ascii_uppercase()
         );
         let result = classify(&ua);
-        assert_eq!(
-            result,
-            Client::Automated {
-                name: Some(name),
-                marker
-            },
-            "{ua}"
-        );
+        assert_eq!(result, Client::Automated(Some(name)), "{ua}");
+        assert_eq!(result.program(), Some(name));
         assert_eq!(result.key(), "bot");
     }
 }
 
 #[test]
 fn b157_specificity_ignores_case_order_and_bogus_substrings() {
-    for (text, product, marker) in [
+    for (text, product) in [
         (
             "Mozilla/5.0 bot/2 Googlebot-Image/1",
             Some("Googlebot-Image"),
-            "Googlebot-Image",
         ),
         (
             "Mozilla/5.0 HeadlessChrome/111.2 Chrome-Lighthouse",
             Some("Lighthouse"),
-            "Lighthouse",
         ),
         (
             "Mozilla/5.0 (compatible; gPTbot/2.2; +https://example.org)",
             Some("GPTBot"),
-            "GPTBot",
         ),
         (
             "Mozilla/5.0 (compatible; kakaotalk-scrap/1.0; +https://example.org)",
             Some("카카오톡 미리보기"),
-            "kakaotalk-scrap",
         ),
-        (
-            "Python-Requests/1.0 (x)",
-            Some("Python Requests"),
-            "python-requests/",
-        ),
-        ("CustomGooglebot/123", None, "bot/"),
-        (
-            "UnknownCrawler/2 (+https://example.org/Googlebot/1)",
-            None,
-            "bot/",
-        ),
-        ("Mozilla/5.0 CustomBoT", None, "bot"),
+        ("Python-Requests/1.0 (x)", Some("Python Requests")),
+        ("CustomGooglebot/123", None),
+        ("UnknownCrawler/2 (+https://example.org/Googlebot/1)", None),
+        ("Mozilla/5.0 CustomBoT", None),
     ] {
-        assert_eq!(
-            classify(text),
-            Client::Automated {
-                name: product,
-                marker
-            },
-            "{text}"
-        );
+        assert_eq!(classify(text), Client::Automated(product), "{text}");
     }
     for &marker in GENERIC {
         assert_eq!(
             classify(&format!("Mozilla/5.0 Any{marker}1")),
-            Client::Automated { name: None, marker }
+            Client::Automated(None)
         );
     }
     for ua in [

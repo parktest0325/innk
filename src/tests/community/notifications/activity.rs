@@ -434,7 +434,7 @@ async fn b154_upgrades_existing_rows_without_guessing_their_scope_or_client() {
 
 // B157. Upgrade a B154 log twice and verify the exact values stored for real HTTP requests.
 #[tokio::test]
-async fn b157_existing_bots_stay_unattributed_and_only_fixed_markers_are_stored() {
+async fn b157_existing_bots_stay_unattributed_and_only_known_program_names_are_stored() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     let file = root.join("data/blog.sqlite3");
@@ -476,33 +476,30 @@ async fn b157_existing_bots_stay_unattributed_and_only_fixed_markers_are_stored(
     drop((public, admin));
     drop(fixture(root, addr));
     let db = rusqlite::Connection::open(file).unwrap();
+    assert!(!db.column_exists(None, "visit_log", "client_match").unwrap());
     let mut statement = db
-        .prepare("SELECT client, client_name, client_match FROM visit_log ORDER BY id")
+        .prepare("SELECT client,client_name FROM visit_log ORDER BY id")
         .unwrap();
     let rows = statement
         .query_map([], |row| {
-            Ok((
-                row.get::<_, String>(0)?,
-                row.get::<_, Option<String>>(1)?,
-                row.get::<_, Option<String>>(2)?,
-            ))
+            Ok((row.get::<_, String>(0)?, row.get::<_, Option<String>>(1)?))
         })
         .unwrap()
         .collect::<rusqlite::Result<Vec<_>>>()
         .unwrap();
     let values: Vec<_> = rows
         .iter()
-        .map(|(kind, name, marker)| (kind.as_str(), name.as_deref(), marker.as_deref()))
+        .map(|(kind, name)| (kind.as_str(), name.as_deref()))
         .collect();
     assert_eq!(
         values,
         [
-            ("bot", None, None),
-            ("bot", Some("Googlebot"), Some("Googlebot")),
-            ("bot", None, Some("bot/")),
-            ("browser", None, None),
-            ("other", None, None),
-            ("bot", Some("카카오톡 미리보기"), Some("kakaotalk-scrap")),
+            ("bot", None),
+            ("bot", Some("Googlebot")),
+            ("bot", None),
+            ("browser", None),
+            ("other", None),
+            ("bot", Some("카카오톡 미리보기")),
         ]
     );
     assert_eq!(

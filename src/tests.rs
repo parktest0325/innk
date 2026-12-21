@@ -592,7 +592,7 @@ async fn documentation_preview() {
         ("/blog/b156/", "Sections::for_path"),
         ("/blog/b156/", "windows_sections.py"),
         ("/blog/b157/", "client_name"),
-        ("/blog/b157/", "client_match"),
+        ("/blog/b157/", "Googlebot"),
         ("/blog/b157/", "windows_activity.py"),
     ] {
         assert!(
@@ -4144,16 +4144,16 @@ mod community {
             )?;
             assert_eq!(
                 columns,
-                "id,visited_at,ip,country,country_code,region,city,latitude,longitude,path,post_id,title,kind,referrer,activity,is_private,source_kind,client,client_name,client_match"
+                "id,visited_at,ip,country,country_code,region,city,latitude,longitude,path,post_id,title,kind,referrer,activity,is_private,source_kind,client,client_name"
             );
             let fields: String = db.query_row(
                 "SELECT group_concat(id||','||visited_at||','||path||','||title,'|' ORDER BY id) FROM visit_log WHERE id<=12",
                 [], |row| row.get(0))?;
             assert_eq!(fields, "8,1,/old/,first|12,3,/recent/,second");
-            // B147, B157. Old visits have neither referral nor program evidence.
+            // B147, B157. Existing rows have no recorded referral or program.
             assert_eq!(
                 db.query_row(
-                    "SELECT count(referrer)+count(client_name)+count(client_match) FROM visit_log WHERE id<=12",
+                    "SELECT count(referrer)+count(client_name) FROM visit_log WHERE id<=12",
                     [],
                     |r| r.get::<_, i64>(0)
                 )?,

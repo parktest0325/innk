@@ -1,5 +1,4 @@
-//! B154, B157. An automation marker is a hint supplied by the caller, not
-//! an authenticated identity. Only constants from these rules can reach SQLite.
+//! B154, B157. The User-Agent is a hint. Only predefined program names leave the classifier.
 use aho_corasick::AhoCorasick;
 use axum::http::HeaderValue;
 use std::sync::LazyLock;
@@ -10,10 +9,7 @@ pub enum Client {
     Unknown,
     Browser,
     Other,
-    Automated {
-        name: Option<&'static str>,
-        marker: &'static str,
-    },
+    Automated(Option<&'static str>),
 }
 
 impl Client {
@@ -22,7 +18,14 @@ impl Client {
             Self::Unknown => "unknown",
             Self::Browser => "browser",
             Self::Other => "other",
-            Self::Automated { .. } => "bot",
+            Self::Automated(_) => "bot",
+        }
+    }
+
+    pub fn program(self) -> Option<&'static str> {
+        match self {
+            Self::Automated(name) => name,
+            _ => None,
         }
     }
 }
@@ -137,21 +140,14 @@ pub fn client(value: Option<&HeaderValue>) -> Client {
         }
         best = i;
     }
-    if let Some(&(marker, name)) = NAMED.get(best) {
-        Client::Automated {
-            name: Some(name),
-            marker,
-        }
-    } else if let Some(&marker) = GENERIC.get(best - NAMED.len()) {
-        Client::Automated { name: None, marker }
-    } else if bytes
-        .last_chunk::<3>()
-        .is_some_and(|end| end.eq_ignore_ascii_case(b"bot"))
+    if let Some(&(_, name)) = NAMED.get(best) {
+        Client::Automated(Some(name))
+    } else if best < NAMED.len() + GENERIC.len()
+        || bytes
+            .last_chunk::<3>()
+            .is_some_and(|end| end.eq_ignore_ascii_case(b"bot"))
     {
-        Client::Automated {
-            name: None,
-            marker: "bot",
-        }
+        Client::Automated(None)
     } else if best != usize::MAX {
         Client::Browser
     } else {
