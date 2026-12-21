@@ -452,6 +452,8 @@ async fn documentation_preview() {
         ("/blog/b75/", "서버 IP로 복원"),
         ("/blog/b75/", "visit-map.test.mjs"),
         ("/blog/b75/", "<img src=\"/images/"),
+        ("/blog/b76/", "npm run build:debug"),
+        ("/blog/b76/", "standalone-debug/im_not_notion.exe"),
         ("/blog/b76/", "debug.ico"),
         ("/blog/b76/", "invader_open.svg"),
         ("/blog/b76/", "windows_icons.py"),

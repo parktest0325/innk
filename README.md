@@ -37,7 +37,7 @@ python tools/local_preview/check.py
 
 이미 빌드한 두 릴리스를 사용하려면 첫 명령에 `--built`를 붙입니다. 생성한 `target/inn-local-windows-amd64.zip`에는 실행에 필요한 두 테마와 예제가 포함됩니다. 기존 폴더는 덮어쓰지 않습니다.
 
-패키지에 들어가는 `INN.local.exe`는 흑백 아이콘의 릴리스입니다. [빨간 몬스터가 붙은 디버그 빌드](docs/implementation/b76.md)는 `im-not-notion` 저장소에서 `npm run tauri build -- --debug --no-bundle`로 만듭니다.
+패키지에 들어가는 `INN.local.exe`는 흑백 아이콘의 릴리스입니다. [빨간 몬스터가 붙은 디버그 빌드](docs/implementation/b76.md)는 `im-not-notion` 저장소에서 `npm run build:debug`로 만듭니다. 개발 서버 없이 쓰려면 `src-tauri/target/standalone-debug/im_not_notion.exe`에 바로가기를 연결하세요.
 
 [관리 앱](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/docs/guide/WORKSPACES.md) 왼쪽 위에서 **연결 메뉴 → 연결 추가 → SSH 서버**를 엽니다. **사이트** 탭에서 `innk`를 선택하고 실행 폴더(예를 들어 `/srv/innk`)와 설정 경로를 저장하세요. 앱을 다시 실행하면 마지막으로 연결한 항목을 자동으로 엽니다. 기존 Hugo 등록도 사용할 수 있습니다. 같은 SSH 계정에 두 블로그가 있다면 [사이트 설정 폴더](docs/implementation/b63.md)를 연결마다 다르게 지정하세요.
 
