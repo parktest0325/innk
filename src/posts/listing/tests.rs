@@ -44,7 +44,7 @@ fn listing_order_and_search_scope() {
     );
     assert_eq!(
         catalog
-            .projects()
+            .collection("projects")
             .map(|p| &p.entry.title)
             .collect::<Vec<_>>(),
         ["Project"]

@@ -1,3 +1,4 @@
+mod content_sections;
 mod referrer;
 mod visit_proxy;
 mod world_meter;
@@ -30,6 +31,7 @@ fn app_with_shared_hash(
     let config = Config {
         source: None,
         content_dir: root.to_owned(),
+        sections: Default::default(),
         site_title: "A & B".into(),
         base_url: "https://example.org".into(),
         listen: String::new(),
@@ -286,7 +288,7 @@ async fn innk_editor_workspace() {
     assert!(xml.contains("<link>https://example.org/blog/notes/guide/</link>"));
 }
 
-// B01–B155. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
+// B01–B156. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
 #[tokio::test]
 async fn documentation_preview() {
     let mut config = Config::load("docs/preview.toml").unwrap();
@@ -336,8 +338,8 @@ async fn documentation_preview() {
         }
         count += 1;
     }
-    assert!(count >= 155);
-    // B45–B155. The published guide must describe the same operations as the feature index.
+    assert!(count >= 156);
+    // B45–B156. The published guide must describe the same operations as the feature index.
     for (path, marker) in [
         ("/blog/b43/", "buildImageDecorations"),
         ("/blog/b45/", "remember_workspace"),
@@ -586,6 +588,9 @@ async fn documentation_preview() {
         ("/blog/b155/", "{{country}}"),
         ("/blog/b155/", "{{region}}"),
         ("/blog/b155/", "{{city}}"),
+        ("/blog/b156/", "content_sections"),
+        ("/blog/b156/", "Sections::for_path"),
+        ("/blog/b156/", "windows_sections.py"),
     ] {
         assert!(
             request(&app, path, None, 200).await.contains(marker),
@@ -4645,7 +4650,7 @@ async fn b94_project_revalidation() {
     fs::write(&path, renamed.replace("public", "draft")).unwrap();
     request(&router, "/projects/new/", None, 404).await;
     fs::write(root.join("copy.md"), &renamed).unwrap();
-    assert!(posts::Catalog::check(root, false).is_err());
+    assert!(posts::Catalog::check(root, false, &Default::default()).is_err());
 }
 
 // B96. File transport and nested templates, with the default World feature off.

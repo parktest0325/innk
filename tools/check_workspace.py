@@ -44,6 +44,9 @@ def generate(folder, editor, theme):
     (innk / "config.toml").write_text(
         'listen = "127.0.0.1:0"\nsite_title = "Editor test"\nbase_url = "http://127.0.0.1"\n'
         'content_dir = "articles"\ntheme = "default"\n'
+        # B156. Both programs independently load this ordered section definition.
+        'sections = [{id="blog",label="기술 일지"}, {id="projects",label="프로젝트",layout="cards"}, '
+        '{id="research",label="연구 기록",layout="list"}]\n'
         f'post_password_hash = "{shared}"\n', encoding="utf-8")
     (hugo / "hugo.toml").write_text(
         'title = "Editor test"\nbaseURL = "http://localhost/"\ntheme = "im-not-notion-theme"\n'
@@ -134,6 +137,14 @@ def responses(port, written):
         for term in ["Unlisted title", "Unlisted protected", "/unlisted/", "/combined/",
                      "HIDDEN-BODY", "UNLISTED-BODY", "COMBINED-BODY", "INNK-DRAFT", "$argon2id$"]:
             check(term not in page, "unexpected content at " + path)
+    # B156. The URL returned to INN must be exactly the one published by innk.
+    research = unescape(fetch("/research/"))
+    check("연구 기록" in research and "Innk research" in research
+          and 'href="/research/sample/"' in research and "RESEARCH-BODY" not in research,
+          "custom list layout or route missing")
+    for path in ["/", "/blog/", "/projects/", "/rss.xml", "/blog/?q=research"]:
+        check("Innk research" not in fetch(path), "collection entered blog or other section")
+    fetch("/blog/research/sample/", status=404)
     image = '<img src="/images/'
     public = fetch("/blog/notes/guide/")
     check("data:image/" not in public, "post images must use separate files")
@@ -144,7 +155,8 @@ def responses(port, written):
           and 'data-width="480px" data-max-width="60%" data-align="right"' in public
           and '<span class="image-caption">Guide &amp; diagram</span>' in public,
           "moved innk post, image layout, caption or Unicode missing")
-    for path, marker in [("/blog/unlisted/", "UNLISTED-BODY"), ("/projects/one/", "PROJECT-BODY")]:
+    for path, marker in [("/blog/unlisted/", "UNLISTED-BODY"), ("/projects/one/", "PROJECT-BODY"),
+                         ("/research/sample/", "RESEARCH-BODY")]:
         page = fetch(path)
         check(marker in page and image in page, "direct address or image unavailable at " + path)
     fetch("/blog/draft/", status=404)

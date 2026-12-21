@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ current_section.label }} · {{ site_title }}{% endblock %}
+{% block main %}
+  <div class="list-heading">
+    <h1>{{ current_section.heading }} <span class="count">{{ items|length }}</span></h1>
+  </div>
+  {% if current_section.layout == 'list' %}
+  {% import "labels.html" as labels %}
+  <ul class="posts">
+    {% for item in items %}
+    <li>
+      <h2><a class="post-link" href="{{ item.entry.url }}">{{ item.entry.title }}</a>
+      {% if item.entry.url in shared_pages %}<small>공유로 열람 가능</small>
+      {% elif item.entry.protected %}<small>보호 글</small>{% endif %}</h2>
+      {{ labels.written(item.entry) }}
+    </li>
+    {% else %}
+    <li class="empty">아직 공개한 글이 없습니다.</li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  {% for item in items %}
+  <article class="project">
+    <div class="project-icon" aria-hidden="true">
+      <svg viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+        <path d="M3 10 16 3l13 7v13l-13 7-13-7zM3 10l13 7 13-7M16 17v13M10 7l13 7"/>
+      </svg>
+    </div>
+    <div>
+      <h2><a href="{{ item.entry.url }}">{{ item.entry.title }} ↗</a></h2>
+      {% if shared_pages is defined and item.entry.url in shared_pages %}<small>공유로 열람 가능</small>
+      {% elif item.entry.protected %}<small>보호 글</small>{% else %}
+        <div class="project-tags">{% for tag in item.entry.tags %}<span>{{ tag.name }}</span>{% endfor %}</div>
+        <div class="body">{{ item.body|safe }}</div>
+      {% endif %}
+    </div>
+  </article>
+  {% else %}
+  <p class="empty">아직 공개한 글이 없습니다.</p>
+  {% endfor %}
+  {% endif %}
+{% endblock %}

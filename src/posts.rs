@@ -1,5 +1,6 @@
 //! [B01](../docs/features.md#b01) · [B03](../docs/features.md#b03) · [B04](../docs/features.md#b04) · [B08](../docs/features.md#b08)
 mod listing;
+use crate::sections::{BLOG, Sections};
 pub use listing::Page;
 
 use std::{
@@ -59,6 +60,8 @@ pub struct Entry {
     pub url: String,
     pub date: Option<NaiveDate>,
     pub protected: bool,
+    pub section: String,
+    // B156. Keep the former theme flag for themes built before section IDs.
     pub project: bool,
     pub category: Vec<Label>,
     pub tags: Vec<Label>,
@@ -81,7 +84,7 @@ pub struct Post {
 impl Post {
     // B94. Document identity is independent of comments and view counts.
     pub fn blog_id(&self) -> Option<Uuid> {
-        self.id.filter(|_| !self.entry.project)
+        self.id.filter(|_| self.entry.section == BLOG)
     }
 
     // B87. Only the owning document is rechecked on each image request.
@@ -131,6 +134,7 @@ pub type SharedPages<'a> = BTreeMap<&'a str, &'a str>;
 
 #[derive(Default)]
 pub struct Catalog {
+    sections: Sections,
     menu: OnceLock<minijinja::Value>,
     // B40. 공개 주소와 목록은 같은 벡터에서 글의 위치를 참조한다.
     posts: Vec<Post>,
@@ -148,16 +152,27 @@ pub struct Catalog {
 }
 
 impl Catalog {
+    #[cfg(test)]
     pub fn load(root: &Path) -> Result<Self> {
-        let mut catalog = Self::default();
+        Self::load_sections(root, &Sections::default())
+    }
+
+    pub fn load_sections(root: &Path, sections: &Sections) -> Result<Self> {
+        let mut catalog = Self {
+            sections: sections.clone(),
+            ..Self::default()
+        };
         catalog.scan(root, root, false, &mut BTreeMap::new())?;
         catalog.order = listing::Order::build(&catalog.posts, &catalog.routes);
         Ok(catalog)
     }
 
     // B41. 검사 시에는 ID를 추가하지 않고 잘못된 파일도 오류로 보고한다.
-    pub fn check(root: &Path, has_shared_hash: bool) -> Result<usize> {
-        let mut catalog = Self::default();
+    pub fn check(root: &Path, has_shared_hash: bool, sections: &Sections) -> Result<usize> {
+        let mut catalog = Self {
+            sections: sections.clone(),
+            ..Self::default()
+        };
         catalog.scan(root, root, true, &mut BTreeMap::new())?;
         if !has_shared_hash
             && let Some(post) = catalog
@@ -261,10 +276,16 @@ impl Catalog {
 
     // B15. 기존 북마크는 현재 공개 목록에 있는 글에 한해서만 연결한다.
     pub fn legacy_post(&self, path: &str) -> Option<&Post> {
-        if path.starts_with("blog/") {
+        if self.sections.is_content_route(path) {
             return None;
         }
         self.get(&format!("blog/{path}"))
+    }
+
+    pub fn is_section_url(&self, path: &str) -> bool {
+        path.strip_prefix('/')
+            .and_then(|p| p.strip_suffix('/'))
+            .is_some_and(|id| self.sections.get(id).is_some())
     }
 
     pub fn link(&self, source: &Path) -> Option<&str> {
@@ -308,10 +329,13 @@ impl Catalog {
                 .all(|(k, v)| k != "category" || self.has_category(&v));
         }
         let route = format!("{key}/");
-        if matches!(key, "" | "projects" | "guestbook") || self.get(&route).is_some() {
+        if matches!(key, "" | "guestbook")
+            || self.sections.get(key).is_some()
+            || self.get(&route).is_some()
+        {
             return true;
         }
-        if key == "_share" || key.starts_with("blog/") || key.starts_with("projects/") {
+        if key == "_share" || self.sections.is_content_route(key) {
             return false;
         }
         !self.excluded.contains(&route)
@@ -338,7 +362,7 @@ impl Catalog {
                 self.scan(root, &path, check, seen)?;
             } else if kind.is_file() && name.ends_with(".md") {
                 let relative = path.strip_prefix(root)?;
-                let (key, post, visibility) = match parse(&path, relative, check) {
+                let (key, post, visibility) = match parse(&path, relative, check, &self.sections) {
                     Ok(post) => post,
                     Err(error) if check => return Err(error.context(path.display().to_string())),
                     Err(error) => {
@@ -353,7 +377,9 @@ impl Catalog {
                             post.entry.url
                         );
                     }
-                    if let Some(legacy) = post.entry.url.strip_prefix("/blog") {
+                    if post.entry.section == BLOG
+                        && let Some(legacy) = post.entry.url.strip_prefix("/blog")
+                    {
                         self.ids.insert(id, legacy.to_owned());
                     }
                 }
@@ -463,11 +489,17 @@ fn insert_id(path: &Path, original: &str) -> Result<Uuid> {
     Ok(id)
 }
 
-fn parse(path: &Path, relative: &Path, check: bool) -> Result<(String, Post, Visibility)> {
+fn parse(
+    path: &Path,
+    relative: &Path,
+    check: bool,
+    sections: &Sections,
+) -> Result<(String, Post, Visibility)> {
     let content_path = post_path(relative)?;
-    let project = content_path.starts_with("projects/");
+    let section = sections.for_path(&content_path);
+    let blog = section.id == BLOG;
     ensure!(
-        !matches!(content_path.as_str(), "blog/" | "projects/" | "guestbook/"),
+        content_path != "guestbook/" && sections.get(content_path.trim_end_matches('/')).is_none(),
         "예약된 메뉴 주소"
     );
     // B16. Windows에서 ID 기록을 위해 파일을 교체할 때 동시 읽기를 피한다.
@@ -491,10 +523,10 @@ fn parse(path: &Path, relative: &Path, check: bool) -> Result<(String, Post, Vis
         }
     }
     // B15. 카테고리는 파일 경로에서 유도하고 일반 글의 공개 주소에만 blog/를 붙인다.
-    let key = if project {
-        content_path.clone()
-    } else {
+    let key = if blog {
         format!("blog/{content_path}")
+    } else {
+        content_path.clone()
     };
     const PATH: &percent_encoding::AsciiSet = &NON_ALPHANUMERIC
         .remove(b'-')
@@ -519,7 +551,7 @@ fn parse(path: &Path, relative: &Path, check: bool) -> Result<(String, Post, Vis
         "series 누락"
     );
     let series = series
-        .filter(|_| !protected && !project && meta.visibility == Visibility::Public)
+        .filter(|_| !protected && blog && meta.visibility == Visibility::Public)
         .map(|name| Label::new("series", name, name));
     let (category, tags) = if protected {
         (Vec::new(), Vec::new())
@@ -547,7 +579,8 @@ fn parse(path: &Path, relative: &Path, check: bool) -> Result<(String, Post, Vis
             title: meta.title,
             date: meta.date,
             protected,
-            project,
+            section: section.id.clone(),
+            project: !blog,
             category,
             tags,
             series_order: series.as_ref().and(meta.series_order.map(|n| n.get())),

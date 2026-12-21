@@ -19,7 +19,7 @@
 | [B09](#b09) | [글별 댓글](implementation/b09.md) | [comment와 article](../src/web.rs), [Store::apply](../src/storage/messages.rs), [댓글 폼](../themes/default/messages.html) | [comment_permissions](../src/tests.rs) |
 | [B10](#b10) | [방명록과 메시지 관리](implementation/b10.md) | [guestbook, sign, delete_message](../src/web.rs), [방명록](../themes/default/guestbook.html) | [guestbook_and_moderation](../src/tests.rs) |
 | [B11](#b11) | [IP 기반 지역별 조회 수](implementation/b11.md) | [count_view와 dashboard](../src/web.rs), [Store::location과 record](../src/storage/visits.rs), [관리 화면](../src/management.html) | [regional_views](../src/tests.rs) |
-| [B12](#b12) | [개인 프로젝트 소개](implementation/b12.md) | [Catalog::projects](../src/posts/listing.rs), [projects](../src/web.rs), [카드](../themes/default/projects.html) | [project_visibility](../src/tests.rs) |
+| [B12](#b12) | [개인 프로젝트 소개](implementation/b12.md) | [Catalog::collection](../src/posts/listing.rs), [collection](../src/web.rs), [카드](../themes/default/collection.html) | [project_visibility](../src/tests.rs) |
 | [B13](#b13) | [상단 메뉴와 홈·블로그 분리](implementation/b13.md) | [home, index와 article](../src/web.rs), [공통 메뉴](../themes/default/base.html), [홈](../themes/default/home.html) | [section_navigation](../src/tests.rs) |
 | [B14](#b14) | [긴 글과 카테고리 폴더 접기](implementation/b14.md) | [Theme::load](../src/theme.rs), [카테고리 트리](../themes/default/navigation.html), [스타일](../themes/default/style.css) | [category_folding](../src/tests.rs) |
 | [B15](#b15) | [블로그 글 주소와 파일 경로](implementation/b15.md) | [parse와 Catalog::legacy_post](../src/posts.rs), [article](../src/web.rs), [resolve](../src/markdown.rs) | [blog_post_urls](../src/tests.rs) |
@@ -91,7 +91,7 @@
 | [B81](#b81) | [공개 글에서 비공개·초안 링크 제외](implementation/b81.md) | [Catalog · visible_absolute](../src/posts.rs), [resolve · render · search_text](../src/markdown.rs), [article](../src/web.rs), [CatalogCache · for_site](../src/reload.rs) | [public_links_follow_visibility_without_title_or_url_leaks](../src/tests.rs) |
 | [B82](#b82) | [지원서용 보호 글 공유 링크](implementation/b82.md) | [issue · redeem · revoke](../src/web/sharing.rs), [issue_share · share_keys](../src/storage/shares.rs), [matching_protected · shared_pages](../src/posts.rs), [set_share](../src/login.rs), [발급 화면](../src/web/shares.html), [열람 시작](../src/web/join.js), [공유 목록](../themes/default/index.html) | [shared_read_is_scoped_and_revocable](../src/tests.rs), [만료](../src/storage/shares.rs) |
 | [B83](#b83) | [INN 공개 범위 순환과 잠금 종류 선택](implementation/b83.md) | [PostAction · show, key](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/topbar/PostAction.svelte), [PostVisibility · choose](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/topbar/PostVisibility.svelte), [PostProtection · choose](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/topbar/PostProtection.svelte), [PostLabel](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/PostLabel.svelte), [PostLock · of](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/mod.rs), [search](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/search.rs) | [상태 갱신](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/content-tree.test.mjs), [목록과 검색](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/workspace.rs), [Windows 앱·innk](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_visibility.py), [원격 에이전트](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/agent_binary.py) |
-| [B84](#b84) | [큰 Wayback 보관본 전송](implementation/b84.md) | [Post::read](../src/posts.rs), [render](../src/markdown.rs), [Snapshot::open · html](../src/snapshot.rs), [article · projects](../src/web.rs), [inject](../src/reload.rs) | [b84_large_snapshot_stream · b84_project_snapshots_follow_their_own_links · documentation_preview](../src/tests.rs) |
+| [B84](#b84) | [큰 Wayback 보관본 전송](implementation/b84.md) | [Post::read](../src/posts.rs), [render](../src/markdown.rs), [Snapshot::open · html](../src/snapshot.rs), [article · collection](../src/web.rs), [inject](../src/reload.rs) | [b84_large_snapshot_stream · b84_project_snapshots_follow_their_own_links · documentation_preview](../src/tests.rs) |
 | [B85](#b85) | [Windows INN의 SSH 키 교환 호환성](implementation/b85.md) | [MSVC 빌드 설정](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/.cargo/config.toml), [open_session](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/ssh_service.rs) | [b85_windows_ssh_supports_ecdh](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/ssh_service.rs), [두 사이트 연결](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_multisite.py), [문서 확인](../src/tests.rs) |
 | [B86](#b86) | [글과 프로젝트에서 카테고리로 연결](implementation/b86.md) | [resolve · search_text](../src/markdown.rs), [Catalog::has_category](../src/posts/listing.rs), [visible_absolute](../src/posts.rs) | [b86_markdown_category_links_follow_public_menu](../src/tests.rs) |
 | [B87](#b87) | [이미지 파일 요청과 열람 권한](implementation/b87.md) | [Image::resolve · response](../src/images.rs), [image · article](../src/web.rs), [grant_images](../src/login.rs), [for_image](../src/reload.rs) | [b87_file_images_follow_the_current_article · shared_read_is_scoped_and_revocable](../src/tests.rs), [로컬과 SSH](../tools/local_preview/sites.py) |
@@ -163,6 +163,7 @@
 | [B153](#b153) | [INN의 사이트 보기로 연 방문 구분하기](implementation/b153.md) | [openPage](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/topbar/TopBar.svelte), [prepare_visit](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/visitor_service.rs) → POST `/open-page/{request}`, GET `/_inn/open/{ticket}` → [owner::take](../src/owner.rs), [issue · activate · Openings::finish](../src/web/opener.rs), [Referral::classify](../src/activity.rs) | [단일 사용과 보호 글](../src/tests/community/notifications/activity.rs), [만료](../src/web/opener.rs), [INN과 Chrome](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_activity.py) |
 | [B154](#b154) | [방문 활동과 비밀번호 실패 기록 좁혀 보기](implementation/b154.md) | [article · count_view](../src/web.rs) → [Activity](../src/activity.rs), [initialize · Store::record](../src/storage/visits.rs) → INN 방문 통계 [activity_filters · read_report](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/visitor_report.py), [ActivityTable](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/visits/ActivityTable.svelte), [ActivityControls.transfer](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/visits/ActivityControls.svelte) | [실제 HTTP와 DB 이관](../src/tests/community/notifications/activity.rs), [필터와 집계](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/test_visits.py), [앱 연동](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_activity.py) |
 | [B155](#b155) | [알림에 접속 IP와 추정 지역 표시](implementation/b155.md) | INN 알림 설정 → [draft · preview](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/notifications/model.ts) → [POST /notifications/{id} · merge](../src/notifications/manage.rs), [count_view](../src/web.rs) → [Store::record_with_location](../src/storage/visits.rs) → [Notifications::record](../src/notifications.rs) → [Fields::body](../src/notifications/template.rs) | [IP와 프록시](../src/tests/community/notifications/ip.rs), [지역 단위와 통계](../src/tests/community/notifications/location.rs), [미리보기](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/notifications.test.mjs), [Windows 앱](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_notifications.py) |
+| [B156](#b156) | [설정으로 콘텐츠 영역과 INN 탐색기 구성](implementation/b156.md) | [Sections::try_from · for_path](../src/sections.rs), [parse](../src/posts.rs), [Order::build · Catalog::collection](../src/posts/listing.rs), [collection · article](../src/web.rs), [Theme::collection_template](../src/theme.rs), [INN sections::read](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/profile/innk/sections.rs), [createContentTree](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/contentTree.ts) | [설정·공개 범위·테마](../src/tests/content_sections.rs), [두 엔진의 실제 응답](../tools/check_workspace.py), [Windows 로컬·SSH](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_sections.py) |
 
 ## B01
 
@@ -229,11 +230,11 @@
 
 ## B12
 
-`GET /projects/`에서 콘텐츠 폴더의 `projects/` 아래 공개 문서를 프로젝트로 소개합니다. 일반 글과 RSS에서는 제외합니다.
+기본 설정에서 `GET /projects/`는 콘텐츠 폴더의 `projects/` 아래 공개 문서를 프로젝트로 소개합니다. 일반 글과 RSS에서는 제외합니다.
 
 ## B13
 
-홈, 블로그, 프로젝트, 방명록 순으로 상단 메뉴를 표시합니다. 블로그 목록과 글 화면에서만 [사이드바](../themes/default/navigation.html)를 보여주며, 카테고리와 태그 아래에 RSS 구독 링크를 둡니다. [기본 스타일](../themes/default/style.css)은 스크롤바 자리를 유지해 메뉴의 가로 이동을 막습니다.
+기본 상단 메뉴는 홈, 블로그, 프로젝트, 방명록 순입니다. [콘텐츠 영역](implementation/b156.md)에서 홈과 방명록 사이의 메뉴를 구성합니다. 블로그 목록과 글 화면에서만 [사이드바](../themes/default/navigation.html)를 보여주며, 카테고리와 태그 아래에 RSS 구독 링크를 둡니다. [기본 스타일](../themes/default/style.css)은 스크롤바 자리를 유지해 메뉴의 가로 이동을 막습니다.
 
 ## B14
 
@@ -549,7 +550,7 @@ Linux에서 사이트 폴더별로 `innk start`, `status`, `restart`, `stop`을 
 
 ## B92
 
-innk 탐색기에서 일반 글과 프로젝트 소개를 별도 섹션으로 표시합니다. `project/`는 블로그 글이며 `projects/`만 프로젝트로 분류합니다.
+기본 설정에서 INN 탐색기는 `project/`를 블로그 카테고리로, `projects/`를 프로젝트 소개 영역으로 표시합니다. [콘텐츠 영역](implementation/b156.md)에서 이름과 순서를 바꿀 수 있습니다.
 
 ## B93
 
@@ -808,3 +809,7 @@ INN **방문 통계**에서 잠금 화면, 비밀번호 실패, 비밀번호·�
 ## B155
 
 텔레그램과 웹훅 채널마다 접속 IP와 추정 지역을 따로 켭니다. 국가, 시·도, 도시를 각각 지정하거나 한 줄로 받습니다. 방문 기록에 쓰는 지역 정보를 추가 조회 없이 재사용합니다. [구현 및 검증](implementation/b155.md)
+
+## B156
+
+`config.toml`의 `sections`가 메뉴와 INN 탐색기 순서, `content_dir/<id>/`와 `/<id>/`의 대응을 정합니다. 기본값은 블로그와 프로젝트입니다. 제목 목록 또는 소개 카드를 선택할 수 있으며 비공개 글은 직접 주소에서만 열립니다. [설정 예시와 검증](implementation/b156.md)

@@ -202,8 +202,8 @@ button:hover { background: var(--accent) }
 
 /* B09–B12 */
 .site-links, .byline, .message-actions, .project-tags { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap }
-.site-links { gap: 1.55rem; font-size: .94rem; font-weight: 600; color: #45536a }
-.site-links a { position: relative; padding-block: .35rem }
+.site-links { min-width: 0; gap: .75rem 1.55rem; font-size: .94rem; font-weight: 600; color: #45536a }
+.site-links a { overflow-wrap: anywhere; word-break: keep-all; position: relative; padding-block: .35rem }
 .site-links [aria-current] { color: var(--accent); font-weight: 750 }
 .site-links [aria-current]::after { content: ""; position: absolute; inset: auto 0 -.2rem; height: 3px; background: var(--accent); border-radius: 2px }
 #comments { margin-top: 3rem; padding-top: 1.8rem; border-top: 1px solid var(--line) }

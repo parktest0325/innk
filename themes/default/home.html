@@ -19,5 +19,5 @@
   </div>
   {% set posts = posts[:3] %}
   {% include "posts.html" %}
-  <a class="all-posts" href="/blog/">블로그 전체 보기 <span aria-hidden="true">→</span></a>
+  <a class="all-posts" href="/blog/">{{ blog_section.label }} 전체 보기 <span aria-hidden="true">→</span></a>
 {% endblock %}

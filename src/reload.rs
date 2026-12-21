@@ -112,6 +112,7 @@ fn files(dir: &Path, content: bool) -> Result<Files> {
 // B40. 요청마다 변경을 확인한다. HTML, 인증 결과와 DB 값은 공유하지 않는다.
 #[derive(Default)]
 pub struct CatalogCache {
+    sections: crate::sections::Sections,
     current: Mutex<Option<(Files, Arc<Catalog>)>>,
     site: Option<url::Url>,
 }
@@ -134,8 +135,9 @@ impl CatalogCache {
     }
 
     // B81. The configured site, never the client's Host header, identifies absolute blog links.
-    pub fn for_site(base: &str) -> Result<Self> {
+    pub fn for_site(base: &str, sections: &crate::sections::Sections) -> Result<Self> {
         Ok(Self {
+            sections: sections.clone(),
             site: Some(url::Url::parse(base)?),
             ..Self::default()
         })
@@ -155,7 +157,9 @@ impl CatalogCache {
         // 읽는 동안 파일이 변경되었거나 ID가 발급되면 새 목록으로 다시 확인한다.
         *current = None;
         for _ in 0..3 {
-            let catalog = Arc::new(Catalog::load(root)?.with_site(self.site.clone()));
+            let catalog = Arc::new(
+                Catalog::load_sections(root, &self.sections)?.with_site(self.site.clone()),
+            );
             let after = files(root, true)?;
             if before == after {
                 *current = Some((after, Arc::clone(&catalog)));
@@ -188,6 +192,7 @@ pub fn start(config: &Config, theme: Theme, catalog: Arc<CatalogCache>) -> Resul
     let dir = rx.borrow().theme.dir.clone();
     let root = config.content_dir.clone();
     let features = config.features;
+    let sections = config.sections.clone();
     let world = config.world.clone();
     let theme_files = |dir: &Path, base: Option<&Path>| -> Result<Files> {
         let mut all = files(dir, false)?;
@@ -226,6 +231,7 @@ pub fn start(config: &Config, theme: Theme, catalog: Arc<CatalogCache>) -> Resul
                     match Theme::load(&dir) {
                         Ok(mut theme) => {
                             theme.set_features(features);
+                            theme.set_sections(&sections);
                             theme.set_world(&world);
                             failed = None;
                             let mut previous = std::mem::replace(&mut templates, next);

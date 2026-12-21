@@ -13,6 +13,14 @@ base_url = "http://127.0.0.1:8080" # RSS, 사이트맵, 대표 주소, 공유 �
 # B87·B88. INN은 글이름.assets/ 또는 index.md 옆의 images/에 첨부합니다. /images/ 요청은 innk가 처리합니다.
 # B53. 선택 기능인 inn-agent는 실행 폴더 바로 아래에 둡니다. 사용 여부는 INN 사이트 설정에서 선택합니다.
 content_dir = "content"
+# B156. 생략하면 블로그와 프로젝트를 표시합니다. 설정할 때는 유지할 영역을 모두 적으세요.
+# id는 최상위 폴더명과 URL입니다. 이름만 바꿀 때는 label을 수정하세요.
+# sections = [
+#   { id = "blog", label = "블로그" },
+#   { id = "research", label = "연구 기록", layout = "list" },
+#   { id = "projects", label = "프로젝트", heading = "개인 프로젝트", layout = "cards" },
+#   { id = "talks", label = "발표 자료", layout = "list" },
+# ]
 theme = "default"                   # 페이지당 글 수와 태그 표시 수는 themes/default/theme.toml에서 설정
 hot_reload = false                  # 로컬 개발 시 true로 설정
 # 공통 보호 글을 쓰면 innk hash-password --shared 출력 한 줄을 이 위치에 넣으세요.

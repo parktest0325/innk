@@ -17,6 +17,7 @@ use tokio::sync::Semaphore;
 
 use crate::login::{Guest, guest_activity};
 use crate::navigation::Filter;
+use crate::sections::{BLOG, Layout};
 use crate::storage::{GUESTBOOK, LOCKED, Moderation, Outcome, Store, Submission, Visit};
 use crate::{
     Config, feed,
@@ -114,8 +115,12 @@ pub(crate) fn routers_with_accounts(
     let features = config.features;
     let notifications = crate::notifications::Notifications::open(&config)?;
     theme.set_features(features);
+    theme.set_sections(&config.sections);
     let geoip = config.geoip_db.as_deref().filter(|_| features.visits);
-    let catalog = Arc::new(reload::CatalogCache::for_site(&config.base_url)?);
+    let catalog = Arc::new(reload::CatalogCache::for_site(
+        &config.base_url,
+        &config.sections,
+    )?);
     let initial = catalog.current(&config.content_dir)?;
     let store = Arc::new(Store::open(config.database.as_deref(), geoip)?);
     store.migrate_comments(initial.legacy_topics())?;
@@ -143,8 +148,11 @@ pub(crate) fn routers_with_accounts(
     let mut public = Router::new()
         .route("/", get(home))
         .route("/blog/", get(index))
-        .route("/projects/", get(projects))
         .route("/{*path}", get(post).post(unlock));
+    // B156. Register the configured roots before applying the normal visit middleware.
+    for section in blog.config.sections.collections() {
+        public = public.route(&section.url, get(collection));
+    }
     if features.guestbook {
         public = public.route(GUESTBOOK, get(guestbook).post(sign));
     }
@@ -339,7 +347,7 @@ async fn home(
                 site_title => blog.config.site_title, section => "home", posts => posts.entries(),
                 shared_pages => blog.shared_pages(posts, &headers)?,
                 view_counts => blog.list_views(posts)?,
-                seo => blog.meta("/", &blog.config.site_title, &format!("{}의 최신 글과 프로젝트", blog.config.site_title), None)
+                seo => blog.meta("/", &blog.config.site_title, &format!("{}의 최신 글", blog.config.site_title), None)
             },
         )?;
         Ok(Html(page).into_response())
@@ -362,13 +370,14 @@ async fn index(State(blog): App, headers: HeaderMap, Query(mut filter): Query<Fi
         let menu = posts.menu();
         let scope_url = filter.scope_url();
         let seo = filter.q.is_empty().then(|| {
-            let title = if heading.is_empty() { "블로그" } else { &heading };
+            let title = if heading.is_empty() { &blog.config.sections.blog().label } else { &heading };
             blog.meta(&filter.canonical_path(), title, &format!("{} · {title} 글 목록", blog.config.site_title), None)
         });
         let page = theme.render(
             "index.html",
             context! {
-                site_title => blog.config.site_title, section => "blog", posts => entries, menu, filter, heading, excerpts, scope_url, pagination, seo,
+                site_title => blog.config.site_title, section => BLOG, current_section => blog.config.sections.blog(),
+                posts => entries, menu, filter, heading, excerpts, scope_url, pagination, seo,
                 shared_pages => blog.shared_pages(posts, &headers)?,
                 view_counts => blog.list_views(posts)?
             },
@@ -396,12 +405,18 @@ async fn sitemap(State(blog): App) -> Response {
             xml.push_str("</loc></url>");
             Ok(())
         };
-        for path in ["/", "/blog/", "/projects/"] {
-            add(path)?;
+        add("/")?;
+        for section in blog.config.sections.all() {
+            add(&section.url)?;
         }
         if blog.config.features.guestbook { add(GUESTBOOK)?; }
-        for entry in posts.entries().into_iter().chain(posts.projects().map(|p| &p.entry)) {
+        for entry in posts.entries() {
             if !entry.protected { add(&entry.url)?; }
+        }
+        for section in blog.config.sections.collections() {
+            for post in posts.collection(&section.id) {
+                if !post.entry.protected { add(&post.entry.url)?; }
+            }
         }
         xml.push_str("</urlset>");
         Ok(([(header::CONTENT_TYPE, "application/xml; charset=utf-8")], xml).into_response())
@@ -573,8 +588,9 @@ async fn article(
             None
         };
         let site_title = &blog.config.site_title;
-        let section = if post.entry.project { "projects" } else { "blog" };
-        let menu = (!post.entry.project).then(|| posts.menu());
+        let section = &post.entry.section;
+        let current_section = blog.config.sections.get(section);
+        let menu = (section == BLOG).then(|| posts.menu());
         let filter = Filter::default();
         // B82. A link is a read grant for published protected posts only.
         let granted = if unlisted.is_none() && post.entry.protected && password.is_none() && submission.is_none() {
@@ -625,7 +641,7 @@ async fn article(
                 "post.html",
                 // B56. Neither series navigation nor visibility depends on the template.
                 context! {
-                    site_title, section, seo, post => post.entry, body => document.html, toc => document.toc,
+                    site_title, section, current_section, seo, post => post.entry, body => document.html, toc => document.toc,
                     through_link,
                     series_posts => series.posts, series_previous => series.previous, series_next => series.next,
                     menu, filter, messages, comments_enabled, login, blocked, view_count,
@@ -651,7 +667,7 @@ async fn article(
             };
             let page = blog.theme().render(
                 "unlock.html",
-                context! {site_title, section, post => post.entry, failed, menu, filter},
+                context! {site_title, section, current_section, post => post.entry, failed, menu, filter},
             )?;
             (status, Html(page)).into_response()
         };
@@ -770,26 +786,39 @@ async fn sign(
     .await
 }
 
-// B12
-async fn projects(State(blog): App, headers: HeaderMap) -> Response {
+// B12, B156. Only card layouts need to render Markdown and collect snapshots.
+// Index pages never receive decrypted bodies, even with a valid share cookie.
+async fn collection(State(blog): App, headers: HeaderMap, uri: Uri) -> Response {
     with_posts(blog, move |blog, posts| {
+        let Some(current_section) = blog.config.sections.get(uri.path().trim_matches('/')) else {
+            return Ok(StatusCode::NOT_FOUND.into_response());
+        };
+        let section = &current_section.id;
         let shared_pages = blog.shared_pages(posts, &headers)?;
         let mut snapshots = Vec::new();
-        let projects: Vec<_> = posts
-            .projects()
+        let items: Vec<_> = posts
+            .collection(section)
             .map(|p| {
-                let body = p.read(posts, None, None, None).map(|document| {
-                    snapshots.extend(document.snapshot);
-                    document.html
-                });
+                let body = if current_section.layout == Layout::Cards && !p.entry.protected {
+                    p.read(posts, None, None, None).map(|document| {
+                        snapshots.extend(document.snapshot);
+                        document.html
+                    })
+                } else {
+                    None
+                };
                 context! { entry => p.entry, body }
             })
             .collect();
-        let page = blog.theme().render(
-            "projects.html",
+        let items = minijinja::Value::from_serialize(items);
+        let theme = blog.theme();
+        let page = theme.render(
+            &theme.collection_template(section),
             context! {
-                site_title => blog.config.site_title, section => "projects", projects, shared_pages,
-                seo => blog.meta("/projects/", "프로젝트", &format!("{}의 개인 프로젝트 소개", blog.config.site_title), None)
+                site_title => blog.config.site_title, section, current_section,
+                items => items.clone(), projects => items, shared_pages,
+                seo => blog.meta(&current_section.url, &current_section.label,
+                    &format!("{} · {}", blog.config.site_title, current_section.heading), None)
             },
         )?;
         Ok(crate::snapshot::html(page, snapshots))

@@ -80,12 +80,37 @@ impl Theme {
     }
 
     // B41. 실제로 서비스할 추가 화면도 배포 전에 확인한다.
-    pub fn check_pages(&self, guestbook: bool) -> Result<()> {
-        self.templates.get_template("projects.html")?;
+    pub fn check_pages(&self, guestbook: bool, sections: &crate::sections::Sections) -> Result<()> {
+        for section in sections.collections() {
+            self.templates
+                .get_template(&self.collection_template(&section.id))?;
+        }
         if guestbook {
             self.templates.get_template("guestbook.html")?;
         }
         Ok(())
+    }
+
+    // B156. The same ordered menu is available on every page, including
+    // inherited themes and freshly loaded templates.
+    pub fn set_sections(&mut self, sections: &crate::sections::Sections) {
+        self.templates
+            .add_global("content_sections", Value::from_serialize(sections.all()));
+        self.templates
+            .add_global("blog_section", Value::from_serialize(sections.blog()));
+    }
+
+    pub fn collection_template(&self, id: &str) -> String {
+        let custom = format!("sections/{id}.html");
+        if self.templates.get_template(&custom).is_ok() {
+            return custom;
+        }
+        // B12. A previously overridden projects.html still owns /projects/.
+        if id == "projects" && self.templates.get_template("projects.html").is_ok() {
+            "projects.html".into()
+        } else {
+            "collection.html".into()
+        }
     }
 
     pub fn set_features(&mut self, features: crate::storage::Features) {
@@ -162,7 +187,7 @@ impl Theme {
             ensure!(css.symlink_metadata()?.is_file(), "테마 CSS 파일 오류");
             fs::read_to_string(css)?
         };
-        Ok(Self {
+        let mut theme = Self {
             dir: dir.to_owned(),
             templates,
             css,
@@ -172,7 +197,9 @@ impl Theme {
             article_js,
             share_image,
             favicon,
-        })
+        };
+        theme.set_sections(&crate::sections::Sections::default());
+        Ok(theme)
     }
 
     pub fn render(&self, template: &str, data: Value) -> Result<String> {

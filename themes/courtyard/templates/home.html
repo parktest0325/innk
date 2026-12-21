@@ -10,7 +10,7 @@
 <body>
 <header>
   <a class="logo" href="/"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 17a14 14 0 0 1 28 0Q26 13 23 17Q16 13 9 17Q6 13 2 17ZM16 1v2m0 12v10a3 3 0 0 1-6 0M9 16Q9 8 16 3q7 5 7 13"/></svg>{{ site_title }}</a>
-  <nav><a href="/blog/">블로그</a><a href="/projects/">프로젝트</a>{% if features.guestbook %}<a href="/guestbook/">방명록</a>{% endif %}</nav>
+  <nav>{% for tab in content_sections %}<a href="{{ tab.url }}">{{ tab.label }}</a>{% endfor %}{% if features.guestbook %}<a href="/guestbook/">방명록</a>{% endif %}</nav>
 </header>
 <main>
   {% if world.enabled %}

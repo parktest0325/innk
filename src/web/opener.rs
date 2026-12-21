@@ -39,11 +39,13 @@ enum Open {
     OpenPage { path: String },
 }
 
-fn valid_path(path: &str) -> bool {
+fn valid_path(path: &str, sections: &crate::sections::Sections) -> bool {
     if path == "/" {
         return true;
     }
-    if !(path.starts_with("/blog/") || path.starts_with("/projects/"))
+    if !path
+        .strip_prefix('/')
+        .is_some_and(|rest| sections.is_content_route(rest))
         || path.len() > 4096
         || !path.ends_with('/')
         || path.contains("//")
@@ -72,7 +74,7 @@ pub(super) async fn issue(State(blog): App, Path(id): Path<Uuid>) -> Response {
     let Ok(Ok(Open::OpenPage { path })) = result else {
         return StatusCode::FORBIDDEN.into_response();
     };
-    if !valid_path(&path) {
+    if !valid_path(&path, &blog.config.sections) {
         return StatusCode::UNPROCESSABLE_ENTITY.into_response();
     }
     let now = Instant::now();
@@ -243,6 +245,12 @@ mod tests {
         insert(Phase::Password, later);
         assert!(!openings.finish(id, Some(Activity::ProtectedView), true, true, &mut response));
         assert!(openings.0.lock().unwrap().is_empty());
+        // B156. A view from INN may target only a declared site menu.
+        let sections: crate::sections::Sections =
+            serde_json::from_str(r#"[{"id":"lab","label":"연구"}]"#).unwrap();
+        assert!(valid_path("/lab/notes/", &sections));
+        assert!(!valid_path("/lab-old/notes/", &sections));
+        assert!(!valid_path("/projects/tool/", &sections));
         for invalid in [
             "/blog/a/%2Fb/",
             "/blog/%2e./",
@@ -250,7 +258,7 @@ mod tests {
             "/blog/x%0d/",
             "//example.org/",
         ] {
-            assert!(!valid_path(invalid));
+            assert!(!valid_path(invalid, &Default::default()));
         }
     }
 }

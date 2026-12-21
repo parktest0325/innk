@@ -13,6 +13,7 @@ mod notifications;
 mod owner;
 mod posts;
 mod reload;
+mod sections;
 mod snapshot;
 mod spam;
 mod storage;
@@ -45,6 +46,9 @@ struct Config {
     site_title: String,
     base_url: String,
     content_dir: PathBuf,
+    // B156. Omission retains the original blog and projects layout.
+    #[serde(default)]
+    sections: sections::Sections,
     theme: String,
     #[serde(default)]
     world: world::Settings,
@@ -130,8 +134,12 @@ impl Config {
         notifications::check(self)?;
         let theme = theme::Theme::load(&PathBuf::from("themes").join(&self.theme))?;
         self.world.check(self.database.as_deref(), &theme.dir)?;
-        theme.check_pages(self.features.guestbook)?;
-        posts::Catalog::check(&self.content_dir, self.post_password_hash.is_some())
+        theme.check_pages(self.features.guestbook, &self.sections)?;
+        posts::Catalog::check(
+            &self.content_dir,
+            self.post_password_hash.is_some(),
+            &self.sections,
+        )
     }
 
     fn load(path: &str) -> Result<Self> {
@@ -201,7 +209,7 @@ fn main() -> Result<()> {
             _ => bail!("사용법: innk check [--production] [--config 경로]"),
         };
         let count = Config::load(path)?.check(production)?;
-        println!("설정과 테마 검사 통과 · 초안을 제외한 글과 프로젝트 {count}개");
+        println!("설정과 테마 검사 통과 · 초안을 제외한 문서 {count}개");
         return Ok(());
     }
     // B91. Control commands do not open the database or bind HTTP ports.

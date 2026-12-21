@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{% if filter.q|default('') %}{{ filter.q }} 검색 결과 · {% endif %}{{ heading or '블로그' }}{% if pagination.current > 1 %} · {{ pagination.current }}페이지{% endif %} · {{ site_title }}{% endblock %}
+{% block title %}{% if filter.q|default('') %}{{ filter.q }} 검색 결과 · {% endif %}{{ heading or blog_section.label }}{% if pagination.current > 1 %} · {{ pagination.current }}페이지{% endif %} · {{ site_title }}{% endblock %}
 {% block main %}
   {% if shared_pages is defined and shared_pages %}
   <section class="shared-access" aria-label="공유받은 글">
@@ -18,7 +18,7 @@
     </div>
     <a class="clear-search" href="{{ scope_url }}">검색 지우기</a>
     {% else %}
-    <h1>{{ heading or '전체 글' }} <span class="count">{{ pagination.total }}</span></h1>
+    <h1>{{ heading or blog_section.heading }} <span class="count">{{ pagination.total }}</span></h1>
     {% endif %}
   </div>
   {% if filter.q|default('') and not posts %}

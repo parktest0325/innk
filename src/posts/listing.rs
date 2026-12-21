@@ -12,7 +12,7 @@ type Groups = BTreeMap<String, Vec<usize>>;
 #[derive(Default)]
 pub(super) struct Order {
     recent: Vec<usize>,
-    projects: Vec<usize>,
+    collections: Groups,
     categories: Groups,
     tags: Groups,
     series: Groups,
@@ -23,15 +23,22 @@ impl Order {
     pub(super) fn build(posts: &[Post], routes: &BTreeMap<String, usize>) -> Self {
         let mut order = Self::default();
         for &idx in routes.values() {
-            if posts[idx].entry.project {
-                order.projects.push(idx);
-            } else {
+            let section = &posts[idx].entry.section;
+            if section == super::BLOG {
                 order.recent.push(idx);
+            } else {
+                order
+                    .collections
+                    .entry(section.clone())
+                    .or_default()
+                    .push(idx);
             }
         }
         let latest = |&idx: &usize| Reverse(posts[idx].entry.date);
         order.recent.sort_by_key(latest);
-        order.projects.sort_by_key(latest);
+        for members in order.collections.values_mut() {
+            members.sort_by_key(latest);
+        }
         for &idx in &order.recent {
             let entry = &posts[idx].entry;
             if entry.protected {
@@ -169,8 +176,14 @@ impl Catalog {
         self.order.categories.contains_key(path)
     }
 
-    pub fn projects(&self) -> impl Iterator<Item = &Post> {
-        self.order.projects.iter().map(|&idx| &self.posts[idx])
+    // B156. The list index only contains published entries of the requested section.
+    pub fn collection(&self, section: &str) -> impl Iterator<Item = &Post> {
+        self.order
+            .collections
+            .get(section)
+            .into_iter()
+            .flatten()
+            .map(|&idx| &self.posts[idx])
     }
 
     pub fn series(&self, entry: &Entry) -> Series<'_> {

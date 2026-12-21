@@ -34,7 +34,7 @@ body { min-height: 100svh; display: flex; flex-direction: column }
   .brand:hover .wordmark::after { animation: split .38s reverse steps(2) }
   @keyframes split { 30% { transform: translate(4px, 1px) } 50% { transform: translate(-3px,-2px) } 70% { transform: translate(5px,0) } }
 }
-.site-links { font-size: .96rem; letter-spacing: -.02em; gap: clamp(1.35rem,3.3vw,2.6rem); color: #bac1cb }
+.site-links { font-size: .96rem; letter-spacing: -.02em; gap: .95rem clamp(1.35rem,3.3vw,2.6rem); color: #bac1cb }
 .site-links [aria-current]::after { height: 2px; bottom: -.44rem; border-radius: 0; box-shadow: 0 0 8px #4ce9cb55 }
 .find { position: relative; border-left: 1px solid #2e343b; padding-left: 1.8rem }
 .find summary { list-style: none; display: grid; place-items: center; padding: 3px; cursor: pointer }
@@ -134,7 +134,7 @@ button:hover, .message-actions button:hover, .message-tools button:hover, .code-
 @media (max-width: 720px) {
   .wrap { width: calc(100% - 36px) }
   .masthead .wrap { min-height: 0; display: grid; grid-template-columns: auto 34px; gap: .6rem; padding-block: .85rem .9rem }
-  .site-links { grid-column: 1/-1; grid-row: 2; width: 100%; justify-content: space-between; gap: .2rem; padding: 0; font-size: .9rem }
+  .site-links { grid-column: 1/-1; grid-row: 2; width: 100%; justify-content: space-between; gap: .4rem 1rem; padding: 0; font-size: .9rem }
   .site-links [aria-current]::after { bottom: -.11rem }
   .brand { font-size: 1.3rem }
   .find { grid-column: 2; grid-row: 1; padding: 0; border: none }

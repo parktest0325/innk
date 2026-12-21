@@ -13,5 +13,5 @@
     </div>
     {% if failed %}<p role="alert">비밀번호가 맞지 않습니다.</p>{% endif %}
   </form>
-  {% if post.project %}<a href="/projects/" class="back">← 개인 프로젝트</a>{% endif %}
+  {% if post.section != 'blog' %}<a href="{{ current_section.url }}" class="back">← {{ current_section.heading }}</a>{% endif %}
 {% endblock %}

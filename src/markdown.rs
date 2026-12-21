@@ -270,7 +270,8 @@ fn resolve(href: &str, source: &Path, catalog: &Catalog) -> Option<String> {
     }
     let path = percent_decode_str(path).decode_utf8().ok()?;
     let url = match path.as_ref() {
-        "/" | "/blog/" | "/rss.xml" | "/projects/" | "/guestbook/" => path.as_ref(),
+        "/" | "/rss.xml" | "/guestbook/" => path.as_ref(),
+        url if catalog.is_section_url(url) => url,
         absolute if absolute.starts_with('/') => {
             let key = &absolute[1..];
             &catalog

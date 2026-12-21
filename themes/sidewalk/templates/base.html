@@ -23,7 +23,7 @@
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/assets/site.css">
   {% block head %}{% endblock %}
-  {% if has_article_js|default(false) and (body is defined or projects is defined) %}<script src="/article.js" defer></script>{% endif %}
+  {% if has_article_js|default(false) and (body is defined or (items is defined and current_section.layout == 'cards')) %}<script src="/article.js" defer></script>{% endif %}
 </head>
 <body class="section-{{ section }}">
   {# B102. The wordmark belongs to the blog. The game only mounts on the home page. #}
@@ -38,8 +38,9 @@
       </a>
       <nav class="site-links" aria-label="주 메뉴">
         <a href="/"{% if section == 'home' %} aria-current="page"{% endif %}>홈</a>
-        <a href="/blog/"{% if section == 'blog' %} aria-current="page"{% endif %}>블로그</a>
-        <a href="/projects/"{% if section == 'projects' %} aria-current="page"{% endif %}>프로젝트</a>
+        {% for tab in content_sections %}
+        <a href="{{ tab.url }}"{% if section == tab.id %} aria-current="page"{% endif %}>{{ tab.label }}</a>
+        {% endfor %}
         {% if features.guestbook %}<a href="/guestbook/"{% if section == 'guestbook' %} aria-current="page"{% endif %}>방명록</a>{% endif %}
       </nav>
       <details class="find">

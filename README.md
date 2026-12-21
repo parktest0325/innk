@@ -316,9 +316,27 @@ header = "x-forwarded-for"
 
 ## 프로젝트
 
-[INN 탐색기](docs/implementation/b92.md)의 **프로젝트**에는 `content/projects/`가 표시됩니다. 단수형 `content/project/`는 블로그 섹션에 남습니다.
+기본 설정에서 [INN 탐색기](docs/implementation/b92.md)의 **프로젝트**에는 `content/projects/`가 표시됩니다. 단수형 `content/project/`는 블로그 섹션에 남습니다.
 
 [프로젝트 소개](http://127.0.0.1:8080/projects/)를 추가하려면 [예시](tools/local_preview/template/innk/content/projects/editor.md)처럼 `content/projects/이름.md`를 작성하세요. 제목, 기술 스택(`tags`), Markdown 본문을 카드로 표시합니다. 공개·보호 설정은 글과 같습니다. 프로젝트는 일반 글 목록, 분류와 RSS에 포함되지 않습니다.
+
+## 콘텐츠 영역 추가
+
+`config.toml`의 최상위에 `sections` 배열을 두면 사이트 상단 메뉴와 INN 탐색기가 같은 순서로 영역을 표시합니다. [설정과 구현 예시](docs/implementation/b156.md)에서 영역별 템플릿과 테스트 방법을 확인할 수 있습니다.
+
+```toml
+sections = [
+  { id = "blog", label = "블로그" },
+  { id = "research", label = "연구 기록", layout = "list" },
+  { id = "projects", label = "프로젝트", heading = "개인 프로젝트", layout = "cards" },
+  { id = "talks", label = "발표 자료", layout = "list" },
+]
+```
+
+- `blog`는 별도 폴더를 만들지 않습니다. 등록한 최상위 폴더를 제외한 글을 `/blog/`에서 표시합니다. 배열에서 생략하면 첫 번째로 추가됩니다.
+- `research/rust.md`의 주소는 `/research/rust/`가 됩니다. `list`는 제목과 작성일을 표시하고 `cards`는 공개 본문도 보여 줍니다. 다른 영역의 글은 블로그 검색·분류·RSS에서 제외합니다.
+- `sections`는 전체 목록입니다. `projects`를 빼면 그 폴더의 글은 일반 블로그 글로 분류되어 공개 주소와 RSS 노출이 바뀝니다. `sections = []`는 블로그만 둡니다. `label`과 `heading`만 바꾸면 주소는 유지됩니다.
+- `innk check --config config.toml`로 확인한 뒤 서버를 재시작하고 INN에서 다시 연결하세요. 기존 파일은 자동으로 이동하지 않습니다.
 
 ## 테마 교체
 

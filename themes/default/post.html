@@ -3,7 +3,7 @@
 {% block title %}{{ post.title }} · {{ site_title }}{% endblock %}
 {% block main %}
   <article>
-    {% if post.project %}<a class="crumbs" href="/projects/">개인 프로젝트</a>{% else %}{{ labels.category(post) }}{% endif %}
+    {% if post.section != 'blog' %}<a class="crumbs" href="{{ current_section.url }}">{{ current_section.heading }}</a>{% else %}{{ labels.category(post) }}{% endif %}
     <h1>{{ post.title }}</h1>
     {% if through_link|default(false) %}
     <form class="shared-access" method="post" action="/_share/end">
@@ -11,7 +11,7 @@
     </form>
     {% endif %}
     {{ labels.stats(post, view_count|default(none)) }}
-    {% if post.project %}
+    {% if post.section != 'blog' %}
       <div class="project-tags">{% for tag in post.tags %}<span>{{ tag.name }}</span>{% endfor %}</div>
     {% else %}{{ labels.tags(post) }}{% endif %}
     {# B20, B21. 시리즈와 목차는 테마에서 필요한 위치에 배치한다. #}
@@ -63,5 +63,5 @@
     {% include "messages.html" %}
   </section>
   {% endif %}
-  {% if post.project %}<a href="/projects/" class="back">← 개인 프로젝트</a>{% endif %}
+  {% if post.section != 'blog' %}<a href="{{ current_section.url }}" class="back">← {{ current_section.heading }}</a>{% endif %}
 {% endblock %}
