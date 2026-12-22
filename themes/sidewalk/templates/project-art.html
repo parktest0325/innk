@@ -1,11 +1,12 @@
-{# B164. Decorative covers use the project's tags. No per-post paths or media requests. #}
-{% macro cover(tags) %}
+{# B165. The public post attachment takes precedence over the B164 tag artwork. #}
+{% macro cover(tags, image) %}
   {% if 'graphics' in tags or '3d' in tags %}{% set kind = 'geometry' %}
   {% elif 'game-dev' in tags or 'game' in tags %}{% set kind = 'arcade' %}
   {% elif 'os' in tags or 'system' in tags or 'embedded' in tags %}{% set kind = 'silicon' %}
   {% elif 'desktop' in tags or 'markdown' in tags or 'web' in tags %}{% set kind = 'window' %}
   {% else %}{% set kind = 'stack' %}{% endif %}
-  <div class="project-cover {{ kind }}" aria-hidden="true">
+  <div class="project-cover {{ kind }}{% if image %} has-media{% endif %}" aria-hidden="true"{% if image %} data-cover="{{ image }}"{% endif %}>
+    {% if image %}<noscript><img src="{{ image }}" loading="lazy" decoding="async" alt=""></noscript>{% endif %}
     <svg viewBox="0 0 360 164" width="360" height="164" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
     {% if kind == 'arcade' %}
       <path d="M65 91 148 37 295 91 212 145Z" fill="#041115" stroke="none"/>

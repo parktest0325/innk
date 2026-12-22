@@ -41,6 +41,10 @@ struct Metadata {
     title: String,
     description: Option<String>,
     og_image: Option<String>,
+    // B165, B166. A cover is a referenced attachment name, not a filesystem path.
+    cover_image: Option<String>,
+    #[serde(default)]
+    pinned: bool,
     date: Option<NaiveDate>,
     #[serde(default)]
     visibility: Visibility,
@@ -62,6 +66,8 @@ pub struct Entry {
     pub url: String,
     pub date: Option<NaiveDate>,
     pub protected: bool,
+    // B166. The theme decides whether and where a pin is displayed.
+    pub pinned: bool,
     pub section: String,
     // B156. Keep the former theme flag for themes built before section IDs.
     pub project: bool,
@@ -78,6 +84,7 @@ pub struct Post {
     pub id: Option<Uuid>,
     pub description: Option<String>,
     pub og_image: Option<String>,
+    cover_image: Option<String>,
     pub(crate) source: PathBuf,
     markdown: String,
     pub images: crate::images::Collection,
@@ -631,12 +638,14 @@ fn parse(
     });
     let post = Post {
         id: meta.id,
+        cover_image: meta.cover_image,
         description: meta.description.filter(|s| !s.trim().is_empty()),
         og_image,
         entry: Entry {
             title: meta.title,
             date: meta.date,
             protected,
+            pinned: meta.pinned && !protected && meta.visibility == Visibility::Public,
             section: section.id.clone(),
             project: !blog,
             folder,

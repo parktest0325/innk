@@ -278,7 +278,8 @@
   </section>
 
   {# B164. Keep the public list independent from the game and shared access. #}
-  {% set projects = collection_preview('projects', 3) if collection_preview is defined else none %}
+  {# B166. Prefer the author's entire selection. A new site still has a useful default. #}
+  {% set projects = (collection_preview('projects', pinned=true) or collection_preview('projects', 3)) if collection_preview is defined else none %}
   {% if projects %}
   {% from "project-art.html" import cover %}
   <section class="home-projects wrap" aria-labelledby="projects-heading">
@@ -290,7 +291,7 @@
     {% for item in projects.items %}
       <li>
         <a class="project-card" href="{{ item.url }}">
-          {{ cover(item.tags|map('lower')|list) }}
+          {{ cover(item.tags|map('lower')|list, item.image|default(none)) }}
           <div class="project-info">
             <h3>{{ item.title }}
               <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg>

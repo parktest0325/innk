@@ -344,9 +344,14 @@ async fn home(
         let theme = blog.theme();
         // B164. Only themes that request a collection pay for its summaries.
         let catalog = Arc::clone(posts);
-        let collection_preview = minijinja::Value::from_function(move |id: &str, limit: usize| {
-            catalog.collection_preview(id, limit)
-        });
+        // B166. Filtering is opt-in. The template owns the section, count and fallback.
+        let collection_preview = minijinja::Value::from_function(
+            move |id: &str, limit: Option<usize>, options: minijinja::value::Kwargs| {
+                let pins = options.get::<Option<bool>>("pinned")?.unwrap_or(false);
+                options.assert_all_used()?;
+                Ok::<_, minijinja::Error>(catalog.collection_preview(id, limit.unwrap_or(usize::MAX), pins))
+            },
+        );
         let page = theme.render(
             "home.html",
             context! {

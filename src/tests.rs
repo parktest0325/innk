@@ -341,8 +341,8 @@ async fn documentation_preview() {
         }
         count += 1;
     }
-    assert!(count >= 164);
-    // B45–B164. The published guide must describe the same operations as the feature index.
+    assert!(count >= 166);
+    // B45–B166. The published guide must describe the same operations as the feature index.
     for (path, marker) in [
         ("/blog/b43/", "buildImageDecorations"),
         ("/blog/b45/", "remember_workspace"),
@@ -622,6 +622,11 @@ async fn documentation_preview() {
         ("/blog/b164/", "collection_preview"),
         ("/blog/b164/", "b164_project_cards"),
         ("/blog/b164/", "<img src=\"/images/"),
+        ("/blog/b165/", "card_preview"),
+        ("/blog/b165/", "b165_project_images"),
+        ("/blog/b166/", "pinned: true"),
+        ("/blog/b166/", "windows_project_cards.py"),
+        ("/blog/b166/", "<img src=\"/images/"),
     ] {
         assert!(
             request(&app, path, None, 200).await.contains(marker),

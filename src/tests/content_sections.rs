@@ -485,3 +485,183 @@ async fn b164_template_selects_collection_and_limit() {
         &["projects-heading", "project-card"],
     );
 }
+
+// B166. The theme opts in to pins. A single pin is not padded, and more than
+// three pins must all remain reachable. Ineligible pins do not suppress fallback.
+#[tokio::test]
+async fn b166_pins_are_optional_and_theme_scoped() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let add = |i: u8, pin: &str| {
+        write(
+            root,
+            &format!("projects/p{i}.md"),
+            &format!("title: Item{i}\nvisibility: public\ndate: 2025-01-0{i}\n{pin}"),
+            "summary",
+        );
+    };
+    for i in 1..=5 {
+        add(i, if i == 2 { "pinned: false" } else { "" });
+    }
+    for (slug, state) in [
+        ("secret", "private"),
+        ("draft", "draft"),
+        ("sealed", "public\nprotected: true"),
+    ] {
+        write(
+            root,
+            &format!("projects/{slug}.md"),
+            &format!("title: Ineligible\npinned: true\nvisibility: {state}"),
+            "confidential",
+        );
+    }
+    write(
+        root,
+        "article.md",
+        "title: OrdinaryPin\nvisibility: public\npinned: true",
+        "normal",
+    );
+    let app = site(root, Path::new("themes/sidewalk"), MENU);
+    let cards = |html: &str| {
+        html.split("class=\"project-card\" href=\"")
+            .skip(1)
+            .map(|s| s.split('"').next().unwrap().to_owned())
+            .collect::<Vec<_>>()
+    };
+    let home = request(&app, "/", None, 200).await;
+    assert_eq!(
+        cards(&home),
+        ["/projects/p5/", "/projects/p4/", "/projects/p3/"]
+    );
+    absent(&home, &["Ineligible", "confidential"]);
+    add(1, "pinned: true");
+    assert_eq!(
+        cards(&request(&app, "/", None, 200).await),
+        ["/projects/p1/"]
+    );
+    for i in 2..=4 {
+        add(i, "pinned: true");
+    }
+    let home = request(&app, "/", None, 200).await;
+    assert_eq!(
+        cards(&home),
+        [
+            "/projects/p4/",
+            "/projects/p3/",
+            "/projects/p2/",
+            "/projects/p1/"
+        ]
+    );
+    let listing = request(&app, "/projects/", None, 200).await;
+    assert!(listing.find("Item5").unwrap() < listing.find("Item4").unwrap());
+    let template = copy_theme();
+    fs::write(template.path().join("home.html"),
+        r#"{% set selected = collection_preview('projects', 2, pinned=true) %}{{ posts[0].pinned|lower }} {{ collection_preview('projects',1).items[0].title }} {{ selected.items|length }} {{ selected.items[0].pinned|lower }}"#).unwrap();
+    let custom = site(root, template.path(), MENU);
+    assert_eq!(request(&custom, "/", None, 200).await, "true Item5 2 true");
+    for i in 1..=4 {
+        add(i, "pinned: false");
+    }
+    assert_eq!(
+        cards(&request(&app, "/", None, 200).await),
+        ["/projects/p5/", "/projects/p4/", "/projects/p3/"]
+    );
+    add(1, "pinned: not-a-boolean");
+    assert!(posts::Catalog::check(root, true, &sections::Sections::default()).is_err());
+}
+
+// B165. A selected cover cannot publish an unreferenced attachment or a hidden link.
+#[tokio::test]
+async fn b165_attachment_covers_respect_article_access() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let assets = root.join("projects/demo.assets");
+    fs::create_dir_all(&assets).unwrap();
+    for name in ["z.gif", "a.png", "unused.png", "hidden.jpg"] {
+        fs::write(assets.join(name), name).unwrap();
+    }
+    write(
+        root,
+        "secret.md",
+        "title: Unlisted\nvisibility: private",
+        "PrivateBody",
+    );
+    let save = |extra: &str| {
+        write(
+            root,
+            "projects/demo.md",
+            &format!(
+                "id: e3fe69ee-f8c8-41b3-99cb-837ec784f62d\ntitle: Demo\npinned: true\nvisibility: public\n{extra}"
+            ),
+            "[![Hidden](demo.assets/hidden.jpg)](/blog/secret/)\n\n![](demo.assets/missing.gif)\n\n![](demo.assets/z.gif)\n\nVisible text\n\n![Other](demo.assets/a.png)\n\n![External](https://example.org/no.gif)",
+        )
+    };
+    save("");
+    let app = site(root, Path::new("themes/sidewalk"), "");
+    let home = request(&app, "/", None, 200).await;
+    let url = image_url(&home);
+    assert!(url.ends_with("/z.gif") && home.contains("Visible text"));
+    absent(
+        &home,
+        &[
+            "hidden.jpg",
+            "External",
+            "no.gif",
+            "unused.png",
+            "missing.gif",
+            "a.png",
+        ],
+    );
+    assert_eq!(image_bytes(&app, url, "", 200).await, b"z.gif");
+    let unused = url.replace("z.gif", "unused.png");
+    image_bytes(&app, &unused, "", 404).await;
+    save("cover_image: a.png");
+    let updated = request(&app, "/", None, 200).await;
+    assert!(image_url(&updated).ends_with("/a.png"));
+    fs::remove_file(assets.join("a.png")).unwrap();
+    assert_eq!(image_url(&request(&app, "/", None, 200).await), url);
+    for cover in [
+        "unused.png",
+        "../secret.md",
+        "https://example.org/no.gif",
+        "hidden.jpg",
+    ] {
+        save(&format!("cover_image: {cover}"));
+        assert_eq!(image_url(&request(&app, "/", None, 200).await), url);
+    }
+    save("protected: true");
+    absent(
+        &request(&app, "/", None, 200).await,
+        &["demo/", "project-card", url],
+    );
+    image_bytes(&app, url, "", 404).await;
+    let locked = "/projects/demo/";
+    for (pw, status) in [(None, 200), (Some("bad"), 403)] {
+        absent(
+            &request(&app, locked, pw, status).await,
+            &["Visible text", "z.gif"],
+        );
+    }
+    let (unlocked, cookie) = image_page(&app, locked, Some("P@ssw0rd")).await;
+    assert!(unlocked.contains("Visible text"));
+    let protected_url = image_url(&unlocked);
+    image_bytes(&app, protected_url, "", 404).await;
+    assert_eq!(
+        image_bytes(&app, protected_url, &cookie, 200).await,
+        b"z.gif"
+    );
+    save("");
+    write(root, "projects/_index.md", "visibility: private", "");
+    for path in ["/", "/projects/", "/blog/", "/rss.xml"] {
+        absent(
+            &request(&app, path, None, 200).await,
+            &["Demo", "Visible text", "z.gif", url],
+        );
+    }
+    image_bytes(&app, url, "", 404).await;
+    let (private, _) = image_page(&app, locked, None).await;
+    assert!(private.contains("noindex") && private.contains("Visible text"));
+    write(root, "projects/_index.md", "visibility: draft", "");
+    request(&app, locked, None, 404).await;
+    image_bytes(&app, url, "", 404).await;
+}

@@ -15,7 +15,8 @@ base_url = "http://127.0.0.1:8080" # RSS, 사이트맵, 대표 주소, 공유 �
 # B161·B162. content/폴더/_index.md의 visibility는 하위 글 전체에 적용됩니다.
 # 폴더별 title과 weight로 목록을 만들려면 테마의 theme.toml에서 folder_navigation = true로 설정하세요.
 content_dir = "content"
-# B164. Sidewalk 홈은 projects 영역의 공개 프로젝트를 최대 3개 표시합니다. 카드 소개는 글의 description 또는 첫 문단입니다.
+# B164~B166. Sidewalk 홈은 projects 영역에서 pinned: true인 공개 프로젝트를 표시합니다. 없으면 최대 3개를 자동 선택합니다.
+# pinned와 cover_image는 각 Markdown 머리말에서 설정합니다. 예시 이미지 경로 demo.assets/main.gif의 키는 main.gif입니다.
 # B156. 생략하면 블로그와 프로젝트를 표시합니다. 설정할 때는 유지할 영역을 모두 적으세요.
 # id는 최상위 폴더명과 URL입니다. 이름만 바꿀 때는 label을 수정하세요.
 # sections = [

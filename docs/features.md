@@ -172,6 +172,8 @@
 | [B162](#b162) | [폴더 공개 범위 상속](implementation/b162.md) | `_index.md`의 `visibility`, 글 직접 주소, `/rss.xml`, `/sitemap.xml`, `/images/` · [Catalog::scan · parse](../src/posts.rs), [scan · CatalogCache::for_image](../src/reload.rs), [index · rss · sitemap](../src/web.rs), [resolve](../src/markdown.rs) | [비공개·보호·초안·이미지 권한](../src/tests/folders.rs) |
 | [B163](#b163) | [INN 폴더 속성](implementation/b163.md) | INN 탐색기 → 폴더 우클릭 → 폴더 속성 · [FolderProperties](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/FolderProperties.svelte), [saveFolderValues](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/folderProperties.ts), [Workspace::folder · save_folder](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/folders.rs), [replace_policy](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/sftp_file.rs) | [앱과 서버·백업 복원](../tools/check_workspace.py), [로컬](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/workspace.rs), [SFTP](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/sftp.rs), [실제 앱](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_folders.py) |
 | [B164](#b164) | [Sidewalk 홈의 프로젝트 카드](implementation/b164.md) | `/` → `/projects/`, `/projects/이름/` · [home](../src/web.rs), [Catalog::collection_preview · Post::preview](../src/posts/listing.rs), [introduction](../src/markdown.rs), [홈](../themes/sidewalk/templates/home.html), [cover](../themes/sidewalk/templates/project-art.html), [스타일](../themes/sidewalk/assets/site.css) | [목록·권한·요약](../src/tests/content_sections.rs), [b164_project_cards](../tools/test_sidewalk.py) |
+| [B165](#b165) | [카드 대표 이미지와 GIF](implementation/b165.md) | `/`, `/images/…`, INN 글 속성 · [card_preview](../src/markdown.rs), [Image::resolve](../src/images.rs), [cover](../themes/sidewalk/templates/project-art.html), [showCover](../themes/sidewalk/assets/header.js), [coverOptions](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/inlineImages.ts) | [b165_attachment_covers_respect_article_access](../src/tests/content_sections.rs), [b165_project_images](../tools/test_sidewalk.py), [편집기](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_project_cards.py) |
+| [B166](#b166) | [글 고정과 홈 프로젝트 선택](implementation/b166.md) | `/`, INN 글 속성 · [Metadata · Entry](../src/posts.rs), [Order::build · Catalog::collection_preview](../src/posts/listing.rs), [home](../src/web.rs), [Sidewalk 홈](../themes/sidewalk/templates/home.html), [fields](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/profile/innk.rs), [Properties](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/Properties.svelte) | [b166_pins_are_optional_and_theme_scoped](../src/tests/content_sections.rs), [머리말](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/frontmatter.test.mjs), [로컬과 SSH](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_project_cards.py) |
 
 ## B01
 
@@ -852,4 +854,12 @@ INN의 [폴더 속성](implementation/b163.md)에서 표시 이름, 순서, 설�
 
 ## B164
 
-[Sidewalk 홈](implementation/b164.md)에서 최근 글 5개 아래에 공개 프로젝트를 최대 3개 보여 줍니다. 제목, 소개와 태그가 있는 카드를 누르면 해당 프로젝트가 열립니다. **전체 프로젝트 보기**는 프로젝트 목록을 엽니다. 보여 줄 프로젝트가 없으면 이 영역을 생략합니다.
+[Sidewalk 홈](implementation/b164.md)에서 최근 글 5개 아래에 선택한 공개 프로젝트를 보여 줍니다. 선택한 프로젝트가 없으면 최대 3개를 자동으로 표시합니다. 제목, 소개와 태그가 있는 카드를 누르면 해당 프로젝트가 열립니다. **전체 프로젝트 보기**는 프로젝트 목록을 엽니다. 보여 줄 프로젝트가 없으면 이 영역을 생략합니다.
+
+## B165
+
+[프로젝트 카드의 대표 이미지](implementation/b165.md)는 `cover_image`로 선택한 본문 첨부 또는 첫 번째 유효한 첨부입니다. GIF는 카드가 화면에 들어오면 원본을 재생합니다. 이미지가 없으면 태그에 맞는 그림이 나타납니다.
+
+## B166
+
+INN의 [글 속성에서 고정](implementation/b166.md)을 켜거나 끄면 `pinned: true` 또는 `pinned: false`가 머리말에 저장됩니다. Sidewalk는 홈에 고정한 공개 프로젝트를 모두 표시합니다. 전체 프로젝트 목록의 순서와 공개 범위는 바뀌지 않습니다.

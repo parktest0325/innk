@@ -218,6 +218,63 @@ def b164_project_cards(browser, origin):
     print("B164: home cards, responsive layout and direct links without JS or project media")
 
 
+def b165_project_images(browser, origin, content):
+    """B165/B166. Use a two-frame red/blue GIF in a temporary project."""
+    assets = content / "projects/demo.assets"
+    assets.mkdir()
+    # 1x1 GIF89a, two frames, 150ms per frame, repeat indefinitely.
+    gif = bytes.fromhex(
+        "47494638396101000100800000ff00000000ff"
+        "21ff0b4e45545343415045322e300301000000"
+        "21f904000f0000002c0000000001000100000202440100"
+        "21f904000f0000002c00000000010001000002024c01003b"
+    )
+    (assets / "movie.gif").write_bytes(gif)
+    (assets / "broken.png").write_bytes(b"invalid image bytes")
+    doc = content / "projects/demo.md"
+    demo = ("---\ntitle: Animated\nvisibility: public\npinned: true\ncover_image: movie.gif\n"
+            "---\n\n![](demo.assets/broken.png)\n\n![](demo.assets/movie.gif)\n")
+    doc.write_text(demo, encoding="utf8")
+    page = browser.new_page(viewport={"width": 1280, "height": 460})
+    loads = []
+    page.on("request", lambda request: loads.append(request.url) if "/images/" in request.url else None)
+    page.goto(origin)
+    expect(page.locator(".project-card h3")).to_have_text(["Animated"])
+    cover = page.locator(".project-cover")
+    assert cover.evaluate("el => el.getBoundingClientRect().top > innerHeight")
+    assert not loads
+    cover.scroll_into_view_if_needed()
+    expect(cover.locator("img")).to_be_visible()
+    assert len(loads) == 1 and loads[0].endswith("/movie.gif")
+    # An img element alone cannot prove playback. Sample pixels from Chrome's compositor.
+    box = cover.bounding_box()
+    clip = {"x": box["x"] + box["width"] / 2, "y": box["y"] + box["height"] / 2,
+            "width": 4, "height": 4}
+    frames = set()
+    for _ in range(10):
+        frames.add(page.screenshot(clip=clip))
+        if len(frames) > 1:
+            break
+        page.wait_for_timeout(55)
+    assert len(frames) > 1, "animated GIF never changed frames"
+    page.evaluate("window.scrollTo(0, 0)")
+    cover.scroll_into_view_if_needed()
+    assert len(loads) == 1
+    page.close()
+    nojs = browser.new_page(java_script_enabled=False)
+    nojs.goto(origin)
+    expect(nojs.locator(".project-cover img")).to_be_visible()
+    nojs.close()
+    doc.write_text(demo.replace("cover_image: movie.gif", "cover_image: broken.png"), encoding="utf8")
+    page = browser.new_page()
+    page.goto(origin)
+    page.locator(".project-cover").scroll_into_view_if_needed()
+    expect(page.locator(".project-cover[data-cover]")).to_have_count(0)
+    expect(page.locator(".project-cover svg")).to_be_visible()
+    page.close()
+    print("B165/B166: offscreen request deferred, GIF frames, no JS and broken cover fallback OK")
+
+
 def b149_manual_join(browser, origin):
     """The lobby must never consume a slot, including restored history and failed connects."""
     page = browser.new_page(viewport={"width": 375, "height": 780}, is_mobile=True, has_touch=True)
@@ -510,6 +567,7 @@ def main():
                 b164_project_cards(browser, origin)
                 b149_manual_join(browser, origin)
                 demo(browser, origin, args.screenshot)
+                b165_project_images(browser, origin, folder / "examples/sidewalk/content")
                 if args.idle_seconds:
                     idle_rejoin(browser, origin, args.idle_seconds)
                 browser.close()

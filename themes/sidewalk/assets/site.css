@@ -82,8 +82,8 @@ body { min-height: 100svh; display: flex; flex-direction: column }
 .feed a:hover svg { transform: translate(2px,-2px) }
 .topics { display: flex; gap: 1rem; color: #94a8b1; font-size: .81rem }
 .topics span { max-width: 10rem; text-overflow: ellipsis; overflow: hidden; white-space: nowrap }
-/* B164. Each preview is a single link. Its illustration has no network cost. */
-.project-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap: clamp(14px,1.7vw,24px) }
+/* B164, B166. One link per card and at most three cards per row. */
+.project-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(30%,1fr)); gap: clamp(14px,1.7vw,24px) }
 .project-grid li, .project-info { min-width: 0 }
 .project-card {
   display: flex; flex-direction: column; height: 100%; overflow: hidden;
@@ -99,6 +99,11 @@ body { min-height: 100svh; display: flex; flex-direction: column }
 .project-cover.silicon { --tone: #f7b36b; background-color: #201b1a }
 .project-cover.window { --tone: #82befb; background-color: #101d2b }
 .project-cover svg { width: 100%; height: 100%; min-height: 0; max-height: 164px }
+/* B165. Reserve space before the first frame arrives, including for animated GIFs. */
+.project-cover.has-media, .project-grid:where(:has(.has-media)) .project-cover { height: auto; aspect-ratio: 16/9 }
+.project-cover[data-cover] { position: relative; background: #0a0e13 }
+.project-cover[data-cover] svg { visibility: hidden }
+.project-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #0a0e13 }
 .project-info { display: flex; flex: 1; flex-direction: column; align-items: stretch; padding: 1.25rem 1.4rem 1.35rem }
 .project-info h3 { display: flex; justify-content: space-between; gap: 12px; font-size: 1.23rem; letter-spacing: -.025em }
 .project-info h3 svg { flex: none; margin-top: .25rem; color: #8a99a9 }
@@ -115,7 +120,7 @@ body { min-height: 100svh; display: flex; flex-direction: column }
 .project-card:is(:hover,:focus-visible) h3 svg { color: var(--accent) }
 @media (min-width: 560px) {
   .project-grid li:only-child .project-card { flex-direction: row }
-  .project-grid li:only-child .project-cover { width: 38%; height: auto }
+  .project-grid li:only-child .project-cover { width: 38%; height: auto; aspect-ratio: auto; min-height: 156px }
 }
 @media (max-width: 799px) {
   .project-grid { grid-template-columns: minmax(0,1fr) }
@@ -123,7 +128,7 @@ body { min-height: 100svh; display: flex; flex-direction: column }
 }
 @media (min-width: 560px) and (max-width: 799px) {
   .project-card { flex-direction: row }
-  .project-cover { width: 38%; height: auto }
+  .project-grid .project-cover { width: 38%; height: auto; aspect-ratio: auto; min-height: 142px }
 }
 .site-foot { border-top: 1px solid var(--line); padding-block: 26px; display: flex; align-items: center; justify-content: space-between; color: var(--muted); font: .89rem var(--mono); margin: auto auto 0 }
 .rss, .rss svg { color: #adb7bf }

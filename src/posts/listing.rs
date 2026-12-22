@@ -14,6 +14,7 @@ pub(super) struct Order {
     pub(super) index: folders::Index,
     recent: Vec<usize>,
     collections: Groups,
+    pinned: Groups,
     categories: Groups,
     tags: Groups,
     series: Groups,
@@ -41,8 +42,17 @@ impl Order {
         }
         let latest = |&idx: &usize| Reverse(posts[idx].entry.date);
         order.recent.sort_by_key(latest);
-        for members in order.collections.values_mut() {
+        for (id, members) in &mut order.collections {
             members.sort_by_key(latest);
+            // B166. Keep an optional selection in the same order as the full collection.
+            let pins: Vec<_> = members
+                .iter()
+                .copied()
+                .filter(|&i| posts[i].entry.pinned)
+                .collect();
+            if !pins.is_empty() {
+                order.pinned.insert(id.clone(), pins);
+            }
         }
         for &idx in &order.recent {
             let entry = &posts[idx].entry;
@@ -141,13 +151,18 @@ impl Post {
     fn preview(&self, catalog: &Catalog) -> minijinja::Value {
         self.preview
             .get_or_init(|| {
-                let description = match &self.description {
-                    Some(text) => text.trim().chars().take(160).collect(),
-                    None => crate::markdown::introduction(&self.markdown, &self.source, catalog),
-                };
+                let (description, image) = crate::markdown::card_preview(
+                    &self.markdown,
+                    &self.source,
+                    catalog,
+                    &self.images,
+                    self.description.as_deref(),
+                    self.cover_image.as_deref(),
+                );
                 let tags: Vec<_> = self.entry.tags.iter().map(|tag| &tag.name).collect();
                 minijinja::context! {
-                    title => self.entry.title, url => self.entry.url, tags, description
+                    title => self.entry.title, url => self.entry.url, pinned => self.entry.pinned,
+                    tags, description, image
                 }
             })
             .clone()
@@ -235,10 +250,22 @@ impl Catalog {
     }
 
     // B164. Reuse the collection order. A share cookie never changes the home cards.
-    pub fn collection_preview(&self, id: &str, limit: usize) -> Option<minijinja::Value> {
+    pub fn collection_preview(
+        &self,
+        id: &str,
+        limit: usize,
+        pinned: bool,
+    ) -> Option<minijinja::Value> {
         let section = self.sections.get(id)?;
-        let items: Vec<_> = self
-            .collection(id)
+        let index = if pinned {
+            &self.order.pinned
+        } else {
+            &self.order.collections
+        };
+        let items: Vec<_> = index
+            .get(id)?
+            .iter()
+            .map(|&i| &self.posts[i])
             .filter(|post| !post.entry.protected)
             .take(limit)
             .map(|post| post.preview(self))

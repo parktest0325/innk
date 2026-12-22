@@ -142,7 +142,13 @@ comrak::create_formatter!(ArticleHtml, {
 });
 
 // B26, B164. Search and cards must both omit images and links to unlisted content.
-fn text_tree<'a>(arena: &'a Arena<'a>, body: &str, source: &Path, catalog: &Catalog) -> Node<'a> {
+fn text_tree<'a>(
+    arena: &'a Arena<'a>,
+    body: &str,
+    source: &Path,
+    catalog: &Catalog,
+    mut on_image: impl FnMut(&str),
+) -> Node<'a> {
     let root = comrak::parse_document(arena, body, &options());
     let mut omit = Vec::new();
     for node in root.descendants() {
@@ -154,21 +160,52 @@ fn text_tree<'a>(arena: &'a Arena<'a>, body: &str, source: &Path, catalog: &Cata
             _ => {}
         }
     }
+    // B165. Preorder detaches hidden links before we consider any nested images.
     for node in omit {
+        if let NodeValue::Image(image) = &node.data().value
+            && node.ancestors().any(|parent| std::ptr::eq(parent, root))
+        {
+            on_image(&image.url);
+        }
         node.detach();
     }
     root
 }
 
-// B164. A plain introduction does not open snapshots or render highlighted HTML.
-pub fn introduction(body: &str, source: &Path, catalog: &Catalog) -> String {
+// B164, B165. Parse once per card. Never open snapshots, read media or turn a
+// user-supplied cover name into a URL; only resolved Markdown attachments qualify.
+pub fn card_preview(
+    body: &str,
+    source: &Path,
+    catalog: &Catalog,
+    images: &Collection,
+    description: Option<&str>,
+    cover: Option<&str>,
+) -> (String, Option<String>) {
     let arena = Arena::new();
-    first_paragraph(text_tree(&arena, body, source, catalog))
+    let mut selected = None;
+    let mut matched = false;
+    let root = text_tree(&arena, body, source, catalog, |src| {
+        if matched {
+            return;
+        }
+        if let Some(image) = Image::resolve(src, source) {
+            matched = cover.is_none_or(|name| name == image.name);
+            if matched || selected.is_none() {
+                selected = Some(images.url(&image.name));
+            }
+        }
+    });
+    let text = match description {
+        Some(text) => text.trim().chars().take(160).collect(),
+        None => first_paragraph(root),
+    };
+    (text, selected)
 }
 
 pub fn search_text(body: &str, source: &Path, catalog: &Catalog) -> String {
     let arena = Arena::new();
-    let root = text_tree(&arena, body, source, catalog);
+    let root = text_tree(&arena, body, source, catalog, |_| {});
     let mut text = String::new();
     for node in root.descendants() {
         match &node.data().value {
