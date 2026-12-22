@@ -67,9 +67,10 @@ body { min-height: 100svh; display: flex; flex-direction: column }
   background: #080e18eb; padding: 6px 12px; border-radius: 4px; color: var(--ink); font-size: .9rem;
 }
 #town-entry output:empty, #town-entry[hidden], #town[hidden] { display: none !important }
-.latest { padding-block: clamp(32px,4vw,54px) 80px }
+.latest { padding-top: clamp(32px,4vw,54px) }
+.latest, .home-projects { padding-bottom: clamp(2.6rem,5vw,4.5rem) }
 .latest-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem }
-.latest-heading h1, .list-heading h1 { font-size: clamp(1.35rem, 2.1vw, 1.62rem); font-weight: 770; letter-spacing: -.045em }
+.latest-heading :is(h1,h2), .list-heading h1 { font-size: clamp(1.35rem, 2.1vw, 1.62rem); font-weight: 770; letter-spacing: -.045em }
 .latest-heading a { display: flex; align-items: center; gap: 10px; font-size: .88rem; color: #b9c4cc }
 .latest-heading a:hover, .feed a:hover h2, .feed a:hover svg { color: var(--accent) }
 .feed { border-top: 1px solid #333943 }
@@ -81,6 +82,49 @@ body { min-height: 100svh; display: flex; flex-direction: column }
 .feed a:hover svg { transform: translate(2px,-2px) }
 .topics { display: flex; gap: 1rem; color: #94a8b1; font-size: .81rem }
 .topics span { max-width: 10rem; text-overflow: ellipsis; overflow: hidden; white-space: nowrap }
+/* B164. Each preview is a single link. Its illustration has no network cost. */
+.project-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap: clamp(14px,1.7vw,24px) }
+.project-grid li, .project-info { min-width: 0 }
+.project-card {
+  display: flex; flex-direction: column; height: 100%; overflow: hidden;
+  background: #10151c; border: 1px solid #29333e; border-radius: 8px;
+}
+.project-cover {
+  --tone: #5de6cf; display: grid; place-items: center; min-width: 0; height: clamp(128px,12vw,164px);
+  background: radial-gradient(ellipse 63% 115% at 50% 65%, color-mix(in srgb,var(--tone) 11%,transparent),transparent),
+              #0e181e;
+  border-bottom: 1px solid #ffffff0d; color: var(--tone); overflow: hidden;
+}
+.project-cover.geometry { --tone: #b4a2ff; background-color: #171627 }
+.project-cover.silicon { --tone: #f7b36b; background-color: #201b1a }
+.project-cover.window { --tone: #82befb; background-color: #101d2b }
+.project-cover svg { width: 100%; height: 100%; min-height: 0; max-height: 164px }
+.project-info { display: flex; flex: 1; flex-direction: column; align-items: stretch; padding: 1.25rem 1.4rem 1.35rem }
+.project-info h3 { display: flex; justify-content: space-between; gap: 12px; font-size: 1.23rem; letter-spacing: -.025em }
+.project-info h3 svg { flex: none; margin-top: .25rem; color: #8a99a9 }
+.project-info p {
+  margin: .55rem 0 0; color: #b6c2ce; font-size: .94rem; line-height: 1.65;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+.project-topics { margin-top: auto; padding-top: 1.15rem; display: flex; flex-wrap: wrap; gap: .4rem }
+.project-topics span {
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #b3c3d0;
+  font: .78rem/1.55 var(--mono); padding: .14rem .55rem; background: #1c2630; border-radius: 4px;
+}
+.project-card:is(:hover,:focus-visible) { border-color: #537d79; color: var(--accent) }
+.project-card:is(:hover,:focus-visible) h3 svg { color: var(--accent) }
+@media (min-width: 560px) {
+  .project-grid li:only-child .project-card { flex-direction: row }
+  .project-grid li:only-child .project-cover { width: 38%; height: auto }
+}
+@media (max-width: 799px) {
+  .project-grid { grid-template-columns: minmax(0,1fr) }
+  .project-info { padding: 1.1rem 1.2rem }
+}
+@media (min-width: 560px) and (max-width: 799px) {
+  .project-card { flex-direction: row }
+  .project-cover { width: 38%; height: auto }
+}
 .site-foot { border-top: 1px solid var(--line); padding-block: 26px; display: flex; align-items: center; justify-content: space-between; color: var(--muted); font: .89rem var(--mono); margin: auto auto 0 }
 .rss, .rss svg { color: #adb7bf }
 
@@ -142,5 +186,5 @@ button:hover, .message-actions button:hover, .message-tools button:hover, .code-
   .latest-heading { margin-bottom: 1rem }
   .latest-heading a { font-size: .82rem }
   .layout, .single { padding-top: 1.4rem }
-  .latest { padding: 1.8rem 0 3.6rem }
+  .latest { padding-top: 1.8rem }
 }

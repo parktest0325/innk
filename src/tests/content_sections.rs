@@ -264,3 +264,224 @@ async fn b156_per_theme_overrides_and_blog_only() {
     assert!(!blog.contains(r#"href="/projects/""#));
     request(&plain, "/projects/", None, 404).await;
 }
+
+// B164. The preview is opt-in. Project bodies and share credentials stay off the home page.
+#[tokio::test]
+async fn b164_sidewalk_project_cards() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let theme = Path::new("themes/sidewalk");
+    let app = site(root, theme, MENU);
+    let empty = request(&app, "/", None, 200).await;
+    absent(
+        &empty,
+        &["home-projects", "projects-heading", "project-card"],
+    );
+
+    write(
+        root,
+        "entry.md",
+        "title: RegularPost\nvisibility: public",
+        "Article",
+    );
+    for (path, title, meta, text) in [
+        (
+            "hidden.md",
+            "UnlistedCard",
+            "visibility: private",
+            "UnlistedText",
+        ),
+        (
+            "draft.md",
+            "UnfinishedCard",
+            "visibility: draft",
+            "DraftText",
+        ),
+        (
+            "locked.md",
+            "PasswordCard",
+            "visibility: public\ndate: 2026-06-01\nprotected: true\ndescription: ProtectedNote\ntags: [ProtectedTag]",
+            "ProtectedBody",
+        ),
+        (
+            "group/nested.md",
+            "ParentHidden",
+            "visibility: public",
+            "ParentText",
+        ),
+        (
+            "show.md",
+            "FirstCard",
+            "date: 2026-05-01\nvisibility: public\ndescription: '<b>Quick & light</b>'\ntags: [OS, Rust, Test, ExtraTopic]",
+            "NeverRenderDetail",
+        ),
+        (
+            "demo/index.md",
+            "SecondCard",
+            "date: 2026-04-01\nvisibility: public",
+            "![ImageLabel](images/large.gif)\n\nA **short** `example` [PrivateLabel](/projects/hidden/).\n\nSecondParagraph",
+        ),
+        (
+            "third.md",
+            "ThirdCard",
+            "visibility: public\ndate: 2026-03-01",
+            "Three",
+        ),
+        (
+            "old.md",
+            "FourthCard",
+            "visibility: public\ndate: 2026-02-01",
+            "Four",
+        ),
+    ] {
+        write(
+            root,
+            &format!("projects/{path}"),
+            &format!("title: {title}\n{meta}"),
+            text,
+        );
+    }
+    write(root, "projects/group/_index.md", "visibility: private", "");
+    let app = site(root, theme, MENU);
+    let home = request(&app, "/", None, 200).await;
+    assert_eq!(home.matches(r#"class="project-card""#).count(), 3);
+    for (left, right) in [
+        ("RegularPost", "projects-heading"),
+        ("projects-heading", "FirstCard"),
+        ("FirstCard", "SecondCard"),
+        ("SecondCard", "ThirdCard"),
+    ] {
+        assert!(home.find(left).unwrap() < home.find(right).unwrap());
+    }
+    for needle in [
+        "전체 작업물 보기",
+        r#"href="/projects/""#,
+        r#"href="/projects/show/""#,
+        r#"href="/projects/demo/""#,
+        "&lt;b&gt;Quick &amp; light&lt;",
+        "A short example",
+        "project-cover silicon",
+        "<span>Rust</span>",
+    ] {
+        assert!(home.contains(needle), "missing {needle}");
+    }
+    let hidden = [
+        "UnlistedCard",
+        "/projects/hidden/",
+        "UnlistedText",
+        "UnfinishedCard",
+        "DraftText",
+        "ParentHidden",
+        "ParentText",
+        "ProtectedBody",
+        "ProtectedNote",
+        "ProtectedTag",
+    ];
+    absent(&home, &hidden);
+    absent(
+        &home,
+        &[
+            "FourthCard",
+            "PasswordCard",
+            "/projects/locked/",
+            "ImageLabel",
+            "large.gif",
+            "SecondParagraph",
+            "PrivateLabel",
+            "NeverRenderDetail",
+            "ExtraTopic",
+            "<b>Quick",
+        ],
+    );
+    for url in ["/blog/", "/rss.xml"] {
+        let body = request(&app, url, None, 200).await;
+        absent(&body, &hidden);
+        absent(
+            &body,
+            &[
+                "FirstCard",
+                "SecondCard",
+                "ThirdCard",
+                "FourthCard",
+                "PasswordCard",
+            ],
+        );
+    }
+    let listing = request(&app, "/projects/", None, 200).await;
+    absent(&listing, &hidden);
+    assert!(
+        listing.contains("FourthCard")
+            && listing.contains("PasswordCard")
+            && listing.contains("NeverRenderDetail")
+    );
+    let opened = request(&app, "/projects/show/", None, 200).await;
+    assert!(opened.contains("NeverRenderDetail"));
+    assert!(
+        request(&app, "/projects/hidden/", None, 200)
+            .await
+            .contains("UnlistedText")
+    );
+    request(&app, "/projects/draft/", None, 404).await;
+    let locked = "/projects/locked/";
+    for (pw, status) in [(None, 200), (Some("incorrect"), 403)] {
+        let screen = request(&app, locked, pw, status).await;
+        absent(&screen, &["ProtectedBody", "ProtectedNote", "ProtectedTag"]);
+    }
+    assert!(
+        request(&app, locked, Some("P@ssw0rd"), 200)
+            .await
+            .contains("ProtectedBody")
+    );
+
+    // A reload invalidates the cached summary, even for an unchanged Markdown file.
+    write(root, "projects/_index.md", "visibility: private", "");
+    let updated = request(&app, "/", None, 200).await;
+    absent(
+        &updated,
+        &[
+            "home-projects",
+            "FirstCard",
+            "SecondCard",
+            "A short example",
+        ],
+    );
+    assert!(
+        request(&app, "/projects/show/", None, 200)
+            .await
+            .contains("NeverRenderDetail")
+    );
+}
+
+#[tokio::test]
+async fn b164_template_selects_collection_and_limit() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    write(
+        root,
+        "research/example.md",
+        "title: Paper\nvisibility: public",
+        &"가".repeat(180),
+    );
+    write(
+        root,
+        "projects/example.md",
+        "title: Other\nvisibility: public",
+        "Different text",
+    );
+    let theme = copy_theme();
+    let template = r#"
+      {% set cards = collection_preview('research', 1) %}
+      {{ cards.section.label }} {{ cards.items[0].title }} {{ cards.items[0].description|length }}
+      {% if collection_preview('research', 0) or collection_preview('absent', 3) %}unexpected{% endif %}"#;
+    fs::write(theme.path().join("home.html"), template).unwrap();
+    let app = site(root, theme.path(), MENU);
+    assert_eq!(
+        request(&app, "/", None, 200).await.trim(),
+        "기록 &amp; 실험 Paper 160"
+    );
+    let plain = site(root, Path::new("themes/sidewalk"), "sections = []");
+    absent(
+        &request(&plain, "/", None, 200).await,
+        &["projects-heading", "project-card"],
+    );
+}

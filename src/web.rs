@@ -313,7 +313,7 @@ pub(crate) async fn headers(req: Request, next: Next) -> Response {
 // B40. 한 요청 안에서는 동일한 목록으로 공개 여부와 본문을 결정한다.
 async fn with_posts(
     blog: Arc<Blog>,
-    handler: impl FnOnce(&Blog, &Catalog) -> anyhow::Result<Response> + Send + 'static,
+    handler: impl FnOnce(&Blog, &Arc<Catalog>) -> anyhow::Result<Response> + Send + 'static,
 ) -> Response {
     let result = tokio::task::spawn_blocking(move || {
         let catalog = blog.catalog.current(&blog.config.content_dir)?;
@@ -342,10 +342,15 @@ async fn home(
     }
     with_posts(blog, move |blog, posts| {
         let theme = blog.theme();
+        // B164. Only themes that request a collection pay for its summaries.
+        let catalog = Arc::clone(posts);
+        let collection_preview = minijinja::Value::from_function(move |id: &str, limit: usize| {
+            catalog.collection_preview(id, limit)
+        });
         let page = theme.render(
             "home.html",
             context! {
-                site_title => blog.config.site_title, section => "home", posts => posts.entries(),
+                site_title => blog.config.site_title, section => "home", posts => posts.entries(), collection_preview,
                 menu => theme.folder_navigation.then(|| posts.menu()),
                 shared_pages => blog.shared_pages(posts, &headers)?,
                 view_counts => blog.list_views(posts)?,

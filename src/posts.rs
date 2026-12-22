@@ -82,6 +82,8 @@ pub struct Post {
     markdown: String,
     pub images: crate::images::Collection,
     search: listing::Search,
+    // B164. Only requested public cards are materialized, once per catalog version.
+    preview: OnceLock<minijinja::Value>,
     protection: Protection,
 }
 
@@ -654,6 +656,7 @@ fn parse(
             protected,
         ),
         search: listing::Search::default(),
+        preview: OnceLock::new(),
         protection: meta.password_hash,
     };
     Ok((key, post, meta.visibility))

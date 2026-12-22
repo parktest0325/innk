@@ -348,6 +348,8 @@ header = "x-forwarded-for"
 
 [프로젝트 소개](http://127.0.0.1:8080/projects/)를 추가하려면 [예시](tools/local_preview/template/innk/content/projects/editor.md)처럼 `content/projects/이름.md`를 작성하세요. 제목, 기술 스택(`tags`), Markdown 본문을 카드로 표시합니다. 공개·보호 설정은 글과 같습니다. 프로젝트는 일반 글 목록, 분류와 RSS에 포함되지 않습니다.
 
+[Sidewalk의 홈 카드](docs/implementation/b164.md)는 최근 글 아래에 공개 프로젝트를 목록 순서대로 최대 3개 보여 줍니다. 소개는 프로젝트의 `description`을 우선 사용하며 생략하면 첫 문단에서 가져옵니다. 비공개·초안·보호 프로젝트는 카드에서 제외합니다.
+
 ## 콘텐츠 영역 추가
 
 `config.toml`의 최상위에 `sections` 배열을 두면 사이트 상단 메뉴와 INN 탐색기가 같은 순서로 영역을 표시합니다. [설정과 구현 예시](docs/implementation/b156.md)에서 영역별 템플릿과 테스트 방법을 확인할 수 있습니다.

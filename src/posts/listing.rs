@@ -137,6 +137,22 @@ struct Hit<'a> {
 }
 
 impl Post {
+    // B164. Cache plain display data, never a rendered document or any image bytes.
+    fn preview(&self, catalog: &Catalog) -> minijinja::Value {
+        self.preview
+            .get_or_init(|| {
+                let description = match &self.description {
+                    Some(text) => text.trim().chars().take(160).collect(),
+                    None => crate::markdown::introduction(&self.markdown, &self.source, catalog),
+                };
+                let tags: Vec<_> = self.entry.tags.iter().map(|tag| &tag.name).collect();
+                minijinja::context! {
+                    title => self.entry.title, url => self.entry.url, tags, description
+                }
+            })
+            .clone()
+    }
+
     fn search<'a>(&'a self, catalog: &Catalog, terms: &[&str]) -> Option<Hit<'a>> {
         let entry = &self.entry;
         let fields = self.search.fields.get_or_init(|| {
@@ -216,6 +232,18 @@ impl Catalog {
             .into_iter()
             .flatten()
             .map(|&idx| &self.posts[idx])
+    }
+
+    // B164. Reuse the collection order. A share cookie never changes the home cards.
+    pub fn collection_preview(&self, id: &str, limit: usize) -> Option<minijinja::Value> {
+        let section = self.sections.get(id)?;
+        let items: Vec<_> = self
+            .collection(id)
+            .filter(|post| !post.entry.protected)
+            .take(limit)
+            .map(|post| post.preview(self))
+            .collect();
+        (!items.is_empty()).then(|| minijinja::context! { section, items })
     }
 
     pub fn series(&self, entry: &Entry) -> Series<'_> {

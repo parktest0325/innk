@@ -188,6 +188,36 @@ def visit(browser, origin, errors, mobile=False):
     return page
 
 
+def b164_project_cards(browser, origin):
+    """B164. Browse project summaries without loading the game, media or JavaScript."""
+    page = browser.new_page(java_script_enabled=False)
+    requests = []
+    page.on("request", lambda req: requests.append(req.url))
+    page.goto(origin)
+    cards = page.locator(".latest + .home-projects .project-card")
+    expect(cards.locator("h3")).to_have_text(["innk", "im-not-notion"])
+    expect(cards.first.locator("p")).to_contain_text("마크다운")
+    expect(cards.first.locator(".project-topics span")).to_have_text(["Rust", "Axum", "Lua"])
+    for width in (1320, 768, 390, 320):
+        page.set_viewport_size({"width": width, "height": 860})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        first, second = [card.bounding_box() for card in cards.all()]
+        if width == 1320:
+            assert first["y"] == second["y"] and first["x"] < second["x"]
+        else:
+            assert first["y"] + first["height"] < second["y"]
+    assert not any("/images/" in url or "/_world/" in url for url in requests)
+    cards.first.focus()
+    page.keyboard.press("Enter")
+    page.wait_for_url(origin + "/projects/innk/")
+    expect(page.locator("main h1")).to_have_text("innk")
+    page.go_back()
+    page.get_by_role("link", name="전체 프로젝트 보기").click()
+    page.wait_for_url(origin + "/projects/")
+    page.close()
+    print("B164: home cards, responsive layout and direct links without JS or project media")
+
+
 def b149_manual_join(browser, origin):
     """The lobby must never consume a slot, including restored history and failed connects."""
     page = browser.new_page(viewport={"width": 375, "height": 780}, is_mobile=True, has_touch=True)
@@ -477,6 +507,7 @@ def main():
             movement(origin)
             with sync_playwright() as pw:
                 browser = pw.chromium.launch(channel=args.channel, headless=True)
+                b164_project_cards(browser, origin)
                 b149_manual_join(browser, origin)
                 demo(browser, origin, args.screenshot)
                 if args.idle_seconds:

@@ -2,7 +2,7 @@
 use comrak::{
     Arena, Options,
     adapters::{HeadingAdapter, HeadingMeta},
-    nodes::{NodeValue, Sourcepos},
+    nodes::{Node, NodeValue, Sourcepos},
 };
 use percent_encoding::percent_decode_str;
 use std::{
@@ -141,10 +141,9 @@ comrak::create_formatter!(ArticleHtml, {
     },
 });
 
-// B26. 화면에서 제외되는 링크, 이미지 경로와 HTML 주석은 검색에 사용하지 않는다.
-pub fn search_text(body: &str, source: &Path, catalog: &Catalog) -> String {
-    let arena = Arena::new();
-    let root = comrak::parse_document(&arena, body, &options());
+// B26, B164. Search and cards must both omit images and links to unlisted content.
+fn text_tree<'a>(arena: &'a Arena<'a>, body: &str, source: &Path, catalog: &Catalog) -> Node<'a> {
+    let root = comrak::parse_document(arena, body, &options());
     let mut omit = Vec::new();
     for node in root.descendants() {
         match &node.data().value {
@@ -158,6 +157,18 @@ pub fn search_text(body: &str, source: &Path, catalog: &Catalog) -> String {
     for node in omit {
         node.detach();
     }
+    root
+}
+
+// B164. A plain introduction does not open snapshots or render highlighted HTML.
+pub fn introduction(body: &str, source: &Path, catalog: &Catalog) -> String {
+    let arena = Arena::new();
+    first_paragraph(text_tree(&arena, body, source, catalog))
+}
+
+pub fn search_text(body: &str, source: &Path, catalog: &Catalog) -> String {
+    let arena = Arena::new();
+    let root = text_tree(&arena, body, source, catalog);
     let mut text = String::new();
     for node in root.descendants() {
         match &node.data().value {
@@ -217,6 +228,23 @@ pub fn render(body: &str, source: &Path, catalog: &Catalog, images: &Collection)
         node.detach();
     }
     let _ = images.files.set(files);
+    let summary = first_paragraph(root);
+    let mut html = String::new();
+    let headings = Headings::default();
+    let mut plugins = comrak::options::Plugins::default();
+    plugins.render.heading_adapter = Some(&headings);
+    plugins.render.codefence_syntax_highlighter = Some(&highlight::Highlighter);
+    ArticleHtml::format_document_with_plugins(root, &options, &mut html, &plugins)
+        .expect("writing to a String");
+    Document {
+        html,
+        summary,
+        toc: headings.0.into_inner().unwrap(),
+        snapshot,
+    }
+}
+
+fn first_paragraph(root: Node<'_>) -> String {
     // B34. 표시되지 않는 내부 링크를 제거한 다음 첫 문단의 텍스트만 요약에 쓴다.
     let mut summary = String::new();
     for paragraph in root
@@ -235,20 +263,7 @@ pub fn render(body: &str, source: &Path, catalog: &Catalog, images: &Collection)
             break;
         }
     }
-    let summary = summary.trim().chars().take(160).collect();
-    let mut html = String::new();
-    let headings = Headings::default();
-    let mut plugins = comrak::options::Plugins::default();
-    plugins.render.heading_adapter = Some(&headings);
-    plugins.render.codefence_syntax_highlighter = Some(&highlight::Highlighter);
-    ArticleHtml::format_document_with_plugins(root, &options, &mut html, &plugins)
-        .expect("writing to a String");
-    Document {
-        html,
-        summary,
-        toc: headings.0.into_inner().unwrap(),
-        snapshot,
-    }
+    summary.trim().chars().take(160).collect()
 }
 
 fn resolve(href: &str, source: &Path, catalog: &Catalog) -> Option<String> {

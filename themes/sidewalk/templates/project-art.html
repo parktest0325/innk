@@ -1,0 +1,66 @@
+{# B164. Decorative covers use the project's tags. No per-post paths or media requests. #}
+{% macro cover(tags) %}
+  {% if 'graphics' in tags or '3d' in tags %}{% set kind = 'geometry' %}
+  {% elif 'game-dev' in tags or 'game' in tags %}{% set kind = 'arcade' %}
+  {% elif 'os' in tags or 'system' in tags or 'embedded' in tags %}{% set kind = 'silicon' %}
+  {% elif 'desktop' in tags or 'markdown' in tags or 'web' in tags %}{% set kind = 'window' %}
+  {% else %}{% set kind = 'stack' %}{% endif %}
+  <div class="project-cover {{ kind }}" aria-hidden="true">
+    <svg viewBox="0 0 360 164" width="360" height="164" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
+    {% if kind == 'arcade' %}
+      <path d="M65 91 148 37 295 91 212 145Z" fill="#041115" stroke="none"/>
+      <path d="m65 78 147 54 83-54v6l-83 54L65 84Z" fill="#154640"/>
+      <g transform="matrix(.9 .33 -.86 .56 180 78)">
+        <rect x="-82" y="-48" width="164" height="96" fill="#123632" stroke-width="2"/>
+        <path d="M0-48V48" stroke-dasharray="4 6" stroke-width="2"/>
+        <circle r="18" opacity=".5"/>
+        <path d="M-67-25v28M67-5v28" stroke="#041717" stroke-width="7"/>
+        <path d="M-67-29v28" stroke-width="6"/>
+        <path d="M67-9v28" stroke="#ff7f94" stroke-width="6"/>
+        <path d="M-38-13 21 9" stroke-width="2" stroke-dasharray="4 6" opacity=".7"/>
+      </g>
+      <circle cx="195" cy="91" r="5" fill="#08201e" stroke="none"/>
+      <circle cx="195" cy="83" r="5" fill="white" stroke="#dcfff8"/>
+    {% elif kind == 'geometry' %}
+      <path d="m66 84 114 62 114-62M66 84l114-62 114 62M125 54l116 62m-120 0 114-62" opacity=".28" stroke-dasharray="3 5"/>
+      {% for x,y in [(180,61),(149,78),(211,78),(180,95),(149,47),(211,47),(180,64)] %}
+      <g transform="translate({{ x }} {{ y }})">
+        <path d="M-29 0 0 16v29l-29-16Z" fill="#544789"/>
+        <path d="M29 0 0 16v29l29-16Z" fill="#2c2850"/>
+        <path d="m0-16 29 16L0 16-29 0Z" fill="#aea2f7" stroke="#d9d2ff"/>
+      </g>
+      {% endfor %}
+    {% elif kind == 'silicon' %}
+      <g transform="matrix(.83 .425 -.83 .425 180 82)">
+        {% for angle in [0,90,180,270] %}
+        <g transform="rotate({{ angle }})">
+          <path d="M-37-51v-13l-20-20v-17m37 50v-26l-12-12V-116M0-51v-50M20-51v-26l12-12V-116m5 65v-13l20-20v-17" opacity=".45"/>
+          <path d="M-57-101h1m55 0h1m57 0h1" stroke-width="5"/>
+          <path d="M-40-50h80" stroke-width="11" stroke-dasharray="1 8"/>
+        </g>
+        {% endfor %}
+        <rect x="-48" y="-48" width="96" height="96" rx="5" fill="#382a22" stroke-width="2"/>
+        <rect x="-38" y="-38" width="76" height="76" rx="3" fill="#6b452e" stroke-width="2"/>
+        <path d="M-23-23H0v46h-23zm28 0h18v18H5zm0 23h18v23H5z" fill="#ffbc72"/>
+      </g>
+    {% elif kind == 'window' %}
+      <g transform="translate(104 48) skewY(-10)">
+        <rect x="18" y="16" width="137" height="88" rx="5" fill="#274867"/>
+        <rect width="137" height="88" rx="5" fill="#122436" stroke-width="1.6"/>
+        <path d="M0 18h137M36 18v70"/>
+        <path d="M9 9h17" stroke-dasharray="1 7" stroke-width="3"/>
+        <path d="M10 32h16m-16 9h10m-10 9h12M50 46h69m-69 11h49m-49 11h61" stroke-width="3" opacity=".55"/>
+        <path d="M50 33h38" stroke-width="5"/>
+      </g>
+    {% else %}
+      {% for y,face in [(106,'#13302f'),(81,'#20504d'),(56,'#3e9384')] %}
+      <g transform="translate(180 {{ y }})">
+        <path d="M-72 0v7l72 35 72-35V0" fill="#0a2120"/>
+        <path d="m-72 0 72-35 72 35L0 35Z" fill="{{ face }}"/>
+      </g>
+      {% endfor %}
+      <path d="m159 56 21-10 21 10-21 10Z" fill="currentColor"/>
+    {% endif %}
+    </svg>
+  </div>
+{% endmacro %}

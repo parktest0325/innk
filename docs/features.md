@@ -171,6 +171,7 @@
 | [B161](#b161) | [폴더 목록과 정렬](implementation/b161.md) | `content/**/_index.md`, `/blog/?folder=경로` · [read · Index::build · resolve_aliases](../src/posts/folders.rs), [Order::build · Catalog::page](../src/posts/listing.rs), [Filter::resolve_folder · Menu::new](../src/navigation.rs), [index](../src/web.rs), [트리](../themes/default/navigation.html), [하위 폴더](../themes/default/index.html) | [정렬·검색·별칭·페이징](../src/tests/folders.rs), [Sidewalk 예제](../examples/sidewalk/content/rust/_index.md) |
 | [B162](#b162) | [폴더 공개 범위 상속](implementation/b162.md) | `_index.md`의 `visibility`, 글 직접 주소, `/rss.xml`, `/sitemap.xml`, `/images/` · [Catalog::scan · parse](../src/posts.rs), [scan · CatalogCache::for_image](../src/reload.rs), [index · rss · sitemap](../src/web.rs), [resolve](../src/markdown.rs) | [비공개·보호·초안·이미지 권한](../src/tests/folders.rs) |
 | [B163](#b163) | [INN 폴더 속성](implementation/b163.md) | INN 탐색기 → 폴더 우클릭 → 폴더 속성 · [FolderProperties](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/FolderProperties.svelte), [saveFolderValues](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/folderProperties.ts), [Workspace::folder · save_folder](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/folders.rs), [replace_policy](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/sftp_file.rs) | [앱과 서버·백업 복원](../tools/check_workspace.py), [로컬](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/workspace.rs), [SFTP](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/sftp.rs), [실제 앱](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_folders.py) |
+| [B164](#b164) | [Sidewalk 홈의 프로젝트 카드](implementation/b164.md) | `/` → `/projects/`, `/projects/이름/` · [home](../src/web.rs), [Catalog::collection_preview · Post::preview](../src/posts/listing.rs), [introduction](../src/markdown.rs), [홈](../themes/sidewalk/templates/home.html), [cover](../themes/sidewalk/templates/project-art.html), [스타일](../themes/sidewalk/assets/site.css) | [목록·권한·요약](../src/tests/content_sections.rs), [b164_project_cards](../tools/test_sidewalk.py) |
 
 ## B01
 
@@ -848,3 +849,7 @@ INN **방문 통계**에서 잠금 화면, 비밀번호 실패, 비밀번호·�
 ## B163
 
 INN의 [폴더 속성](implementation/b163.md)에서 표시 이름, 순서, 설명과 공개 범위를 관리합니다. 상위 폴더에서 적용되는 제한을 안내하고 편집 중에 외부 변경이 있으면 저장을 멈춥니다. 폴더를 옮기면 설정이 따라갑니다.
+
+## B164
+
+[Sidewalk 홈](implementation/b164.md)에서 최근 글 5개 아래에 공개 프로젝트를 최대 3개 보여 줍니다. 제목, 소개와 태그가 있는 카드를 누르면 해당 프로젝트가 열립니다. **전체 프로젝트 보기**는 프로젝트 목록을 엽니다. 보여 줄 프로젝트가 없으면 이 영역을 생략합니다.
