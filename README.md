@@ -114,7 +114,7 @@ series_order: 1
 
 ## 폴더별 목록과 공개 범위
 
-[Sidewalk](themes/sidewalk/theme.toml)는 폴더 메뉴를 사용합니다. 기본 테마에서도 `theme.toml`에 `folder_navigation = true`를 설정하면 사용할 수 있습니다. 서버 설정 파일에는 옵션을 추가할 필요가 없습니다.
+[Sidewalk](themes/sidewalk/theme.toml)는 [폴더 메뉴](docs/implementation/b167.md)를 처음에 접고 현재 글이나 선택한 폴더의 경로만 펼칩니다. 하위 폴더가 있는 항목에서 폴더 그림을 누르면 접거나 펼치고, 이름을 누르면 글 목록을 엽니다. 기본 테마에서도 `theme.toml`에 `folder_navigation = true`를 설정하면 폴더 단위로 탐색할 수 있습니다.
 
 INN 탐색기에서 **폴더 우클릭 → [폴더 속성](docs/implementation/b163.md)**으로 저장할 수 있습니다. 파일로 직접 관리할 경우 `content/os/_index.md`를 다음과 같이 작성합니다. `index.md`는 기존대로 글입니다.
 
@@ -150,7 +150,7 @@ tags: [Rust, 소유권, "C++"]
 같은 파일에서 [폴더 접기](docs/implementation/b14.md)를 설정할 수 있습니다. 두 옵션의 기본값은 모두 `true`입니다. 아래처럼 설정하면 현재 글이나 선택한 카테고리의 경로만 펼쳐집니다.
 
 ```toml
-category_collapsible = true   # false이면 화살표 없이 항상 펼침
+category_collapsible = true   # false이면 접기 기능 없이 항상 펼침
 category_default_open = false # true이면 처음부터 모두 펼침
 ```
 

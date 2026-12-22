@@ -174,6 +174,7 @@
 | [B164](#b164) | [Sidewalk 홈의 프로젝트 카드](implementation/b164.md) | `/` → `/projects/`, `/projects/이름/` · [home](../src/web.rs), [Catalog::collection_preview · Post::preview](../src/posts/listing.rs), [introduction](../src/markdown.rs), [홈](../themes/sidewalk/templates/home.html), [cover](../themes/sidewalk/templates/project-art.html), [스타일](../themes/sidewalk/assets/site.css) | [목록·권한·요약](../src/tests/content_sections.rs), [b164_project_cards](../tools/test_sidewalk.py) |
 | [B165](#b165) | [카드 대표 이미지와 GIF](implementation/b165.md) | `/`, `/images/…`, INN 글 속성 · [card_preview](../src/markdown.rs), [Image::resolve](../src/images.rs), [cover](../themes/sidewalk/templates/project-art.html), [showCover](../themes/sidewalk/assets/header.js), [coverOptions](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/inlineImages.ts) | [b165_attachment_covers_respect_article_access](../src/tests/content_sections.rs), [b165_project_images](../tools/test_sidewalk.py), [편집기](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_project_cards.py) |
 | [B166](#b166) | [글 고정과 홈 프로젝트 선택](implementation/b166.md) | `/`, INN 글 속성 · [Metadata · Entry](../src/posts.rs), [Order::build · Catalog::collection_preview](../src/posts/listing.rs), [home](../src/web.rs), [Sidewalk 홈](../themes/sidewalk/templates/home.html), [fields](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/profile/innk.rs), [Properties](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/Properties.svelte) | [b166_pins_are_optional_and_theme_scoped](../src/tests/content_sections.rs), [머리말](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/frontmatter.test.mjs), [로컬과 SSH](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_project_cards.py) |
+| [B167](#b167) | [Sidewalk의 접힌 폴더 메뉴](implementation/b167.md) | `/blog/`, `/blog/?folder=경로`, 글 주소 · [설정](../themes/sidewalk/theme.toml), [Theme::load](../src/theme.rs), [index · article](../src/web.rs), [경로와 접기](../themes/default/navigation.html), [폴더 아이콘](../themes/sidewalk/assets/site.css) | [초기 상태와 경로](../src/tests/folders.rs), [b167_folder_menu](../tools/test_sidewalk.py) |
 
 ## B01
 
@@ -248,7 +249,7 @@
 
 ## B14
 
-`/blog/`와 글 화면에서 폴더 이름은 목록 링크이고 화살표는 하위 메뉴를 접고 펼칩니다. 테마의 `category_collapsible`과 `category_default_open`은 각각 접기 사용과 초기 펼침을 제어합니다. 둘 다 기본값은 `true`입니다. 기본 접힘에서도 현재 경로는 열립니다. 긴 메뉴는 본문과 별도로 스크롤됩니다.
+`/blog/`와 글 화면에서 폴더 이름은 목록 링크이고 왼쪽 아이콘은 하위 메뉴를 접고 펼칩니다. 테마의 `category_collapsible`과 `category_default_open`은 각각 접기 사용과 초기 펼침을 제어합니다. 생략하면 둘 다 `true`입니다. [Sidewalk](#b167)는 현재 경로만 펼칩니다. 긴 메뉴는 본문과 별도로 스크롤됩니다.
 
 ## B15
 
@@ -863,3 +864,7 @@ INN의 [폴더 속성](implementation/b163.md)에서 표시 이름, 순서, 설�
 ## B166
 
 INN의 [글 속성에서 고정](implementation/b166.md)을 켜거나 끄면 `pinned: true` 또는 `pinned: false`가 머리말에 저장됩니다. Sidewalk는 홈에 고정한 공개 프로젝트를 모두 표시합니다. 전체 프로젝트 목록의 순서와 공개 범위는 바뀌지 않습니다.
+
+## B167
+
+[Sidewalk 왼쪽 메뉴](implementation/b167.md)는 블로그 첫 화면에서 모든 폴더를 접고 폴더나 글을 열면 현재 경로만 펼칩니다. 폴더 그림은 열림과 닫힘 두 가지입니다. 하위 폴더가 있을 때 그림을 누르면 읽던 화면에서 메뉴만 바뀌고, 이름을 누르면 폴더 목록으로 이동합니다.

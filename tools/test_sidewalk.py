@@ -188,6 +188,62 @@ def visit(browser, origin, errors, mobile=False):
     return page
 
 
+def b167_folder_menu(browser, origin, content):
+    """B167. Check native disclosure, folder links and deep links without JS."""
+    for path in ("rust/api/traits", "rust/io", "server/logs"):
+        folder = content / path
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "intro.md").write_text(
+            "---\ntitle: Guide\nvisibility: public\n---\nBody\n", encoding="utf8"
+        )
+    page = browser.new_page(java_script_enabled=False, viewport={"width": 1280, "height": 850})
+    tree = page.locator("#navigation .tree")
+    toggle = tree.get_by_label("Rust 하위 폴더", exact=True)
+    opened = tree.locator("details[open] > summary")
+    child = tree.locator('a[href="/blog/?folder=rust%2Fapi"]')
+    icon = "el => getComputedStyle(el, '::before').maskImage"
+    page.goto(origin + "/blog/")
+    expect(opened).to_have_count(0)
+    expect(child).to_be_hidden()
+    expect(toggle.locator("svg")).to_be_hidden()
+    closed = toggle.evaluate(icon)
+    assert closed != "none"
+    toggle.click()
+    expect(child).to_be_visible()
+    expect(opened).to_have_count(1)
+    assert toggle.evaluate(icon) not in ("none", closed)
+    assert page.url == origin + "/blog/"
+    toggle.press("Space")
+    expect(child).to_be_hidden()
+    toggle.press("Enter")
+    expect(child).to_be_visible()
+    leaf = tree.locator('a[href="/blog/?folder=rust%2Fio"]')
+    assert leaf.evaluate(icon) == closed
+    assert abs(child.locator("span").bounding_box()["x"] - leaf.locator("span").bounding_box()["x"]) < 1
+    child.click()
+    expect(child).to_have_attribute("aria-current", "page")
+    expect(opened).to_have_count(2)
+    page.goto(origin + "/blog/rust/api/traits/intro/")
+    expect(opened).to_have_count(2)
+    expect(tree.locator("a[aria-current] span")).to_have_text("traits")
+    expect(tree.locator("a[aria-current]")).to_be_visible()
+    toggle.click()
+    expect(child).to_be_hidden()
+    assert page.url.endswith("/blog/rust/api/traits/intro/")
+    page.close()
+
+    touch = browser.new_page(is_mobile=True, has_touch=True, viewport={"width": 320, "height": 760})
+    touch.goto(origin + "/blog/")
+    expect(touch.locator("#navigation")).to_be_hidden()
+    touch.locator("label[for=browse]").tap()
+    expect(touch.locator(".tree details[open]")).to_have_count(0)
+    touch.get_by_label("Rust 하위 폴더", exact=True).tap()
+    expect(touch.locator('.tree a[href="/blog/?folder=rust%2Fapi"]')).to_be_visible()
+    assert touch.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    touch.close()
+    print("B167: folded tree, folder icons, keyboard, touch and selected path OK")
+
+
 def b164_project_cards(browser, origin):
     """B164. Browse project summaries without loading the game, media or JavaScript."""
     page = browser.new_page(java_script_enabled=False)
@@ -568,6 +624,7 @@ def main():
                 b149_manual_join(browser, origin)
                 demo(browser, origin, args.screenshot)
                 b165_project_images(browser, origin, folder / "examples/sidewalk/content")
+                b167_folder_menu(browser, origin, folder / "examples/sidewalk/content")
                 if args.idle_seconds:
                     idle_rejoin(browser, origin, args.idle_seconds)
                 browser.close()

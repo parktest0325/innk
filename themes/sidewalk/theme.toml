@@ -4,6 +4,7 @@ extends_default = true
 folder_navigation = true
 category_depth = 0
 category_collapsible = true
-category_default_open = true
+# B167. Only reveal the path to the selected folder or article on load.
+category_default_open = false
 posts_per_page = 10
 tag_limit = 8

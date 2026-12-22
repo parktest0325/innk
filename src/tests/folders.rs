@@ -78,6 +78,9 @@ async fn b161_folder_menu_order_listing_links_and_search() {
         ],
     );
     assert!(nav.contains("<span>Zulu</span><b>5</b>"));
+    // B167. Sidewalk starts folded, but a folder link or post reveals its path.
+    assert_eq!(nav.matches("<details>").count(), 1);
+    assert!(!nav.contains("<details open>"));
     absent(
         &page,
         &[
@@ -91,6 +94,7 @@ async fn b161_folder_menu_order_listing_links_and_search() {
     );
     assert_eq!(fs::read_to_string(&file).unwrap(), metadata);
     let z = request(&router, "/blog/?folder=z", None, 200).await;
+    assert_eq!(z.matches("<details open>").count(), 1);
     let main = z.split_once("<main").unwrap().1;
     ordered(
         main,
@@ -113,6 +117,7 @@ async fn b161_folder_menu_order_listing_links_and_search() {
             || child.contains("name=\"folder\" value=\"z/first\"")
     );
     let selected = request(&router, "/blog/z/first/child/", None, 200).await;
+    assert_eq!(selected.matches("<details open>").count(), 1);
     assert!(selected.contains("?folder=z%2Ffirst\" aria-current=\"page\""));
     let results = request(&router, "/blog/?folder=z&q=FolderQuery", None, 200).await;
     assert_eq!(results.matches("class=\"post-link\"").count(), 5);

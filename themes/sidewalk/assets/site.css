@@ -141,8 +141,37 @@ body { min-height: 100svh; display: flex; flex-direction: column }
 #navigation { padding-top: .85rem }
 #navigation .section-link, .tree li a, .tree ul a, .pagination a, .outline nav a, .excerpt { color: #bdc6d1 }
 .outline nav a[aria-current] { color: var(--accent) }
-.tree ul, .tree ul li::before, .tree ul li::after { border-color: #374250 }
-.tree ul li::before, .tree ul li::after { background-color: #374250 }
+/* B167. A single folder occupies the same slot on every row. Only branches
+   have a separate toggle; the label remains a normal link. */
+.tree {
+  --folder-closed: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round' d='M2.5 6a2 2 0 0 1 2-2H10l2.5 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2Z'/%3E%3C/svg%3E");
+  --folder-open: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round' d='M2 18V6a2 2 0 0 1 2-2h5l2.5 3H18a2 2 0 0 1 2 2v2M2 18l2.5-7H23l-2.8 7.7a2 2 0 0 1-1.9 1.3H4a2 2 0 0 1-2-2Z'/%3E%3C/svg%3E");
+}
+.tree ul { margin-left: 1.2rem; padding-left: 0; border-color: #374250 }
+.tree .section-link { padding-left: .625rem; gap: .625rem }
+.tree .branch summary { padding-left: .25rem; border-radius: 4px }
+.tree details:not([open]) > summary:not(:hover, :focus-visible) { color: #bdc6d1 }
+.tree summary svg, .tree .section-link svg { display: none }
+.tree li:not(.branch) > a::before, .tree summary::before {
+  content: "";
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  background: currentColor;
+  -webkit-mask: var(--folder-icon, var(--folder-closed)) center / contain no-repeat;
+  mask: var(--folder-icon, var(--folder-closed)) center / contain no-repeat;
+}
+.tree li:not(.branch) > a:only-child:not(:hover, [aria-current])::before { color: #758491 }
+.tree details[open] > summary, .tree a:has(+ ul)::before {
+  --folder-icon: var(--folder-open);
+  color: var(--accent);
+}
+@media (forced-colors: active) {
+  .tree li:not(.branch) > a::before, .tree summary::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}
 #navigation a, .tag-more summary, .project-icon, .project-tags span, .outline, .series-nav a, .count, .pagination a, .pagination [aria-current], .message-form, input, textarea, button, .toggle-label, .blog-search { border-radius: 4px }
 .tag-list a { background-color: #1b222b; color: #aebcc7 }
 .labels a { color: #99afbb }
