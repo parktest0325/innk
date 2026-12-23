@@ -116,7 +116,7 @@ series_order: 1
 
 [Sidewalk](themes/sidewalk/theme.toml)는 [폴더 메뉴](docs/implementation/b167.md)를 처음에 접고 현재 글이나 선택한 폴더의 경로만 펼칩니다. 하위 폴더가 있는 항목에서 폴더 그림을 누르면 접거나 펼치고, 이름을 누르면 글 목록을 엽니다. 기본 테마에서도 `theme.toml`에 `folder_navigation = true`를 설정하면 폴더 단위로 탐색할 수 있습니다.
 
-INN 탐색기에서 **폴더 우클릭 → [폴더 속성](docs/implementation/b163.md)**으로 저장할 수 있습니다. 파일로 직접 관리할 경우 `content/os/_index.md`를 다음과 같이 작성합니다. `index.md`는 기존대로 글입니다.
+INN 탐색기에서 **폴더 우클릭 → [폴더 속성](docs/implementation/b163.md)**으로 저장할 수 있습니다. 폴더 메뉴를 쓰는 사이트에서는 [INN의 블로그 폴더 순서](docs/implementation/b168.md)도 메뉴와 같습니다. 순서나 표시 이름을 저장하면 해당 단계의 탐색기 목록이 바로 갱신됩니다. 파일로 직접 관리할 경우 `content/os/_index.md`를 다음과 같이 작성합니다. `index.md`는 기존대로 글입니다.
 
 ```yaml
 ---

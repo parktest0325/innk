@@ -175,6 +175,7 @@
 | [B165](#b165) | [카드 대표 이미지와 GIF](implementation/b165.md) | `/`, `/images/…`, INN 글 속성 · [card_preview](../src/markdown.rs), [Image::resolve](../src/images.rs), [cover](../themes/sidewalk/templates/project-art.html), [showCover](../themes/sidewalk/assets/header.js), [coverOptions](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/inlineImages.ts) | [b165_attachment_covers_respect_article_access](../src/tests/content_sections.rs), [b165_project_images](../tools/test_sidewalk.py), [편집기](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_project_cards.py) |
 | [B166](#b166) | [글 고정과 홈 프로젝트 선택](implementation/b166.md) | `/`, INN 글 속성 · [Metadata · Entry](../src/posts.rs), [Order::build · Catalog::collection_preview](../src/posts/listing.rs), [home](../src/web.rs), [Sidewalk 홈](../themes/sidewalk/templates/home.html), [fields](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/profile/innk.rs), [Properties](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/Properties.svelte) | [b166_pins_are_optional_and_theme_scoped](../src/tests/content_sections.rs), [머리말](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/frontmatter.test.mjs), [로컬과 SSH](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_project_cards.py) |
 | [B167](#b167) | [Sidewalk의 접힌 폴더 메뉴](implementation/b167.md) | `/blog/`, `/blog/?folder=경로`, 글 주소 · [설정](../themes/sidewalk/theme.toml), [Theme::load](../src/theme.rs), [index · article](../src/web.rs), [경로와 접기](../themes/default/navigation.html), [폴더 아이콘](../themes/sidewalk/assets/site.css) | [초기 상태와 경로](../src/tests/folders.rs), [b167_folder_menu](../tools/test_sidewalk.py) |
+| [B168](#b168) | [INN 블로그 폴더 정렬](implementation/b168.md) | `_index.md` → INN 탐색기 · [Index::build](../src/posts/folders.rs), [Workspace::order_menu_folders](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/folders.rs), [folder::sort](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/inn-agent/src/folder.rs), [saveFolder](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/contentTree.ts) | [로컬](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/workspace.rs), [SSH](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/loopback_agent.py), [실제 앱](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_folders.py) |
 
 ## B01
 
@@ -868,3 +869,7 @@ INN의 [글 속성에서 고정](implementation/b166.md)을 켜거나 끄면 `pi
 ## B167
 
 [Sidewalk 왼쪽 메뉴](implementation/b167.md)는 블로그 첫 화면에서 모든 폴더를 접고 폴더나 글을 열면 현재 경로만 펼칩니다. 폴더 그림은 열림과 닫힘 두 가지입니다. 하위 폴더가 있을 때 그림을 누르면 읽던 화면에서 메뉴만 바뀌고, 이름을 누르면 폴더 목록으로 이동합니다.
+
+## B168
+
+폴더 메뉴를 사용하는 innk 사이트에서는 [INN 블로그 탐색기](implementation/b168.md)도 형제 폴더를 `weight`, 표시 이름, 실제 경로 순으로 정렬합니다. 속성 저장 후에는 해당 단계만 다시 읽습니다. 비공개와 초안 폴더도 계속 관리할 수 있습니다.
