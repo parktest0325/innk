@@ -49,6 +49,8 @@ visit_user_agent = "off"
 # B159. 외부 Referer 보관 범위는 origin(출처), path(경로 포함), full(일반 쿼리 포함)입니다.
 # 일부 민감값을 가려도 경로나 쿼리에 개인 정보가 남을 수 있습니다. 상세 방문 기록에만 적용합니다.
 visit_referrer = "origin"
+# B169. INN에서 외부 유입 도메인을 클릭하면 도메인과 경로만 Google 검색에 사용합니다.
+# B170. 필터와 검색어는 INN 클라이언트가 연결별로 저장합니다.
 # B75. 상세 수집과 geoip_db를 켠 경우 서버의 외부 IP를 ipify로 확인해 지도 도착점을 추정합니다.
 visit_map_auto = false
 # 익명 작성·삭제 정보는 마지막 활동부터 30분간 유지됩니다. docs/implementation/b25.md, b27.md 참고

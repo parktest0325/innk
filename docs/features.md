@@ -176,6 +176,8 @@
 | [B166](#b166) | [글 고정과 홈 프로젝트 선택](implementation/b166.md) | `/`, INN 글 속성 · [Metadata · Entry](../src/posts.rs), [Order::build · Catalog::collection_preview](../src/posts/listing.rs), [home](../src/web.rs), [Sidewalk 홈](../themes/sidewalk/templates/home.html), [fields](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/profile/innk.rs), [Properties](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/Properties.svelte) | [b166_pins_are_optional_and_theme_scoped](../src/tests/content_sections.rs), [머리말](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/frontmatter.test.mjs), [로컬과 SSH](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_project_cards.py) |
 | [B167](#b167) | [Sidewalk의 접힌 폴더 메뉴](implementation/b167.md) | `/blog/`, `/blog/?folder=경로`, 글 주소 · [설정](../themes/sidewalk/theme.toml), [Theme::load](../src/theme.rs), [index · article](../src/web.rs), [경로와 접기](../themes/default/navigation.html), [폴더 아이콘](../themes/sidewalk/assets/site.css) | [초기 상태와 경로](../src/tests/folders.rs), [b167_folder_menu](../tools/test_sidewalk.py) |
 | [B168](#b168) | [INN 블로그 폴더 정렬](implementation/b168.md) | `_index.md` → INN 탐색기 · [Index::build](../src/posts/folders.rs), [Workspace::order_menu_folders](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/folders.rs), [folder::sort](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/inn-agent/src/folder.rs), [saveFolder](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/contentTree.ts) | [로컬](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/workspace.rs), [SSH](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/loopback_agent.py), [실제 앱](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_folders.py) |
+| [B169](#b169) | [방문 통계에서 글과 외부 조회 열기](implementation/b169.md) | INN 방문 통계 · [googleSearch · ipLookup](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/visits/visitLinks.ts), [createVisitAction](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/visits/visitAction.ts), [filterAction](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/visits/visitFilters.ts), [visitor_post](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/commands/ssh_command.rs), [resolve_post · read_report](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/visitor_report.py) | [주소 검사](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/visit-filters.test.mjs), [로컬과 SSH](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_visit_actions.py), [지도](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_visits.py) |
+| [B170](#b170) | [방문 필터를 연결별로 기억하기](implementation/b170.md) | INN 방문 통계 → 클라이언트 설정 · [VisitorPanel.start · remember](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/visits/VisitorPanel.svelte), [visitor_filters](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/commands/ssh_command.rs), [preferences](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/visitor_service.rs), [ClientConfig::visit_filters](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/types/config/client_config.rs) | [검증과 복원](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/visitor_service.rs), [앱 재실행과 초기화](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_visit_preferences.py), [SSH](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_visit_actions.py) |
 
 ## B01
 
@@ -784,7 +786,7 @@ B나 가까운 장애물의 버튼으로 담을 넘거나 창을 깹니다. 맨�
 
 ## B146
 
-INN의 **방문 통계**는 최근 24시간을 엽니다. 세계 지도에서 국가당 대표점과 경로를 하나씩 보여 줍니다. 국가를 누르면 행정구역과 개별 접속지를 확대하고, 지역이나 도시를 누르면 표도 함께 좁혀집니다. [구현 및 검증](implementation/b146.md)
+INN의 **방문 통계**는 최근 24시간을 엽니다. 세계 지도에서 국가당 대표점과 경로를 하나씩 보여 줍니다. 국가를 누르면 행정구역과 개별 접속지를 확대하고, 지역을 우클릭해 필터를 추가하면 표도 함께 좁혀집니다. [구현 및 검증](implementation/b146.md)
 
 ## B147
 
@@ -828,7 +830,7 @@ INN **방문 통계**에서 잠금 화면, 비밀번호 실패, 비밀번호·�
 
 ## B157
 
-**방문 통계 → 방문 기록**에서 자동화로 추정한 프로그램 이름을 누르면 같은 프로그램의 기록만 볼 수 있습니다. 이름을 모르면 **자동화 추정**만 표시합니다. [저장 범위와 검증](implementation/b157.md)
+**방문 통계 → 방문 기록**에서 자동화로 추정한 프로그램 이름을 우클릭해 **필터 추가**를 선택하면 같은 프로그램의 기록만 볼 수 있습니다. 이름을 모르면 **자동화 추정**만 표시합니다. [저장 범위와 검증](implementation/b157.md)
 
 ## B158
 
@@ -836,11 +838,11 @@ INN **방문 통계**에서 잠금 화면, 비밀번호 실패, 비밀번호·�
 
 ## B159
 
-**방문 통계 → 방문 기록**은 외부 도메인만 표시합니다. 마우스를 올리면 해당 방문의 유입 주소, **유입 경로** 표에서는 최근 방문의 주소가 보입니다. 클릭하면 경로·프로토콜·포트가 달라도 같은 호스트의 기록을 모아 봅니다. `visit_referrer`로 저장 범위를 정합니다. [설정과 검증](implementation/b159.md)
+**방문 통계 → 방문 기록**은 외부 도메인만 표시합니다. 마우스를 올리면 해당 방문의 유입 주소, **유입 경로** 표에서는 최근 방문의 주소가 보입니다. 클릭하면 도메인과 경로를 Google에서 검색합니다. 우클릭으로 같은 호스트의 기록을 모아 볼 수 있습니다. `visit_referrer`로 저장 범위를 정합니다. [설정과 검증](implementation/b159.md)
 
 ## B160
 
-**방문 통계**의 표 또는 지도 옆 목록에서 값을 우클릭해 **필터 추가** 또는 **필터 제외**를 선택합니다. 프로그램 이름을 제외하면 해당 프로그램만, 접속 유형을 제외하면 그 유형 전체가 빠집니다. IP, 도메인, 지역 등 여러 조건을 조합할 수 있습니다. [사용법과 검증](implementation/b160.md)
+**방문 통계**의 표, 지도, 지역 목록이나 비밀번호 실패 건수에서 값을 우클릭해 **필터 추가** 또는 **필터 제외**를 선택합니다. 프로그램 이름을 제외하면 해당 프로그램만, 접속 유형을 제외하면 그 유형 전체가 빠집니다. IP, 도메인, 지역 등 여러 조건을 조합할 수 있습니다. [사용법과 검증](implementation/b160.md)
 
 ## B161
 
@@ -873,3 +875,11 @@ INN의 [글 속성에서 고정](implementation/b166.md)을 켜거나 끄면 `pi
 ## B168
 
 폴더 메뉴를 사용하는 innk 사이트에서는 [INN 블로그 탐색기](implementation/b168.md)도 형제 폴더를 `weight`, 표시 이름, 실제 경로 순으로 정렬합니다. 속성 저장 후에는 해당 단계만 다시 읽습니다. 비공개와 초안 폴더도 계속 관리할 수 있습니다.
+
+## B169
+
+**방문 통계**에서 글을 클릭하면 INN 편집기에서 엽니다. 외부 유입 도메인은 쿼리를 제외한 호스트와 경로로 Google을 검색하고, IP는 IPinfo에서 조회합니다. 지도 클릭은 확대만 합니다. 값의 포함·제외는 우클릭 또는 `Shift+F10`으로 선택합니다. [클릭 동작과 검증](implementation/b169.md)
+
+## B170
+
+방문 통계에서 적용한 포함·제외 조건과 검색어는 INN이 이 기기의 연결별 설정에 저장합니다. 다음에 같은 연결로 열면 최근 24시간부터 복원합니다. **필터 초기화**로 해당 연결의 저장값도 지웁니다. [저장 범위와 검증](implementation/b170.md)
