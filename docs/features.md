@@ -180,6 +180,10 @@
 | [B170](#b170) | [방문 필터를 연결별로 기억하기](implementation/b170.md) | INN 방문 통계 → 클라이언트 설정 · [VisitorPanel.start · remember](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/visits/VisitorPanel.svelte), [visitor_filters](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/commands/ssh_command.rs), [preferences](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/visitor_service.rs), [ClientConfig::visit_filters](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/types/config/client_config.rs) | [검증과 복원](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/visitor_service.rs), [앱 재실행과 초기화](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_visit_preferences.py), [SSH](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_visit_actions.py) |
 | [B171](#b171) | [INN 코드 블록 간격과 줄 번호 고정](implementation/b171.md) | INN 읽기·편집 · [toPreviewBlocks · handlePreviewDblClick](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte), [fenceDecorations · sourceRow](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/codeFences.ts), [innTheme](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/markdownEditor.ts), [paintMinimap](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/paintMinimap.ts) | [화면 좌표와 줄 바꿈](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_code_blocks.py), [경계](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/frontmatter.test.mjs), [커서 왕복](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_editor.py), [미니맵](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_minimap.py), [문서 서버](../src/tests.rs) |
 | [B172](#b172) | [INN 편집 상태에 따른 Ctrl+F 검색](implementation/b172.md) | INN 읽기·편집 · [handleShortcutEvent](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/shortcut.ts), [App.find](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/App.svelte), [openSearch](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/Sidebar.svelte), [focusSearch](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/FileControlSection.svelte), [findInDocument](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte) | [check_find_scope · Editor.find](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_editor.py), [문서 서버](../src/tests.rs) |
+| [B173](#b173) | [INN Vim 모드와 저장 명령](implementation/b173.md) | INN 본문·상태바 · [vimExtensions](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/vimEditor.ts), [runFileCommand · saveContent](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte), [loadVim](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/vimSettings.ts) | [check_vim · check_pending_save · check_discard_images](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_vim.py), [문서 서버](../src/tests.rs) |
+| [B174](#b174) | [INN과 Vim의 단축키 우선순위](implementation/b174.md) | INN 상태바 → Vim 모드 설정 · [record · choose · apply](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/VimSettings.svelte), [defaultOwner · readSettings](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/vimSettings.ts), [routeKey](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/vimEditor.ts) | [단위 테스트](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/vim.test.mjs), [check_priorities · check_restart](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_vim.py), [문서 서버](../src/tests.rs) |
+| [B175](#b175) | [Ctrl+W로 현재 탭 닫기](implementation/b175.md) | INN 글·도구 탭 · [handleShortcutEvent](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/shortcut.ts), [App](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/App.svelte), [closeTab](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/topbar/TabBar.svelte), [focusDocument](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte) | [check_tabs · check_shortcuts](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_vim.py), [터미널 닫기](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_capabilities.py), [문서 서버](../src/tests.rs) |
+| [B176](#b176) | [Vim에서 줄 번호로 이동](implementation/b176.md) | INN 읽기·편집 · [firstKey · move](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/vimEditor.ts), [buildCodeBlockDecorations](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/markdownEditor.ts), [inCodeFence](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/codeFences.ts) | [check_line_numbers · check_restart](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_vim.py), [코드 블록](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_code_blocks.py), [문서 서버](../src/tests.rs) |
 
 ## B01
 
@@ -893,3 +897,19 @@ INN에서 코드 블록은 직사각형 배경으로 표시되고 위아래에�
 ## B172
 
 읽기 화면이나 글을 열기 전에는 `Ctrl+F`로 [전체 글 검색](#b46)을 열고 제목이나 본문 일부를 찾습니다. 편집 중에는 같은 키로 저장 전 내용까지 포함해 [현재 글 안에서 검색](#b51)합니다. [동작과 검증](implementation/b172.md)
+
+## B173
+
+상태바에서 Vim을 켜면 `i`로 입력하고 `Esc`로 일반 모드에 돌아갑니다. `:w`는 저장 후 읽기 화면으로, `:wq`는 저장 후 탭 닫기로 이어집니다. [명령과 저장 실패 처리](implementation/b173.md)
+
+## B174
+
+Vim 설정창에서 키 조합을 누르거나 기능을 검색한 뒤 INN과 Vim 중 먼저 처리할 쪽을 선택합니다. 이 기기의 모든 연결에서 설정을 공유합니다. [우선순위와 기본값](implementation/b174.md)
+
+## B175
+
+`Ctrl+W`로 활성 글 또는 도구 탭을 닫습니다. 미저장 글은 저장 여부를 묻고, 닫은 글은 `Ctrl+Shift+T`로 다시 엽니다. [닫기와 복원](implementation/b175.md)
+
+## B176
+
+Vim 모드에서 `:42`를 입력하고 `Enter`를 누르면 원문 42번째 줄로 이동합니다. 코드 블록의 구분선을 포함해 줄을 세며 `Ctrl+O`로 이전 위치에 돌아갑니다. [줄 번호와 화면 배치](implementation/b176.md)

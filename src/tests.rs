@@ -291,7 +291,7 @@ async fn innk_editor_workspace() {
     assert!(xml.contains("<link>https://example.org/blog/notes/guide/</link>"));
 }
 
-// B01–B172. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
+// B01–B176. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
 #[tokio::test]
 async fn documentation_preview() {
     let mut config = Config::load("docs/preview.toml").unwrap();
@@ -341,8 +341,8 @@ async fn documentation_preview() {
         }
         count += 1;
     }
-    assert!(count >= 172);
-    // B45–B172. The published guide must describe the same operations as the feature index.
+    assert!(count >= 176);
+    // B45–B176. The published guide must describe the same operations as the feature index.
     for (path, marker) in [
         ("/blog/b43/", "buildImageDecorations"),
         ("/blog/b45/", "remember_workspace"),
@@ -648,6 +648,22 @@ async fn documentation_preview() {
         ("/blog/b172/", "focusSearch"),
         ("/blog/b172/", "findInDocument"),
         ("/blog/b172/", "check_find_scope"),
+        ("/blog/b173/", ":wq"),
+        ("/blog/b173/", "runFileCommand"),
+        ("/blog/b173/", "check_pending_save"),
+        ("/blog/b173/", "<img src=\"/images/"),
+        ("/blog/b174/", "defaultOwner"),
+        ("/blog/b174/", "routeKey"),
+        ("/blog/b174/", "check_priorities"),
+        ("/blog/b174/", "<img src=\"/images/"),
+        ("/blog/b175/", "Ctrl+W"),
+        ("/blog/b175/", "closeTab"),
+        ("/blog/b175/", "check_tabs"),
+        ("/blog/b175/", "<img src=\"/images/"),
+        ("/blog/b176/", ":42"),
+        ("/blog/b176/", "buildCodeBlockDecorations"),
+        ("/blog/b176/", "check_line_numbers"),
+        ("/blog/b176/", "<img src=\"/images/"),
     ] {
         assert!(
             request(&app, path, None, 200).await.contains(marker),
