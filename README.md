@@ -61,7 +61,7 @@ INN의 [플러그인 탭](docs/implementation/b71.md)에서 PC와 서버 사이�
 
 읽거나 편집하는 긴 글은 [오른쪽 미니맵](docs/implementation/b61.md)에서 원하는 문단을 클릭하거나 현재 구간을 끌어 이동합니다. 글 영역이 480px 미만으로 좁아지면 기본 스크롤바로 전환합니다.
 
-INN에서 [`Ctrl+W`로 현재 탭을 닫습니다](docs/implementation/b175.md). 하단 상태바에서 [Vim 모드](docs/implementation/b173.md)를 켜면 `i`로 입력하고 `Esc`로 일반 모드에 돌아갑니다. [`:42`로 원문 42번째 줄에 이동](docs/implementation/b176.md)하고 `:w`로 저장 후 읽기 화면으로 돌아갑니다. `:wq`로 저장하고 탭을 닫습니다. [단축키 우선순위](docs/implementation/b174.md)는 이 기기의 앱에 저장됩니다.
+INN에서 [`Ctrl+W`로 현재 탭을 닫습니다](docs/implementation/b175.md). 하단 상태바에서 [Vim 모드](docs/implementation/b173.md)를 켜면 [읽기 커서](docs/implementation/b177.md)가 표시됩니다. 클릭이나 `h j k l`로 커서를 이동하고 `i`로 글자 앞에, `a`로 뒤에 입력합니다. `Esc`를 누르면 편집기의 일반 모드로 돌아갑니다. [`:42`로 원문 42번째 줄에 이동](docs/implementation/b176.md)하고 `:w`로 저장 후 읽기 화면으로 돌아갑니다. `:wq`로 저장하고 탭을 닫습니다. [단축키 우선순위](docs/implementation/b174.md)는 이 기기의 앱에 저장됩니다.
 
 [코드 블록 편집](docs/implementation/b52.md) 중에는 커서가 있는 블록의 구분자와 언어 이름만 보입니다. 다른 블록은 코드만 보여 줍니다. 읽기 화면에서는 코드를 두 번 클릭해 바로 편집할 수 있습니다. [코드 블록 위아래의 간격](docs/implementation/b171.md)은 반 줄이며, 가로로 스크롤해도 줄 번호는 왼쪽에 남습니다.
 

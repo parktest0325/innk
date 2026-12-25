@@ -184,6 +184,7 @@
 | [B174](#b174) | [INN과 Vim의 단축키 우선순위](implementation/b174.md) | INN 상태바 → Vim 모드 설정 · [record · choose · apply](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/VimSettings.svelte), [defaultOwner · readSettings](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/vimSettings.ts), [routeKey](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/vimEditor.ts) | [단위 테스트](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/vim.test.mjs), [check_priorities · check_restart](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_vim.py), [문서 서버](../src/tests.rs) |
 | [B175](#b175) | [Ctrl+W로 현재 탭 닫기](implementation/b175.md) | INN 글·도구 탭 · [handleShortcutEvent](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/shortcut.ts), [App](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/App.svelte), [closeTab](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/topbar/TabBar.svelte), [focusDocument](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte) | [check_tabs · check_shortcuts](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_vim.py), [터미널 닫기](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_capabilities.py), [문서 서버](../src/tests.rs) |
 | [B176](#b176) | [Vim에서 줄 번호로 이동](implementation/b176.md) | INN 읽기·편집 · [firstKey · move](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/vimEditor.ts), [buildCodeBlockDecorations](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/markdownEditor.ts), [inCodeFence](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/codeFences.ts) | [check_line_numbers · check_restart](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_vim.py), [코드 블록](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_code_blocks.py), [문서 서버](../src/tests.rs) |
+| [B177](#b177) | [INN Vim 읽기 커서](implementation/b177.md) | INN 읽기 본문·상태바 · [vimReader · renderedRow](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/vimReader.ts), [focusLoadedPreview · editFromCursor · exitEditMode](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte), [StatusBar](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/component/StatusBar.svelte) | [check_body · check_media · check_layout](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_vim_reader.py), [문서 서버](../src/tests.rs) |
 
 ## B01
 
@@ -913,3 +914,7 @@ Vim 설정창에서 키 조합을 누르거나 기능을 검색한 뒤 INN과 Vi
 ## B176
 
 Vim 모드에서 `:42`를 입력하고 `Enter`를 누르면 원문 42번째 줄로 이동합니다. 코드 블록의 구분선을 포함해 줄을 세며 `Ctrl+O`로 이전 위치에 돌아갑니다. [줄 번호와 화면 배치](implementation/b176.md)
+
+## B177
+
+Vim을 켜면 읽기 화면에 블록 커서와 원문의 줄·열이 보입니다. 클릭이나 `h j k l`로 이동하고 `i`로 글자 앞에, `a`로 뒤에 입력합니다. `:w`로 저장하면 읽던 위치에 커서가 남습니다. [읽기 커서와 입력 위치](implementation/b177.md)
