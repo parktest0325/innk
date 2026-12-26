@@ -291,7 +291,7 @@ async fn innk_editor_workspace() {
     assert!(xml.contains("<link>https://example.org/blog/notes/guide/</link>"));
 }
 
-// B01–B179. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
+// B01–B183. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
 #[tokio::test]
 async fn documentation_preview() {
     let mut config = Config::load("docs/preview.toml").unwrap();
@@ -341,8 +341,8 @@ async fn documentation_preview() {
         }
         count += 1;
     }
-    assert!(count >= 179);
-    // B45–B179. The published guide must describe the same operations as the feature index.
+    assert!(count >= 183);
+    // B45–B183. The published guide must describe the same operations as the feature index.
     for (path, marker) in [
         ("/blog/b43/", "buildImageDecorations"),
         ("/blog/b45/", "remember_workspace"),
@@ -678,6 +678,22 @@ async fn documentation_preview() {
         ("/blog/b179/", "INSERT"),
         ("/blog/b179/", "windows_vim_switch.py"),
         ("/blog/b179/", "<img src=\"/images/"),
+        ("/blog/b180/", "explorer_sections"),
+        ("/blog/b180/", "createContentTree"),
+        ("/blog/b180/", "windows_archives.py"),
+        ("/blog/b180/", "<img src=\"/images/"),
+        ("/blog/b181/", "web_images.collect"),
+        ("/blog/b181/", "original_copy"),
+        ("/blog/b181/", "windows_wayback.py"),
+        ("/blog/b181/", "<img src=\"/images/"),
+        ("/blog/b182/", "Vault.transfer"),
+        ("/blog/b182/", "archive-git"),
+        ("/blog/b182/", "test_git_archive.py"),
+        ("/blog/b182/", "<img src=\"/images/"),
+        ("/blog/b183/", "local::prepare"),
+        ("/blog/b183/", "prepare_on_pc"),
+        ("/blog/b183/", "test_b183_pc_capture_and_offline_publish"),
+        ("/blog/b183/", "<img src=\"/images/"),
     ] {
         assert!(
             request(&app, path, None, 200).await.contains(marker),
@@ -4570,6 +4586,79 @@ async fn b73_wayback_download_is_scoped_to_the_article() {
         &request(&router, hidden, None, 200).await,
         &["download=\"snapshot.html\""],
     );
+}
+
+// B181. Only an authorized archive page issues the image cookie. The HTML stays a download.
+#[tokio::test]
+async fn b181_wayback_bundle_follows_the_visibility_of_its_article() {
+    use base64::{Engine, engine::general_purpose::STANDARD};
+    let (dir, router) = fixture();
+    let root = dir.path();
+    let folder = root.join("archive/web/notes");
+    fs::create_dir_all(folder.join("images")).unwrap();
+    let image = b"web-image-contents";
+    let html = b"<!-- INN Wayback v3 -->\n<html>full offline content</html>";
+    fs::write(folder.join("snapshot.html"), html).unwrap();
+    fs::write(folder.join("images/web-first.png"), image).unwrap();
+    let id = uuid::Uuid::new_v4();
+    let original = "https://example.org/notes";
+    let data = STANDARD.encode(html);
+    let route = "/blog/archive/web/notes/";
+    let save = |access: &str| {
+        write(
+            root,
+            "archive/web/notes/index.md",
+            &format!("id: {id}\ntitle: WebNotes\ncategory: 보관함/web\n{access}"),
+            &format!(
+                "[원문]({original}) · [보관본 내려받기](./snapshot.html)\n\n## 보관 이미지\n\n![보관 이미지 1](./images/web-first.png)"
+            ),
+        );
+    };
+    save("visibility: private");
+    for url in ["/", "/blog/", "/rss.xml", "/sitemap.xml"] {
+        let page = request(&router, url, None, 200).await;
+        let decoded = page.replace("&#x2f;", "/").replace("&#x2F;", "/");
+        absent(
+            &decoded,
+            &["WebNotes", route, original, &data, "web-first.png"],
+        );
+    }
+    let (article, cookie) = image_page(&router, route, None).await;
+    assert!(article.contains(original) && article.contains(&data));
+    let url = image_url(&article);
+    image_bytes(&router, url, "", 404).await;
+    assert_eq!(image_bytes(&router, url, &cookie, 200).await, image);
+    save(&format!("visibility: public\npassword_hash: {}", hash()));
+    for (password, code) in [(None, 200), (Some("wrong"), 403)] {
+        absent(
+            &request(&router, route, password, code).await,
+            &[original, &data, "web-first.png"],
+        );
+    }
+    let (article, ticket) = image_page(&router, route, Some("P@ssw0rd")).await;
+    assert!(article.contains(original) && article.contains(&data));
+    let protected = image_url(&article);
+    assert_eq!(image_bytes(&router, protected, &ticket, 200).await, image);
+    save("visibility: draft");
+    image_bytes(&router, protected, &ticket, 404).await;
+    absent(
+        &request(&router, route, None, 404).await,
+        &[original, &data],
+    );
+    let draft = request(&router, "/rss.xml", None, 200).await;
+    absent(
+        &quick_xml::escape::unescape(&draft).unwrap(),
+        &["WebNotes", route, original, &data],
+    );
+    save("visibility: public");
+    let public = request(&router, route, None, 200).await;
+    assert!(public.contains(original) && public.contains(&data));
+    assert_eq!(
+        image_bytes(&router, image_url(&public), "", 200).await,
+        image
+    );
+    let feed = request(&router, "/rss.xml", None, 200).await;
+    assert!(quick_xml::escape::unescape(&feed).unwrap().contains(route));
 }
 
 // B84. Exercise the actual Axum body, including the development reload layer.

@@ -187,6 +187,10 @@
 | [B177](#b177) | [INN Vim 읽기 커서](implementation/b177.md) | INN 읽기 본문·상태바 · [vimReader · renderedRow](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/vimReader.ts), [focusLoadedPreview · editFromCursor · exitEditMode](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte), [StatusBar](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/component/StatusBar.svelte) | [check_body · check_media · check_layout](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_vim_reader.py), [문서 서버](../src/tests.rs) |
 | [B178](#b178) | [INN Vim 범위 복사와 블록 선택](implementation/b178.md) | INN 읽기·편집 본문 · [keydown · put](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/vimReader.ts), [motionRange · visualPut](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/vimReadSelection.ts), [yankBlock · blockPut](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/vimBlock.ts), [selectionKey · applyEdit](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/vimEditorSelection.ts) | [단위 테스트](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/vim.test.mjs), [Vim 실측 비교](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_vim_selection.py), [문서 서버](../src/tests.rs) |
 | [B179](#b179) | [INN Vim 모드 스위치와 상태 표시](implementation/b179.md) | INN 하단 상태바 · [toggleVim](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/component/StatusBar.svelte), [applyVimSettings](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/vimSettings.ts), [apply](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/VimSettings.svelte), [setVim](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte) | [Windows 전환·저장·표시 검사](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_vim_switch.py), [문서 서버](../src/tests.rs) |
+| [B180](#b180) | [폴더를 INN 탐색기 섹션으로 표시하기](implementation/b180.md) | INN 연결 관리 → 사이트 · [ExplorerSections](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/ExplorerSections.svelte), [ServerConfig::encode](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/types/config/server_config.rs), [open_server](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/workspace_service.rs), [createContentTree · sectionOf · project](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/contentTree.ts) | [폴더와 이동](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/content-tree.test.mjs), [로컬·SSH 화면](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_archives.py), [문서 응답](../src/tests.rs) |
+| [B181](#b181) | [웹 보관본과 이미지를 글 폴더에 저장하기](implementation/b181.md) | wayback → Archive URL · [archive_url · manage](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/wayback/main.py), [collect · original_copy](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/wayback/web_images.py), [is_snapshot · remove_entry](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/entries.rs), [Snapshot::open](../src/snapshot.rs) | [이미지와 삭제](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/tests/test_wayback.py), [묶음 글 이동](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/workspace.rs), [두 엔진](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_wayback.py), [b181_wayback_bundle_follows_the_visibility_of_its_article](../src/tests.rs) |
+| [B182](#b182) | [Git 원본을 한 SSH 저장소에 폴더별로 보관하기](implementation/b182.md) | wayback → Git 보관 설정 · [settings · register · refresh](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/wayback/git_archive.py), [Vault.open · transfer](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/wayback/git_transport.py), [run_job.run](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/plugin_service/run_job.py) | [실제 SSH와 임시 Git](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/tests/test_git_archive.py), [INN으로 Git 전송](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_git_archive.py), [INN 화면](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_archives.py), [문서 응답](../src/tests.rs) |
+| [B183](#b183) | [SSH 사이트로 PC에서 수집한 웹페이지 보내기](implementation/b183.md) | INN → Archive URL → 이 PC에서 수집 · [openManualInput](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/PluginPanel.svelte), [execute_plugin](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/plugin_service.rs), [local::prepare](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/plugin_service/local.rs), [prepare_web · archive_url](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/wayback/main.py) | [수집과 오프라인 게시](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/tests/test_wayback.py), [작업 검증](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/plugin_service/site.rs), [패키지](../tools/local_preview/check.py), [문서 응답](../src/tests.rs) |
 
 ## B01
 
@@ -928,3 +932,19 @@ Vim을 켜면 읽기 화면에 블록 커서와 원문의 줄·열이 보입니�
 ## B179
 
 상태바의 **일반 모드** 스위치를 누르면 파란 **VIM** 옆에 `READ`, `INSERT` 등 현재 동작이 표시됩니다. 다시 누르면 일반 모드로 돌아갑니다. 톱니바퀴에서 정한 단축키 우선순위는 그대로 유지됩니다. [모드별 표시와 전환 방법](implementation/b179.md)
+
+## B180
+
+**연결 관리 → 수정 → 사이트 → 섹션 추가**에서 글 폴더의 상대 경로와 표시 이름을 지정합니다. `archive`를 아카이브로, `archive/git`을 소스 코드로 나눠도 공개 메뉴와 글 주소는 유지됩니다. [섹션 저장과 조회](implementation/b180.md)
+
+## B181
+
+**Archive URL**은 원문 링크와 오프라인 HTML을 만들고, 이미지 파일을 함께 저장합니다. innk의 비공개 글은 직접 주소로 열립니다. Hugo의 정적 보관본은 공개됩니다. **Manage Archives**는 삭제 전에 수집한 원본 이미지와 사용자 수정본을 구분합니다. [파일 구성과 삭제](implementation/b181.md)
+
+## B182
+
+**Git 보관 설정**에 SSH 주소를 한 번 입력하고 **Git 저장소 보관**에서 원본마다 폴더를 지정합니다. 개별·일괄 실행과 서버 예약을 지원하며 대상 폴더를 직접 수정하면 갱신을 중단합니다. [원본 등록과 갱신](implementation/b182.md)
+
+## B183
+
+**이 PC에서 수집**을 선택하면 PC의 monolith가 페이지를 수집하고 연결한 SSH 서버가 글과 파일을 만듭니다. INN은 양쪽의 플러그인 원본과 활성 상태를 확인합니다. [수집 위치와 전달 데이터](implementation/b183.md)

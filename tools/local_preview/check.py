@@ -126,13 +126,22 @@ def verify(folder):
         assert archive.testzip() is None
         # B57. No saved accounts, installed scripts or private backup data in the ZIP.
         assert "INN.local.client.json" not in archive.namelist()
+        # B180. Explorer-only sample sections must not change either site's public routes.
+        sample = json.loads(archive.read("INN.local.json"))
+        assert all(site["explorer_sections"] == [{"folder": "archive", "label": "아카이브"}]
+                   for site in sample["sites"])
         catalog = {path for path in archive.namelist() if path.startswith("plugins/")}
         if catalog:
             expected = {f"plugins/{name}/{file}" for name, module in
                         [("verify-image-link", "links.py"), ("blog-backup", "innk_backup.py")]
                         for file in ("plugin.json", "main.py", module)}
             # B73. The public-page archive plugin uses the user-installed monolith tool.
-            expected.update({"plugins/wayback/main.py", "plugins/wayback/plugin.json"})
+            # B181–B183. No captured pages, Git caches, ssh material or site preferences.
+            expected.update("plugins/wayback/" + item for item in (
+                "main.py", "plugin.json", "archive_common.py", "web_images.py", "git_archive.py", "git_transport.py"))
+            actions = json.loads(archive.read("plugins/wayback/plugin.json"))["triggers"]
+            assert [t["content"]["id"] for t in actions if t["content"].get("prepare_on_pc")] == ["web"]
+            assert [t["content"]["id"] for t in actions if t["type"] == "cron"] == ["archive-git"]
             # B72. The two bundled themes and Hugo demo come from the exact same offline inputs.
             expected.update({"plugins/deploy-theme/main.py", "plugins/deploy-theme/plugin.json"})
             for source in archive.namelist():
@@ -149,7 +158,7 @@ def verify(folder):
                 if item.count("/") == 2 and item.endswith("/plugin.json"):
                     manifest = json.loads(archive.read(item))
                     assert manifest["local_manual"] and set(manifest["engines"]) == {"hugo", "innk"}
-            print("B57 B72 B73 OK - bundled themes and local plugin sources without client settings or backups")
+            print("B57 B72 B73 B180–B183 OK - bundled themes and local plugin sources without client settings or backups")
         for item in archive.namelist():
             assert not item.startswith(("run/", "innk/data/", "INN.plugins/")), item
             assert ".inn_config" not in item and ".sqlite" not in item

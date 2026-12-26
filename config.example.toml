@@ -22,6 +22,7 @@ content_dir = "content"
 # pinned와 cover_image는 각 Markdown 머리말에서 설정합니다. 예시 이미지 경로 demo.assets/main.gif의 키는 main.gif입니다.
 # B156. 생략하면 블로그와 프로젝트를 표시합니다. 설정할 때는 유지할 영역을 모두 적으세요.
 # id는 최상위 폴더명과 URL입니다. 이름만 바꿀 때는 label을 수정하세요.
+# B180. INN 탐색기에서만 archive를 구분하려면 연결 관리의 사이트 탭에 섹션을 추가하세요.
 # sections = [
 #   { id = "blog", label = "블로그" },
 #   { id = "research", label = "연구 기록", layout = "list" },

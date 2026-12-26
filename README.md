@@ -33,7 +33,7 @@ python tools/local_preview/package.py --plugins ../inn/im-not-notion-plugins --i
 python tools/local_preview/check.py
 ```
 
-`--plugins`에는 [플러그인 저장소](https://git.dongkim.dev/blog/im-not-notion-plugins)의 경로를 지정합니다. 생략하면 소스를 묶지 않고 나중에 INN에서 직접 선택할 수 있습니다. [로컬 즉시 실행](docs/implementation/b57.md)은 각 사이트의 **플러그인**에서 설치 후 **Verify Image Links**, **Backup Now**, [**Deploy Theme**](docs/implementation/b72.md), [**Wayback**](docs/implementation/b73.md) 중 원하는 기능을 누릅니다. PC의 Python 3.11 이상을 권장합니다. Wayback에는 별도의 monolith 실행 파일이 필요합니다. 테스트 편집기의 백업은 `local-test/INN.plugins/<엔진>-<사이트 ID>/data/blog-backup/`에 저장됩니다.
+`--plugins`에는 [플러그인 저장소](https://git.dongkim.dev/blog/im-not-notion-plugins)의 경로를 지정합니다. 생략하면 소스를 묶지 않고 나중에 INN에서 직접 선택할 수 있습니다. [로컬 즉시 실행](docs/implementation/b57.md)은 각 사이트의 **플러그인**에서 설치 후 **Verify Image Links**, **Backup Now**, [**Deploy Theme**](docs/implementation/b72.md), [**Wayback**](docs/implementation/b73.md) 중 원하는 기능을 누릅니다. PC의 Python 3.11 이상을 권장합니다. Wayback의 웹 수집에는 별도의 monolith 실행 파일이, Git 보관에는 Git과 OpenSSH가 필요합니다. 테스트 편집기의 백업은 `local-test/INN.plugins/<엔진>-<사이트 ID>/data/blog-backup/`에 저장됩니다.
 
 이미 빌드한 두 릴리스를 사용하려면 첫 명령에 `--built`를 붙입니다. 생성한 `target/inn-local-windows-amd64.zip`에는 실행에 필요한 두 테마와 예제가 포함됩니다. 기존 폴더는 덮어쓰지 않습니다.
 
@@ -103,6 +103,8 @@ tags: [산책, 일상]
 - [이미지](docs/implementation/b19.md)가 많은 글은 `산책/index.md`와 `산책/images/walk.png`를 함께 두고 `![풍경](images/walk.png)`로 연결하세요. 기존처럼 `index.md` 옆에 두어도 됩니다. 단일 `산책.md`는 `![풍경](산책.assets/walk.png)`를 사용합니다. 브라우저는 PNG, JPEG, GIF, WebP, SVG를 [별도 파일 주소](docs/implementation/b87.md)로 요청합니다. 비공개·보호 글의 파일은 글을 열람한 브라우저에서만 열립니다. 외부 HTTPS 이미지는 원래 서버의 공개 범위를 따릅니다.
 - [이미지 너비](docs/implementation/b39.md)는 `![풍경](images/walk.png "산책길"){width=80% max-width=480px align=right}`처럼 지정합니다. `align`은 `left`, `center`, `right` 중 하나이며 기본 테마는 단독 이미지의 설명을 아래에 표시합니다. `width`와 `max-width`는 따로 쓸 수 있습니다. 기본 테마는 이미지 비율을 유지하고 본문 폭을 넘지 않게 표시합니다.
 - Markdown 제목으로 [목차](docs/implementation/b21.md)를 자동 생성합니다. 테마의 `post.html`에서 `toc`의 `level`, `title`, `id`를 이용해 원하는 위치에 배치하세요.
+- [wayback 4의 웹 보관](docs/implementation/b181.md)은 공개 URL을 요청해 원문 링크와 HTML을 저장합니다. 글 폴더의 `images/`에도 지원하는 이미지를 저장합니다. innk에서는 직접 링크로 열리는 비공개 글로 시작합니다. 서버의 외부 연결이 제한되면 [이 PC에서 수집](docs/implementation/b183.md)을 선택하세요.
+- [Git 보관](docs/implementation/b182.md)은 INN의 **Git 보관 설정**에 보관용 SSH 주소를 한 번 입력하고 원본마다 하위 폴더를 지정합니다. 서버 SSH 키와 Git을 사용합니다. **Git 보관 관리**에서 수동 갱신할 수 있고, SSH 예약은 직접 켜면 서버 시각으로 매일 03시 17분에 실행합니다.
 - [Wayback 보관본](docs/implementation/b84.md)은 `index.md`와 같은 폴더에 있는 INN Wayback v3 형식의 `snapshot.html`입니다. 본문에서 `[보관본 내려받기](./snapshot.html)`로 연결합니다. 서버는 12 MiB가 넘는 기존 보관본도 글을 열 때 함께 전송합니다. 브라우저는 원본 크기의 약 4/3에 해당하는 Base64 데이터를 받습니다.
 
 ## 시리즈
@@ -361,6 +363,8 @@ header = "x-forwarded-for"
 INN의 **글 속성**에서 **고정**과 **대표 이미지**를 설정할 수 있습니다. [카드 이미지](docs/implementation/b165.md)는 기본으로 본문 첫 첨부 이미지를 사용하며, `cover_image`로 다른 첨부를 선택할 수 있습니다. GIF는 카드가 보이면 원본을 불러와 재생합니다. 소개는 `description`을 우선 사용하며 생략하면 첫 문단에서 가져옵니다.
 
 ## 콘텐츠 영역 추가
+
+INN에서만 폴더를 구분할 때는 **연결 관리 → 수정 → 사이트 → 섹션 추가**에서 `archive`와 표시 이름 `아카이브`를 입력하세요. [중첩 폴더와 저장 위치](docs/implementation/b180.md)를 참고하세요. 공개 메뉴와 글 주소는 그대로 유지됩니다.
 
 `config.toml`의 최상위에 `sections` 배열을 두면 사이트 상단 메뉴와 INN 탐색기가 같은 순서로 영역을 표시합니다. [설정과 구현 예시](docs/implementation/b156.md)에서 영역별 템플릿과 테스트 방법을 확인할 수 있습니다.
 

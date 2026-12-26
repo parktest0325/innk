@@ -60,16 +60,16 @@ def build(editor):
 
 # B57. Include just the reviewed source files. Never package installations or backups.
 def plugin_sources(root):
-    for name, module in [("verify-image-link", "links.py"), ("blog-backup", "innk_backup.py"),
-                         ("deploy-theme", None), ("wayback", None)]:
+    # B181–B183. Only the plugin code belongs here. The Git cache and SSH keys are per site.
+    for name, modules in [("verify-image-link", ("links.py",)), ("blog-backup", ("innk_backup.py",)),
+                          ("deploy-theme", ()),
+                          ("wayback", ("archive_common.py", "web_images.py", "git_archive.py", "git_transport.py"))]:
         folder = root / name
         manifest = json.loads((folder / "plugin.json").read_text(encoding="utf-8-sig"))
         if (manifest["name"] != name or manifest.get("local_manual") is not True
                 or set(manifest["engines"]) != {"hugo", "innk"} or manifest["entry"] != "main.py"):
             raise ValueError(f"Check the local plugin version for {name}")
-        for filename in ["plugin.json", "main.py", module]:
-            if not filename:
-                continue
+        for filename in ["plugin.json", "main.py", *modules]:
             source = folder / filename
             if source.resolve(strict=True) != source or not source.is_file():
                 raise ValueError(f"Expected a regular plugin source file at {source}")

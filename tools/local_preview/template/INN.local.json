@@ -1,6 +1,8 @@
 {
   "sites": [
-    { "id": "hugo", "name": "Hugo", "root": "hugo", "config": "hugo.toml", "port": 1313 },
-    { "id": "innk", "name": "innk", "root": "innk", "config": "config.toml", "port": 8082 }
+    { "id": "hugo", "name": "Hugo", "root": "hugo", "config": "hugo.toml", "port": 1313,
+      "explorer_sections": [{ "folder": "archive", "label": "아카이브" }] },
+    { "id": "innk", "name": "innk", "root": "innk", "config": "config.toml", "port": 8082,
+      "explorer_sections": [{ "folder": "archive", "label": "아카이브" }] }
   ]
 }
