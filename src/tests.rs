@@ -291,7 +291,7 @@ async fn innk_editor_workspace() {
     assert!(xml.contains("<link>https://example.org/blog/notes/guide/</link>"));
 }
 
-// B01–B184. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
+// B01–B185. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
 #[tokio::test]
 async fn documentation_preview() {
     let mut config = Config::load("docs/preview.toml").unwrap();
@@ -341,8 +341,8 @@ async fn documentation_preview() {
         }
         count += 1;
     }
-    assert!(count >= 184);
-    // B45–B184. The published guide must describe the same operations as the feature index.
+    assert!(count >= 185);
+    // B45–B185. The published guide must describe the same operations as the feature index.
     for (path, marker) in [
         ("/blog/b43/", "buildImageDecorations"),
         ("/blog/b45/", "remember_workspace"),
@@ -703,6 +703,12 @@ async fn documentation_preview() {
             "test_b184_pc_curl_then_publish_offline_both_engines",
         ),
         ("/blog/b184/", "<img src=\"/images/"),
+        // B185. Document tabs use saved titles and restore source line anchors.
+        ("/blog/b185/", "document_title"),
+        ("/blog/b185/", "documentLabels"),
+        ("/blog/b185/", "restoreReadingPosition"),
+        ("/blog/b185/", "windows_tabs.py"),
+        ("/blog/b185/", "<img src=\"/images/"),
     ] {
         assert!(
             request(&app, path, None, 200).await.contains(marker),

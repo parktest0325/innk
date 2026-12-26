@@ -59,6 +59,8 @@ INN의 [플러그인 탭](docs/implementation/b71.md)에서 PC와 서버 사이�
 
 [INN 편집기 테마](docs/implementation/b50.md)는 왼쪽 아래 모니터·해·달 아이콘으로 시스템, 밝게, 어둡게를 전환합니다. 파일 아이콘은 탐색기, 돋보기는 연결한 폴더 전체 검색입니다. [`Ctrl+F`의 검색 범위](docs/implementation/b172.md)는 읽을 때는 전체 글, 편집할 때는 현재 글입니다. 편집 중 `Ctrl+H`로 [바꾸기](docs/implementation/b51.md)를 엽니다. 이 설정은 방문자용 블로그에 적용되지 않습니다.
 
+[열린 글 탭](docs/implementation/b185.md)은 제목을 보여 줍니다. 제목이 겹치면 폴더나 파일명이 함께 표시되고 제목이 없으면 파일명이 보입니다. 다른 탭에서 돌아오면 읽던 줄이 다시 보입니다.
+
 읽거나 편집하는 긴 글은 [오른쪽 미니맵](docs/implementation/b61.md)에서 원하는 문단을 클릭하거나 현재 구간을 끌어 이동합니다. 글 영역이 480px 미만으로 좁아지면 기본 스크롤바로 전환합니다.
 
 INN에서 [`Ctrl+W`로 현재 탭을 닫습니다](docs/implementation/b175.md). 하단 상태바의 [일반 모드 스위치](docs/implementation/b179.md)를 누르면 파란 **VIM** 옆에 현재 동작이 표시되고 본문에 [읽기 커서](docs/implementation/b177.md)가 나타납니다. 클릭이나 `h j k l`로 커서를 이동하고 `i`로 글자 앞에, `a`로 뒤에 입력합니다. `Esc`를 누르면 [Vim 일반 모드](docs/implementation/b173.md)인 `NORMAL`로 돌아갑니다. [`:42`로 원문 42번째 줄에 이동](docs/implementation/b176.md)하고 `:w`로 저장 후 읽기 화면으로 돌아갑니다. `:wq`로 저장하고 탭을 닫습니다. [단축키 우선순위](docs/implementation/b174.md)는 이 기기의 앱에 저장됩니다.
