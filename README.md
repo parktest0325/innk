@@ -103,7 +103,8 @@ tags: [산책, 일상]
 - [이미지](docs/implementation/b19.md)가 많은 글은 `산책/index.md`와 `산책/images/walk.png`를 함께 두고 `![풍경](images/walk.png)`로 연결하세요. 기존처럼 `index.md` 옆에 두어도 됩니다. 단일 `산책.md`는 `![풍경](산책.assets/walk.png)`를 사용합니다. 브라우저는 PNG, JPEG, GIF, WebP, SVG를 [별도 파일 주소](docs/implementation/b87.md)로 요청합니다. 비공개·보호 글의 파일은 글을 열람한 브라우저에서만 열립니다. 외부 HTTPS 이미지는 원래 서버의 공개 범위를 따릅니다.
 - [이미지 너비](docs/implementation/b39.md)는 `![풍경](images/walk.png "산책길"){width=80% max-width=480px align=right}`처럼 지정합니다. `align`은 `left`, `center`, `right` 중 하나이며 기본 테마는 단독 이미지의 설명을 아래에 표시합니다. `width`와 `max-width`는 따로 쓸 수 있습니다. 기본 테마는 이미지 비율을 유지하고 본문 폭을 넘지 않게 표시합니다.
 - Markdown 제목으로 [목차](docs/implementation/b21.md)를 자동 생성합니다. 테마의 `post.html`에서 `toc`의 `level`, `title`, `id`를 이용해 원하는 위치에 배치하세요.
-- [wayback 4의 웹 보관](docs/implementation/b181.md)은 공개 URL을 요청해 원문 링크와 HTML을 저장합니다. 글 폴더의 `images/`에도 지원하는 이미지를 저장합니다. innk에서는 직접 링크로 열리는 비공개 글로 시작합니다. 서버의 외부 연결이 제한되면 [이 PC에서 수집](docs/implementation/b183.md)을 선택하세요.
+- [wayback 4.1의 웹 보관](docs/implementation/b181.md)은 공개 URL을 요청해 원문 링크와 HTML을 저장합니다. 글 폴더의 `images/`에도 지원하는 이미지를 저장합니다. innk에서는 직접 링크로 열리는 비공개 글로 시작합니다. 서버의 외부 연결이 제한되면 [이 PC에서 수집](docs/implementation/b183.md)을 선택하세요.
+- [회원 전용 페이지](docs/implementation/b184.md)는 **Archive URL → 로그인 정보 (선택)**에 본인의 쿠키나 요청 헤더를 한 번 입력합니다. innk는 직접 링크로 읽을 수 있는 비공개 글로 저장합니다. Hugo는 정적 파일까지 공개되므로 로그인한 글을 저장하기 전에 확인합니다.
 - [Git 보관](docs/implementation/b182.md)은 INN의 **Git 보관 설정**에 보관용 SSH 주소를 한 번 입력하고 원본마다 하위 폴더를 지정합니다. 서버 SSH 키와 Git을 사용합니다. **Git 보관 관리**에서 수동 갱신할 수 있고, SSH 예약은 직접 켜면 서버 시각으로 매일 03시 17분에 실행합니다.
 - [Wayback 보관본](docs/implementation/b84.md)은 `index.md`와 같은 폴더에 있는 INN Wayback v3 형식의 `snapshot.html`입니다. 본문에서 `[보관본 내려받기](./snapshot.html)`로 연결합니다. 서버는 12 MiB가 넘는 기존 보관본도 글을 열 때 함께 전송합니다. 브라우저는 원본 크기의 약 4/3에 해당하는 Base64 데이터를 받습니다.
 

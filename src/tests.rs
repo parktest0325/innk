@@ -291,7 +291,7 @@ async fn innk_editor_workspace() {
     assert!(xml.contains("<link>https://example.org/blog/notes/guide/</link>"));
 }
 
-// B01–B183. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
+// B01–B184. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
 #[tokio::test]
 async fn documentation_preview() {
     let mut config = Config::load("docs/preview.toml").unwrap();
@@ -341,8 +341,8 @@ async fn documentation_preview() {
         }
         count += 1;
     }
-    assert!(count >= 183);
-    // B45–B183. The published guide must describe the same operations as the feature index.
+    assert!(count >= 184);
+    // B45–B184. The published guide must describe the same operations as the feature index.
     for (path, marker) in [
         ("/blog/b43/", "buildImageDecorations"),
         ("/blog/b45/", "remember_workspace"),
@@ -694,6 +694,15 @@ async fn documentation_preview() {
         ("/blog/b183/", "prepare_on_pc"),
         ("/blog/b183/", "test_b183_pc_capture_and_offline_publish"),
         ("/blog/b183/", "<img src=\"/images/"),
+        // B184. A masked one-use request, including the PC-to-Hugo confirmation path.
+        ("/blog/b184/", "SessionHeaders"),
+        ("/blog/b184/", "authenticated: true"),
+        ("/blog/b184/", "로그인한 페이지 공개 보관"),
+        (
+            "/blog/b184/",
+            "test_b184_pc_curl_then_publish_offline_both_engines",
+        ),
+        ("/blog/b184/", "<img src=\"/images/"),
     ] {
         assert!(
             request(&app, path, None, 200).await.contains(marker),

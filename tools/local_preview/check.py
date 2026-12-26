@@ -135,13 +135,19 @@ def verify(folder):
             expected = {f"plugins/{name}/{file}" for name, module in
                         [("verify-image-link", "links.py"), ("blog-backup", "innk_backup.py")]
                         for file in ("plugin.json", "main.py", module)}
-            # B73. The public-page archive plugin uses the user-installed monolith tool.
-            # B181–B183. No captured pages, Git caches, ssh material or site preferences.
+            # B73. The webpage archive plugin uses the user-installed monolith tool.
+            # B181–B184. No captured pages, Git caches, ssh material or site preferences.
             expected.update("plugins/wayback/" + item for item in (
-                "main.py", "plugin.json", "archive_common.py", "web_images.py", "git_archive.py", "git_transport.py"))
+                "main.py", "plugin.json", "archive_common.py", "web_images.py", "git_archive.py", "git_transport.py",
+                "session_headers.py", "session_capture.py"))
             actions = json.loads(archive.read("plugins/wayback/plugin.json"))["triggers"]
             assert [t["content"]["id"] for t in actions if t["content"].get("prepare_on_pc")] == ["web"]
             assert [t["content"]["id"] for t in actions if t["type"] == "cron"] == ["archive-git"]
+            # B184. No saved login values, no login fields on scheduled jobs.
+            web, = (t["content"] for t in actions if t["content"].get("id") == "web")
+            login, = (f for f in web["input"] if f["name"] == "document_cookie")
+            assert login["type"] == "password" and login["multiline"] and login["group"] and not login.get("default")
+            assert not any(t["content"].get("input") for t in actions if t["type"] == "cron")
             # B72. The two bundled themes and Hugo demo come from the exact same offline inputs.
             expected.update({"plugins/deploy-theme/main.py", "plugins/deploy-theme/plugin.json"})
             for source in archive.namelist():
@@ -158,7 +164,7 @@ def verify(folder):
                 if item.count("/") == 2 and item.endswith("/plugin.json"):
                     manifest = json.loads(archive.read(item))
                     assert manifest["local_manual"] and set(manifest["engines"]) == {"hugo", "innk"}
-            print("B57 B72 B73 B180–B183 OK - bundled themes and local plugin sources without client settings or backups")
+            print("B57 B72 B73 B180–B184 OK - bundled themes and local plugin sources without client settings or backups")
         for item in archive.namelist():
             assert not item.startswith(("run/", "innk/data/", "INN.plugins/")), item
             assert ".inn_config" not in item and ".sqlite" not in item
