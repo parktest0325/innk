@@ -1,5 +1,6 @@
 //! B156. Sections belong to a site, including its menu, public routes and metadata boundaries.
 use super::*;
+mod paths;
 
 // MiniJinja escapes slashes in dynamic hrefs. Compare the addresses seen by browsers.
 async fn request(app: &Router, url: &str, password: Option<&str>, status: u16) -> String {

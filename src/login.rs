@@ -208,6 +208,7 @@ const IMAGE_SECONDS: u64 = 30 * 60;
 
 pub struct Accounts {
     base: String,
+    blog_url: String,
     cookie_prefix: String,
     providers: Vec<Provider>,
     flows: Tickets<Flow>,
@@ -227,20 +228,21 @@ impl Accounts {
         )
     }
 
-    pub fn new(base: &str) -> Arc<Self> {
+    pub fn new(base: &str, blog_url: &str) -> Arc<Self> {
         let providers = ["google", "github"]
             .into_iter()
             .filter_map(Provider::configured)
             .collect();
-        Arc::new(Self::build(base, providers))
+        Arc::new(Self::build(base, blog_url, providers))
     }
-    fn build(base: &str, providers: Vec<Provider>) -> Self {
+    fn build(base: &str, blog_url: &str, providers: Vec<Provider>) -> Self {
         let port = Url::parse(base)
             .ok()
             .and_then(|u| u.port_or_known_default())
             .unwrap_or(0);
         Self {
             base: base.to_owned(),
+            blog_url: blog_url.to_owned(),
             cookie_prefix: format!("blog_{port}_"),
             providers,
             flows: Tickets::new(),
@@ -413,8 +415,8 @@ struct Return {
     next: String,
 }
 impl Return {
-    fn local(self) -> String {
-        if (self.next.starts_with("/blog/") || self.next == "/guestbook/")
+    fn local(self, blog_url: &str) -> String {
+        if (self.next.starts_with(blog_url) || self.next == "/guestbook/")
             && self
                 .next
                 .bytes()
@@ -422,7 +424,7 @@ impl Return {
         {
             self.next
         } else {
-            "/blog/".into()
+            blog_url.into()
         }
     }
 }
@@ -452,7 +454,7 @@ async fn begin(
             key,
             state,
             verifier,
-            next: target.local(),
+            next: target.local(&auth.blog_url),
         },
         600,
     );
@@ -513,7 +515,7 @@ async fn logout(State(auth): App, headers: HeaderMap, Form(target): Form<Return>
     if let Some(id) = auth.cookie(&headers, "session") {
         auth.sessions.take(id);
     }
-    let mut response = Redirect::to(&target.local()).into_response();
+    let mut response = Redirect::to(&target.local(&auth.blog_url)).into_response();
     auth.set(&mut response, "session", Uuid::nil(), 0);
     auth.forget(&headers, &mut response);
     response
@@ -528,7 +530,7 @@ mod tests {
     // B94. Check both deadlines without waiting for the real timer.
     #[test]
     fn b94_image_idle() {
-        let auth = Accounts::build("https://example.org", vec![]);
+        let auth = Accounts::build("https://example.org", "/blog/", vec![]);
         let images =
             crate::images::Collection::new(Some(Uuid::new_v4()), "guide", "body", true, false);
         let mut response = Response::new(Body::empty());
@@ -557,7 +559,7 @@ mod tests {
     // B25. 실제로 30분을 기다리지 않고 만료 직전과 만료 후의 요청을 비교한다.
     #[tokio::test]
     async fn guest_timeout() {
-        let auth = Arc::new(Accounts::build("https://example.org", vec![]));
+        let auth = Arc::new(Accounts::build("https://example.org", "/blog/", vec![]));
         let app = Router::new()
             .route("/", get(|| async { axum::response::Html("home") }))
             .layer(axum::middleware::from_fn_with_state(
@@ -636,7 +638,11 @@ mod tests {
                 client: "test".into(),
                 secret: "test".into(),
             };
-            let auth = Arc::new(Accounts::build("https://example.org", vec![provider]));
+            let auth = Arc::new(Accounts::build(
+                "https://example.org",
+                "/blog/",
+                vec![provider],
+            ));
             let routes = auth.routes();
             let login = Request::get(format!("/auth/{key}/login?next=%2Fblog%2Fone%2F"))
                 .body(Body::empty())

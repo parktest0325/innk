@@ -26,6 +26,7 @@ impl Order {
         posts: &[Post],
         routes: &BTreeMap<String, usize>,
         settings: &folders::SettingsMap,
+        blog_url: &str,
     ) -> Self {
         let mut order = Self::default();
         for &idx in routes.values() {
@@ -88,7 +89,7 @@ impl Order {
                 )
             });
         }
-        order.index = folders::Index::build(posts, &order.recent, settings);
+        order.index = folders::Index::build(posts, &order.recent, settings, blog_url);
         order
     }
 
@@ -231,7 +232,18 @@ impl Catalog {
     }
 
     pub fn has_folder(&self, key: &str) -> bool {
-        !key.is_empty() && self.order.index.folders.contains_key(key)
+        !key.is_empty()
+            && (self.order.index.folders.contains_key(key) || self.moved_folder(key).is_some())
+    }
+
+    // B187. Never redirect to a folder with only private, draft or locked entries.
+    pub fn moved_folder(&self, key: &str) -> Option<String> {
+        if key.is_empty() || self.order.index.folders.contains_key(key) {
+            return None;
+        }
+        self.sections
+            .moved_folder(key)
+            .filter(|k| self.order.index.folders.contains_key(k))
     }
 
     // B161. Keep old links in Markdown valid without making a category a directory.
@@ -310,7 +322,7 @@ impl Catalog {
             _ => scope.heading(),
         };
         if !searching {
-            let pagination = filter.paginate(positions.len(), per_page)?;
+            let pagination = filter.paginate(self.blog_url(), positions.len(), per_page)?;
             return Some(Page {
                 entries: self.selected(&positions[pagination.range.clone()]),
                 heading,
@@ -324,7 +336,7 @@ impl Catalog {
             .iter()
             .filter_map(|&idx| self.posts[idx].search(self, &terms))
             .collect();
-        let pagination = filter.paginate(hits.len(), per_page)?;
+        let pagination = filter.paginate(self.blog_url(), hits.len(), per_page)?;
         let mut entries = Vec::with_capacity(pagination.range.len());
         let mut excerpts = BTreeMap::new();
         for hit in &hits[pagination.range.clone()] {

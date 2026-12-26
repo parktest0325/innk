@@ -291,7 +291,7 @@ async fn innk_editor_workspace() {
     assert!(xml.contains("<link>https://example.org/blog/notes/guide/</link>"));
 }
 
-// B01–B186. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
+// B01–B187. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
 #[tokio::test]
 async fn documentation_preview() {
     let mut config = Config::load("docs/preview.toml").unwrap();
@@ -341,8 +341,8 @@ async fn documentation_preview() {
         }
         count += 1;
     }
-    assert!(count >= 186);
-    // B45–B186. The published guide must describe the same operations as the feature index.
+    assert!(count >= 187);
+    // B45–B187. The published guide must describe the same operations as the feature index.
     for (path, marker) in [
         ("/blog/b43/", "buildImageDecorations"),
         ("/blog/b45/", "remember_workspace"),
@@ -715,6 +715,12 @@ async fn documentation_preview() {
         ("/blog/b186/", "hugoSections"),
         ("/blog/b186/", "windows_explorer.py"),
         ("/blog/b186/", "<img src=\"/images/"),
+        // B187. Storage, public routes and INN views are independently configurable.
+        ("/blog/b187/", "Sections::article"),
+        ("/blog/b187/", "explorer_folders_only"),
+        ("/blog/b187/", "blog/archive/log"),
+        ("/blog/b187/", "windows_section_paths.py"),
+        ("/blog/b187/", "<img src=\"/images/"),
     ] {
         assert!(
             request(&app, path, None, 200).await.contains(marker),
@@ -2730,7 +2736,10 @@ mod community {
     use std::net::SocketAddr;
 
     fn site(root: &Path) -> (Router, Router) {
-        site_with_accounts(root, login::Accounts::new("http://127.0.0.1:8080"))
+        site_with_accounts(
+            root,
+            login::Accounts::new("http://127.0.0.1:8080", "/blog/"),
+        )
     }
 
     fn site_with_accounts(
@@ -3160,7 +3169,7 @@ mod community {
             "title: One\nvisibility: public",
             "body",
         );
-        let accounts = login::Accounts::new("http://127.0.0.1:8080");
+        let accounts = login::Accounts::new("http://127.0.0.1:8080", "/blog/");
         let cookie = accounts.test_cookie(login::Author {
             name: "Writer".into(),
             provider: "GitHub",
@@ -3197,7 +3206,7 @@ mod community {
     #[tokio::test]
     async fn comment_replies() {
         let root = tempfile::tempdir().unwrap();
-        let accounts = login::Accounts::new("http://127.0.0.1:8080");
+        let accounts = login::Accounts::new("http://127.0.0.1:8080", "/blog/");
         let cookie = accounts.test_cookie(login::Author {
             name: "Writer".into(),
             provider: "GitHub",
@@ -3557,7 +3566,7 @@ mod community {
     #[tokio::test]
     async fn author_and_admin_permissions() {
         let root = tempfile::tempdir().unwrap();
-        let accounts = login::Accounts::new("http://127.0.0.1:8080");
+        let accounts = login::Accounts::new("http://127.0.0.1:8080", "/blog/");
         let user = |provider, subject: &str| {
             accounts.test_cookie(login::Author {
                 provider,

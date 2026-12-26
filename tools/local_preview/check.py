@@ -67,7 +67,7 @@ def run(folder, action, *, failure=False, target=None):
 
 def verify_reload(folder, hugo, innk):
     for port, other, source in [(hugo, innk, "hugo/content/blog/welcome.md"),
-                                (innk, hugo, "innk/content/welcome.md")]:
+                                (innk, hugo, "innk/content/blog/welcome.md")]:
         file = folder / source
         temporary = file.with_name(".inn-preview.tmp")
         marker = f"LOCAL-EDIT-{port}".encode()
@@ -126,16 +126,20 @@ def verify(folder):
         assert archive.testzip() is None
         # B57. No saved accounts, installed scripts or private backup data in the ZIP.
         assert "INN.local.client.json" not in archive.namelist()
-        # B180/B186. Each site explicitly names the root and all its visible sections.
+        # B180/B186/B187. The residual view is optional on named roots.
         sample = json.loads(archive.read("INN.local.json"))
         layouts = {}
         for site in sample["sites"]:
-            root = site["explorer_root"]
+            root = site.get("explorer_root")
             rows = [(item["folder"], item["label"]) for item in site["explorer_sections"]]
-            rows.insert(root["position"], (".", root["label"]))
+            if root:
+                rows.insert(root["position"], (".", root["label"]))
+            else:
+                assert site["explorer_folders_only"] is True
             layouts[site["id"]] = rows
         shared = [("projects", "프로젝트"), ("archive", "아카이브")]
-        assert layouts["innk"] == [(".", "블로그"), *shared]
+        assert layouts["innk"] == [("blog", "블로그"), *shared]
+        assert {"innk/content/blog/archive/_index.md", "innk/content/archive/_index.md"} <= set(archive.namelist())
         assert layouts["hugo"] == [("blog", "블로그"), *shared, (".", "기타 글")]
         catalog = {path for path in archive.namelist() if path.startswith("plugins/")}
         if catalog:

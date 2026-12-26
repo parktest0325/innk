@@ -103,7 +103,7 @@ impl Blog {
 }
 
 pub fn routers(config: Config, theme: Theme) -> anyhow::Result<(Router, Router)> {
-    let accounts = crate::login::Accounts::new(&config.base_url);
+    let accounts = crate::login::Accounts::new(&config.base_url, &config.sections.blog().url);
     routers_with_accounts(config, theme, accounts)
 }
 
@@ -147,10 +147,10 @@ pub(crate) fn routers_with_accounts(
     // game traffic, share redemption and the INN redirect skip this middleware.
     let mut public = Router::new()
         .route("/", get(home))
-        .route("/blog/", get(index))
+        .route(&blog.config.sections.blog().url, get(index))
         .route("/{*path}", get(post).post(unlock));
     // B156. Register the configured roots before applying the normal visit middleware.
-    for section in blog.config.sections.collections() {
+    for section in blog.config.sections.all().iter().filter(|s| s.id != BLOG) {
         public = public.route(&section.url, get(collection));
     }
     if features.guestbook {
@@ -337,8 +337,12 @@ async fn home(
     Query(filter): Query<Filter>,
 ) -> Response {
     if filter.is_active() {
-        return Redirect::permanent(&format!("/blog/?{}", uri.query().unwrap_or_default()))
-            .into_response();
+        return Redirect::permanent(&format!(
+            "{}?{}",
+            blog.config.sections.blog().url,
+            uri.query().unwrap_or_default()
+        ))
+        .into_response();
     }
     with_posts(blog, move |blog, posts| {
         let theme = blog.theme();
@@ -376,17 +380,15 @@ async fn index(State(blog): App, headers: HeaderMap, Query(mut filter): Query<Fi
     with_posts(blog, move |blog, posts| {
         // B26, B29, B40. 분류, 검색 결과와 페이지 범위를 같은 목록에서 구한다.
         let theme = blog.theme();
-        if theme.folder_navigation {
-            filter.resolve_folder(posts);
-        }
+        filter.resolve_folder(posts, theme.folder_navigation);
         let Some(Page { entries, heading, pagination, excerpts }) = posts.page(&filter, theme.posts_per_page) else {
             return Ok(StatusCode::NOT_FOUND.into_response());
         };
         let menu = posts.menu();
-        let scope_url = filter.scope_url();
+        let scope_url = filter.scope_url(posts.blog_url());
         let seo = filter.q.is_empty().then(|| {
             let title = if heading.is_empty() { &blog.config.sections.blog().label } else { &heading };
-            blog.meta(&filter.canonical_path(), title, &format!("{} · {title} 글 목록", blog.config.site_title), None)
+            blog.meta(&filter.canonical_path(posts.blog_url()), title, &format!("{} · {title} 글 목록", blog.config.site_title), None)
         });
         let page = theme.render(
             "index.html",
@@ -422,7 +424,7 @@ async fn sitemap(State(blog): App) -> Response {
         };
         add("/")?;
         for section in blog.config.sections.all() {
-            add(&section.url)?;
+            if section.menu && (section.id == BLOG || section.layout != Layout::Blog) { add(&section.url)?; }
         }
         if blog.config.features.guestbook { add(GUESTBOOK)?; }
         for entry in posts.entries() {
@@ -805,9 +807,22 @@ async fn sign(
 // Index pages never receive decrypted bodies, even with a valid share cookie.
 async fn collection(State(blog): App, headers: HeaderMap, uri: Uri) -> Response {
     with_posts(blog, move |blog, posts| {
-        let Some(current_section) = blog.config.sections.get(uri.path().trim_matches('/')) else {
+        let Some(current_section) = blog.config.sections.by_url(uri.path()) else {
             return Ok(StatusCode::NOT_FOUND.into_response());
         };
+        // B187. A mounted blog folder reuses the public folder listing.
+        if current_section.layout == Layout::Blog {
+            let folder = current_section
+                .url
+                .strip_prefix(posts.blog_url())
+                .unwrap_or("")
+                .trim_matches('/');
+            if !posts.has_folder(folder) {
+                return Ok(StatusCode::NOT_FOUND.into_response());
+            }
+            let link = crate::navigation::Label::new(posts.blog_url(), "folder", folder, folder);
+            return Ok(Redirect::to(&link.url).into_response());
+        }
         let section = &current_section.id;
         let shared_pages = blog.shared_pages(posts, &headers)?;
         let mut snapshots = Vec::new();

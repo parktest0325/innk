@@ -314,7 +314,10 @@ fn resolve(href: &str, source: &Path, catalog: &Catalog) -> Option<String> {
     let (path, fragment) = href.split_at(href.find('#').unwrap_or(href.len()));
     // B86. Keep category links independent of the deployment host. Decode the
     // query only after splitting it so an encoded '&' stays part of the label.
-    if let Some(query) = path.strip_prefix("/blog/?") {
+    if let Some(query) = path
+        .strip_prefix(catalog.blog_url())
+        .and_then(|s| s.strip_prefix('?'))
+    {
         let mut fields = url::form_urlencoded::parse(query.as_bytes());
         let (key, value) = fields.next()?;
         let visible = match key.as_ref() {

@@ -95,7 +95,8 @@ def post(slug, engine):
 
 
 def paths(root, engine, slug, moved):
-    prefix = ("blog/" if engine == "hugo" else "") + ("notes/" if moved else "")
+    # B187. Use the real content paths for both SSH preview sites.
+    prefix = "blog/notes/" if moved else "blog/"
     rel = prefix + slug + ".md"
     path = root + "/" + engine + "/content/" + rel
     assets = root + "/hugo/static/" + rel if engine == "hugo" else path[:-3] + ".assets"
@@ -168,7 +169,7 @@ def exercise(ui, sftp, engine, agent, ports, served, post_info, sample):
             return response;
         };
     }""")
-    if engine == "hugo" and not ui.item(src).is_visible() and ui.item("blog").is_visible():
+    if not ui.item(src).is_visible() and ui.item("blog").is_visible():
         ui.item("blog").click()
     ui.item(src).click()
     preview = page.locator(".preview-body")
@@ -195,7 +196,7 @@ def exercise(ui, sftp, engine, agent, ports, served, post_info, sample):
     assert actual == data + b"\n\n" + addition.encode()
     served(engine, "/blog/" + slug + "/", marker)
     print("Text saved, exact bytes and live HTTP OK. IPC sizes", sizes)
-    ui.item("blog/welcome.md" if engine == "hugo" else "welcome.md").click()
+    ui.item("blog/welcome.md").click()
     expect(preview).to_contain_text("저장한 결과")
     ui.find(marker)
     expect(ui.selected).to_have_attribute("title", "/" + src)

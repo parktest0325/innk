@@ -132,7 +132,7 @@ async fn redeem(State(blog): App, headers: HeaderMap, Form(input): Form<Redeem>)
             )
                 .into_response());
         };
-        let mut response = Redirect::to("/blog/").into_response();
+        let mut response = Redirect::to(&blog.config.sections.blog().url).into_response();
         blog.accounts.set_share(&headers, &mut response, Some(link));
         Ok(response)
     })
@@ -140,7 +140,7 @@ async fn redeem(State(blog): App, headers: HeaderMap, Form(input): Form<Redeem>)
 }
 
 async fn leave(State(blog): App, headers: HeaderMap) -> Response {
-    let mut response = Redirect::to("/blog/").into_response();
+    let mut response = Redirect::to(&blog.config.sections.blog().url).into_response();
     blog.accounts.set_share(&headers, &mut response, None);
     response
 }

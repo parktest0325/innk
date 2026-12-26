@@ -77,7 +77,12 @@ pub(super) struct Index {
 impl Index {
     // Walk the actual parent components, not the editable names. A title may
     // contain a slash, and two siblings may have identical display names.
-    pub(super) fn build(posts: &[Post], recent: &[usize], settings: &SettingsMap) -> Self {
+    pub(super) fn build(
+        posts: &[Post],
+        recent: &[usize],
+        settings: &SettingsMap,
+        blog_url: &str,
+    ) -> Self {
         let mut index = Self::default();
         let folders = &mut index.folders;
         let root = folders.entry(String::new()).or_default();
@@ -95,7 +100,7 @@ impl Index {
                     let name = meta
                         .and_then(|s| s.title.as_deref())
                         .unwrap_or_else(|| path.rsplit('/').next().unwrap());
-                    let label = Label::new("folder", name, path);
+                    let label = Label::new(blog_url, "folder", name, path);
                     let branch = folders.get_mut(parent).unwrap();
                     let mut trail = branch.trail.clone();
                     trail.push(label.clone());

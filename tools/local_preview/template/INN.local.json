@@ -8,8 +8,9 @@
         { "folder": "archive", "label": "아카이브" }
       ] },
     { "id": "innk", "name": "innk", "root": "innk", "config": "config.toml", "port": 8082,
-      "explorer_root": { "label": "블로그", "position": 0 },
+      "explorer_folders_only": true,
       "explorer_sections": [
+        { "folder": "blog", "label": "블로그" },
         { "folder": "projects", "label": "프로젝트" },
         { "folder": "archive", "label": "아카이브" }
       ] }

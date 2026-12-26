@@ -31,7 +31,7 @@ def files(binaries):
                 yield name, archive.read(name), 0o600
         for name in ("hugo/static/images/editor-cover.png", "hugo/static/blog/notes/images.md/inn.png",
                      "hugo/static/vendor/fuse.min.js", "hugo/static/vendor/pretendardvariable.css",
-                     "hugo/static/vendor/woff2/PretendardVariable.woff2", "innk/content/notes/images.assets/inn.png"):
+                     "hugo/static/vendor/woff2/PretendardVariable.woff2", "innk/content/blog/notes/images.assets/inn.png"):
             yield name, archive.read(name), 0o600
         for name in ("Hugo-LICENSE.txt", "Fuse-LICENSE.txt", "Pretendard-LICENSE.txt"):
             yield name, archive.read("bin/" + name), 0o600
@@ -43,10 +43,12 @@ def files(binaries):
                 raise ValueError(f"Linux executable required: {path}")
             yield f"{engine}/{name}", data, 0o700
         for name in ("draft.md", "welcome.md", "notes/images.md"):
-            source = f"{engine}/content/" + ("blog/" if engine == "hugo" else "") + name
+            # B187. Both sample sites store regular posts under content/blog/.
+            source = f"{engine}/content/blog/{name}"
             yield source, (LOCAL / "template" / source).read_bytes(), 0o600
     for name in ("hugo/hugo.toml", "hugo/content/blog/notes/_index.md", "hugo/content/projects/editor.md",
-                 "innk/content/private.md", "innk/content/locked.md", "innk/content/projects/editor.md"):
+                 "innk/content/blog/private.md", "innk/content/blog/locked.md", "innk/content/projects/editor.md",
+                 "innk/content/blog/archive/_index.md", "innk/content/archive/_index.md"):
         yield name, (LOCAL / "template" / name).read_bytes(), 0o600
     config = (LOCAL / "template/innk/config.toml").read_text(encoding="utf8")
     lines = [line for line in config.splitlines() if not line.startswith(("#", "post_password_hash"))]

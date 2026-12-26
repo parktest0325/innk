@@ -46,7 +46,7 @@
     {% if section == 'blog' %}
     <aside>
       {# B26. 작은 화면에서도 메뉴를 펼치지 않고 검색할 수 있다. #}
-      <form class="blog-search" role="search" action="/blog/" method="get">
+      <form class="blog-search" role="search" action="{{ blog_section.url|safe }}" method="get">
         {% if filter.folder|default('') %}<input type="hidden" name="folder" value="{{ filter.folder }}">{% endif %}
         {% if filter.category %}<input type="hidden" name="category" value="{{ filter.category }}">{% endif %}
         {% if filter.tag %}<input type="hidden" name="tag" value="{{ filter.tag }}">{% endif %}

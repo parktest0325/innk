@@ -367,23 +367,25 @@ INN의 **글 속성**에서 **고정**과 **대표 이미지**를 설정할 수 
 
 ## 콘텐츠 영역 추가
 
-INN에서 **연결 관리 → 수정 → 사이트 → 탐색기 섹션**을 열면 블로그와 프로젝트를 포함한 [전체 섹션](docs/implementation/b186.md)의 이름과 순서를 바꿀 수 있습니다. `.`은 따로 분리한 경로를 제외한 글 폴더입니다. `projects` 행을 제거하면 실제 폴더가 기본 글 폴더에 나타납니다. `archive`나 `archive/git`을 [별도 섹션으로 추가](docs/implementation/b180.md)해도 공개 메뉴와 글 주소는 그대로 유지됩니다.
+INN의 **연결 관리 → 수정 → 사이트 → 탐색기 섹션**에서 폴더 경로와 표시 이름, 순서를 정합니다. `blog`, `projects`, `archive` 세 경로를 등록하고 **나머지 글을 기본 폴더에 표시**를 끄면 이 세 섹션만 보입니다. 켜면 따로 구분하지 않은 글이 `.`에 모입니다. [탐색기 설정](docs/implementation/b186.md)은 파일이나 공개 주소를 옮기지 않습니다.
 
-`config.toml` 최상위의 `sections` 배열은 사이트 상단 메뉴와 글 주소를 정합니다. INN은 탐색기 구성을 따로 저장하기 전까지만 이 순서로 시작합니다. [설정과 구현 예시](docs/implementation/b156.md)에서 영역별 템플릿과 테스트 방법을 확인할 수 있습니다.
+서버에서는 `config.toml` 최상위에 `sections`를 지정합니다. 다음 [전용 폴더 예시](docs/implementation/b187.md)는 기존 주소를 유지하며 일반 글을 `content/blog/`에 모읍니다. `content/blog/archive/`에는 자주 읽지 않는 일반 글을 두고, Wayback 플러그인은 `content/archive/`에 저장합니다.
 
 ```toml
 sections = [
-  { id = "blog", label = "블로그" },
-  { id = "research", label = "연구 기록", layout = "list" },
-  { id = "projects", label = "프로젝트", heading = "개인 프로젝트", layout = "cards" },
-  { id = "talks", label = "발표 자료", layout = "list" },
+  { id = "blog", label = "블로그", folder = "blog", url = "/blog/", paths = [
+    { folder = "archive/log", url = "/blog/log/", alias = "/blog/archive/log/" }
+  ] },
+  { id = "projects", label = "프로젝트", folder = "projects", heading = "개인 프로젝트", layout = "cards" },
+  { id = "archive", label = "아카이브", folder = "archive", url = "/blog/archive/", layout = "blog", menu = false },
 ]
 ```
 
-- `blog`는 별도 폴더를 만들지 않습니다. 등록한 최상위 폴더를 제외한 글을 `/blog/`에서 표시합니다. 배열에서 생략하면 첫 번째로 추가됩니다.
-- `research/rust.md`의 주소는 `/research/rust/`가 됩니다. `list`는 제목과 작성일을 표시하고 `cards`는 공개 본문도 보여 줍니다. 다른 영역의 글은 블로그 검색·분류·RSS에서 제외합니다.
-- `sections`는 전체 목록입니다. `projects`를 빼면 그 폴더의 글은 일반 블로그 글로 분류되어 공개 주소와 RSS 노출이 바뀝니다. `sections = []`는 블로그만 둡니다. `label`과 `heading`만 바꾸면 주소는 유지됩니다.
-- `innk check --config config.toml`로 확인한 뒤 서버를 재시작하고 INN에서 다시 연결하세요. 기존 파일은 자동으로 이동하지 않습니다.
+- `folder`는 `content_dir` 기준 상대 경로입니다. `url`은 사이트 경로로 시작과 끝에 `/`를 붙입니다. `paths`는 특정 하위 폴더의 주소를 유지할 때만 사용합니다. 위 설정에서 `blog/archive/log/first.md`는 `/blog/log/first/`와 `/blog/archive/log/first/` 모두에서 열립니다.
+- `menu = false`는 상단 메뉴 표시만 제어합니다. [공개 범위](docs/implementation/b162.md)는 글과 실제 상위 폴더의 `_index.md`에 지정하세요. 비공개 글은 주소를 알면 읽을 수 있습니다.
+- `layout = "blog"`인 추가 폴더는 블로그 주소 아래에서 기존 글 화면과 댓글, 검색, RSS 규칙을 사용합니다. `list`는 제목과 작성일, `cards`는 공개 소개까지 표시합니다. [연구·발표 목록 예시](docs/implementation/b156.md)도 참고하세요.
+- 설정을 생략하면 기존 블로그와 프로젝트 구성을 유지합니다. `blog.folder`를 생략하거나 `"."`로 지정하면 별도 영역 밖의 글도 블로그에서 읽습니다. 전용 폴더를 지정하면 어느 영역에도 속하지 않는 글은 검사 오류입니다.
+- 서버가 파일을 자동 이동하지 않습니다. INN을 먼저 업데이트한 뒤 복사본에서 첨부와 `_index.md`를 포함해 글을 옮기고 `innk check --config config.toml`로 검사하세요. 적용 후 서버를 재시작하고 INN에서 다시 연결하세요.
 
 ## 테마 교체
 

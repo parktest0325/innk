@@ -91,7 +91,7 @@ def site_sources(hugo, sites):
     # B58/B62. Distinct basenames keep the sample image checker free of duplicate warnings.
     yield screenshot, "hugo/static/images/editor-cover.png"
     yield screenshot, "hugo/static/blog/notes/images.md/inn.png"
-    yield screenshot, "innk/content/notes/images.assets/inn.png"
+    yield screenshot, "innk/content/blog/notes/images.assets/inn.png"
     seed = HERE / "template"
     for path in sorted(seed.rglob("*")):
         if path.is_file() and not path.is_symlink() and path.suffix in {".cmd", ".ps1", ".json", ".toml", ".md"}:

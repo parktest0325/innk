@@ -1,7 +1,7 @@
 //! [B01](../docs/features.md#b01) · [B03](../docs/features.md#b03) · [B04](../docs/features.md#b04) · [B08](../docs/features.md#b08)
 pub(crate) mod folders;
 mod listing;
-use crate::sections::{BLOG, Sections};
+use crate::sections::{BLOG, Layout, Sections};
 pub use listing::Page;
 
 use std::{
@@ -145,6 +145,14 @@ impl Post {
 // B82. Only current public articles can enter this request-local view.
 pub type SharedPages<'a> = BTreeMap<&'a str, &'a str>;
 
+// B187. Reserve draft addresses as well. Publishing a draft must not
+// silently take over another store's protected or private article.
+#[derive(Default)]
+struct Seen {
+    ids: BTreeMap<Uuid, String>,
+    addresses: BTreeSet<String>,
+}
+
 #[derive(Default)]
 pub struct Catalog {
     sections: Sections,
@@ -152,6 +160,8 @@ pub struct Catalog {
     // B40. 공개 주소와 목록은 같은 벡터에서 글의 위치를 참조한다.
     posts: Vec<Post>,
     routes: BTreeMap<String, usize>,
+    // B187. Aliases point to canonical keys, never to duplicate posts.
+    aliases: BTreeMap<String, String>,
     order: listing::Order,
     // B22. 직접 주소를 열 때만 조회한다. 목록과 링크 변환에는 사용하지 않는다.
     unlisted: BTreeMap<String, Post>,
@@ -185,11 +195,11 @@ impl Catalog {
             root,
             root,
             check,
-            &mut BTreeMap::new(),
+            &mut Seen::default(),
             &mut settings,
             Visibility::Public,
         )?;
-        self.order = listing::Order::build(&self.posts, &self.routes, &settings);
+        self.order = listing::Order::build(&self.posts, &self.routes, &settings, self.blog_url());
         self.order.index.resolve_aliases(&settings, check)
     }
 
@@ -226,11 +236,14 @@ impl Catalog {
     }
 
     pub fn get(&self, path: &str) -> Option<&Post> {
-        self.routes.get(path).map(|&idx| &self.posts[idx])
+        self.routes
+            .get(self.aliases.get(path).map_or(path, String::as_str))
+            .map(|&idx| &self.posts[idx])
     }
 
     pub fn unlisted(&self, path: &str) -> Option<&Post> {
-        self.unlisted.get(path)
+        self.unlisted
+            .get(self.aliases.get(path).map_or(path, String::as_str))
     }
 
     // B87. Never register a draft or use a request path as a local filename.
@@ -308,13 +321,22 @@ impl Catalog {
         if self.sections.is_content_route(path) {
             return None;
         }
-        self.get(&format!("blog/{path}"))
+        self.get(&format!("{}{path}", self.sections.blog().prefix()))
     }
 
+    pub fn blog_url(&self) -> &str {
+        &self.sections.blog().url
+    }
+
+    // B187. Nested blog roots only exist if their public folder exists.
     pub fn is_section_url(&self, path: &str) -> bool {
-        path.strip_prefix('/')
-            .and_then(|p| p.strip_suffix('/'))
-            .is_some_and(|id| self.sections.get(id).is_some())
+        self.sections.by_url(path).is_some_and(|s| {
+            s.layout != Layout::Blog
+                || s.id == BLOG
+                || s.url
+                    .strip_prefix(self.blog_url())
+                    .is_some_and(|folder| self.has_folder(folder.trim_end_matches('/')))
+        })
     }
 
     pub fn link(&self, source: &Path) -> Option<&str> {
@@ -352,7 +374,7 @@ impl Catalog {
             });
         }
         // B86. A same-site category URL must still point to a public menu entry.
-        if key == "blog" {
+        if key == self.blog_url().trim_matches('/') {
             return url.query_pairs().all(|(k, v)| match k.as_ref() {
                 "category" => self.has_category(&v),
                 "folder" => self.has_folder(&v),
@@ -361,7 +383,7 @@ impl Catalog {
         }
         let route = format!("{key}/");
         if matches!(key, "" | "guestbook")
-            || self.sections.get(key).is_some()
+            || self.is_section_url(url.path())
             || self.get(&route).is_some()
         {
             return true;
@@ -377,7 +399,7 @@ impl Catalog {
         root: &Path,
         dir: &Path,
         check: bool,
-        seen: &mut BTreeMap<Uuid, String>,
+        seen: &mut Seen,
         settings: &mut folders::SettingsMap,
         parent: Visibility,
     ) -> Result<()> {
@@ -387,7 +409,15 @@ impl Catalog {
             Ok(Some(policy)) => {
                 let visibility = parent.max(policy.visibility);
                 let key = dir.strip_prefix(root)?.to_string_lossy().replace('\\', "/");
-                settings.insert(key, policy);
+                if let Some(logical) = self.sections.blog_folder(&key) {
+                    // When two mounts share a menu parent the main blog owns
+                    // its label. Visibility still comes from the physical tree.
+                    if self.sections.for_path(&key).is_some_and(|s| s.id == BLOG) {
+                        settings.insert(logical, policy);
+                    } else {
+                        settings.entry(logical).or_insert(policy);
+                    }
+                }
                 visibility
             }
             Ok(None) => parent,
@@ -411,7 +441,7 @@ impl Catalog {
                 self.scan(root, &path, check, seen, settings, inherited)?;
             } else if kind.is_file() && name.ends_with(".md") {
                 let relative = path.strip_prefix(root)?;
-                let (key, post, visibility) =
+                let (key, alias, post, visibility) =
                     match parse(&path, relative, check, &self.sections, inherited) {
                         Ok(post) => post,
                         Err(error) if check => {
@@ -422,21 +452,25 @@ impl Catalog {
                             continue;
                         }
                     };
+                ensure!(seen.addresses.insert(key.clone()), "글 주소 중복: {key}");
                 if let Some(id) = post.id {
-                    if let Some(other) = seen.insert(id, post.entry.url.clone()) {
+                    if let Some(other) = seen.ids.insert(id, post.entry.url.clone()) {
                         bail!(
                             "글 ID 중복: {id} ({other}, {}). 복사한 글의 id를 지우세요.",
                             post.entry.url
                         );
                     }
                     if post.entry.section == BLOG
-                        && let Some(legacy) = post.entry.url.strip_prefix("/blog")
+                        && let Some(legacy) = post
+                            .entry
+                            .url
+                            .strip_prefix(self.blog_url().trim_end_matches('/'))
                     {
                         self.ids.insert(id, legacy.to_owned());
                     }
                 }
                 if visibility != Visibility::Public {
-                    if let Some(legacy) = key.strip_prefix("blog/") {
+                    if let Some(legacy) = key.strip_prefix(self.sections.blog().prefix()) {
                         self.excluded.insert(legacy.to_owned());
                     }
                     self.excluded.insert(format!(
@@ -453,10 +487,12 @@ impl Catalog {
                         .is_none(),
                     "이미지 소유 글 중복: {key}"
                 );
-                ensure!(
-                    !self.routes.contains_key(&key) && !self.unlisted.contains_key(&key),
-                    "글 주소 중복: {key}"
-                );
+                if let Some(alias) = alias {
+                    ensure!(
+                        self.aliases.insert(alias, key.clone()).is_none(),
+                        "이전 글 주소 중복"
+                    );
+                }
                 if visibility == Visibility::Private {
                     self.unlisted.insert(key, post);
                 } else {
@@ -552,14 +588,39 @@ fn parse(
     check: bool,
     sections: &Sections,
     inherited: Visibility,
-) -> Result<(String, Post, Visibility)> {
-    let content_path = post_path(relative)?;
-    let section = sections.for_path(&content_path);
-    let blog = section.id == BLOG;
+) -> Result<(String, Option<String>, Post, Visibility)> {
+    // B187. Match the physical root before resolving index.md. In particular
+    // blog/index.md is the former top-level index post, not the listing.
+    let physical = relative
+        .to_str()
+        .context("잘못된 글 경로")?
+        .replace('\\', "/");
+    let section = sections
+        .for_path(&physical)
+        .context("sections.folder에 속하지 않는 글")?;
+    let member = section.relative(&physical).context("글 폴더 불일치")?;
+    let local = post_path(Path::new(member))?;
+    let blog = section.layout == Layout::Blog;
+    let (key, alias) = sections
+        .article(section, &local)
+        .context("다른 영역과 충돌하는 글 주소")?;
     ensure!(
-        content_path != "guestbook/" && sections.get(content_path.trim_end_matches('/')).is_none(),
+        (section.id == BLOG || member != "index.md")
+            && !(section.folder.is_empty()
+                && (local == "guestbook/" || sections.by_url(&format!("/{local}")).is_some()))
+            && sections.by_url(&format!("/{key}")).is_none(),
         "예약된 메뉴 주소"
     );
+    let blog_url = &sections.blog().url;
+    // B187. Menu paths follow the folder, independently of bookmarks.
+    let logical = format!("{}{}", section.prefix(), local);
+    let content_path = if blog {
+        logical
+            .strip_prefix(sections.blog().prefix())
+            .context("잘못된 블로그 경로")?
+    } else {
+        &logical
+    };
     // B16. Windows에서 ID 기록을 위해 파일을 교체할 때 동시 읽기를 피한다.
     static ASSIGN: RwLock<()> = RwLock::new(());
     let mut text = {
@@ -582,12 +643,6 @@ fn parse(
     }
     // Only the effective visibility changes. Never rewrite a child's visibility.
     meta.visibility = meta.visibility.max(inherited);
-    // B15. 카테고리는 파일 경로에서 유도하고 일반 글의 공개 주소에만 blog/를 붙인다.
-    let key = if blog {
-        format!("blog/{content_path}")
-    } else {
-        content_path.clone()
-    };
     const PATH: &percent_encoding::AsciiSet = &NON_ALPHANUMERIC
         .remove(b'-')
         .remove(b'_')
@@ -612,7 +667,7 @@ fn parse(
     );
     let series = series
         .filter(|_| !protected && blog && meta.visibility == Visibility::Public)
-        .map(|name| Label::new("series", name, name));
+        .map(|name| Label::new(blog_url, "series", name, name));
     let parent = content_path
         .trim_end_matches('/')
         .rsplit_once('/')
@@ -626,8 +681,8 @@ fn parse(
         (Vec::new(), Vec::new())
     } else {
         (
-            Label::categories(meta.category.as_deref().unwrap_or(parent)),
-            Label::tags(meta.tags),
+            Label::categories(blog_url, meta.category.as_deref().unwrap_or(parent)),
+            Label::tags(blog_url, meta.tags),
         )
     };
     // B34, B35. 공유 이미지에는 블로그 주인이 지정한 공개 HTTPS 주소만 사용한다.
@@ -646,7 +701,11 @@ fn parse(
             date: meta.date,
             protected,
             pinned: meta.pinned && !protected && meta.visibility == Visibility::Public,
-            section: section.id.clone(),
+            section: if blog {
+                BLOG.to_owned()
+            } else {
+                section.id.clone()
+            },
             project: !blog,
             folder,
             category,
@@ -668,5 +727,5 @@ fn parse(
         preview: OnceLock::new(),
         protection: meta.password_hash,
     };
-    Ok((key, post, meta.visibility))
+    Ok((key, alias, post, meta.visibility))
 }

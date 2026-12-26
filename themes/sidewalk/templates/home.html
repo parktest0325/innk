@@ -259,7 +259,7 @@
   <section class="latest wrap" aria-labelledby="latest-heading">
     <div class="latest-heading">
       <h1 id="latest-heading">최근 글</h1>
-      <a href="/blog/">전체 글 보기 <svg width="17" height="17" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 10h15m-6-6 6 6-6 6"/></svg></a>
+      <a href="{{ blog_section.url|safe }}">전체 글 보기 <svg width="17" height="17" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 10h15m-6-6 6 6-6 6"/></svg></a>
     </div>
     <ul class="feed">
     {% for entry in posts[:5] %}

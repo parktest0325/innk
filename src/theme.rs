@@ -97,8 +97,10 @@ impl Theme {
     // B156. The same ordered menu is available on every page, including
     // inherited themes and freshly loaded templates.
     pub fn set_sections(&mut self, sections: &crate::sections::Sections) {
-        self.templates
-            .add_global("content_sections", Value::from_serialize(sections.all()));
+        self.templates.add_global(
+            "content_sections",
+            Value::from_serialize(sections.all().iter().filter(|s| s.menu).collect::<Vec<_>>()),
+        );
         self.templates
             .add_global("blog_section", Value::from_serialize(sections.blog()));
     }

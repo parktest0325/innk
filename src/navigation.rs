@@ -13,18 +13,18 @@ pub struct Label {
 }
 
 impl Label {
-    pub fn new(kind: &str, name: &str, value: &str) -> Self {
+    pub fn new(base: &str, kind: &str, name: &str, value: &str) -> Self {
         Self {
             name: name.to_owned(),
             value: value.to_owned(),
             url: format!(
-                "/blog/?{kind}={}",
+                "{base}?{kind}={}",
                 utf8_percent_encode(value, NON_ALPHANUMERIC)
             ),
         }
     }
 
-    pub fn categories(path: &str) -> Vec<Self> {
+    pub fn categories(base: &str, path: &str) -> Vec<Self> {
         let mut value = String::new();
         path.split('/')
             .map(str::trim)
@@ -34,17 +34,17 @@ impl Label {
                     value.push('/');
                 }
                 value.push_str(name);
-                Self::new("category", name, &value)
+                Self::new(base, "category", name, &value)
             })
             .collect()
     }
 
-    pub fn tags(tags: Vec<String>) -> Vec<Self> {
+    pub fn tags(base: &str, tags: Vec<String>) -> Vec<Self> {
         let mut seen = HashSet::new();
         tags.iter()
             .map(|s| s.trim())
             .filter(|s| !s.is_empty() && seen.insert(*s))
-            .map(|s| Self::new("tag", s, s))
+            .map(|s| Self::new(base, "tag", s, s))
             .collect()
     }
 }
@@ -83,18 +83,23 @@ impl Scope<'_> {
 }
 
 impl Filter {
-    // B161. Resolve only a single old category filter, never a mixed query.
-    pub fn resolve_folder(&mut self, catalog: &crate::posts::Catalog) {
-        if let Some(Scope::Category(path)) = self.select()
-            && let Some(folder) = catalog.folder_alias(path)
-        {
-            self.folder = Some(folder.to_owned());
+    // B161, B187. Only translate a single scope, never a mixed query.
+    pub fn resolve_folder(&mut self, catalog: &crate::posts::Catalog, folder_navigation: bool) {
+        let folder = match self.select() {
+            Some(Scope::Folder(path)) => catalog.moved_folder(path),
+            Some(Scope::Category(path)) if folder_navigation => {
+                catalog.folder_alias(path).map(str::to_owned)
+            }
+            _ => None,
+        };
+        if let Some(folder) = folder {
+            self.folder = Some(folder);
             self.category = None;
         }
     }
 
-    pub fn canonical_path(&self) -> String {
-        self.page_url(self.page.unwrap_or(1))
+    pub fn canonical_path(&self, base: &str) -> String {
+        self.page_url(base, self.page.unwrap_or(1))
     }
 
     pub fn is_active(&self) -> bool {
@@ -132,15 +137,15 @@ impl Filter {
         }
     }
 
-    pub fn scope_url(&self) -> String {
+    pub fn scope_url(&self, base: &str) -> String {
         self.scope().map_or_else(
-            || "/blog/".to_owned(),
-            |(kind, value)| Label::new(kind, value, value).url,
+            || base.to_owned(),
+            |(kind, value)| Label::new(base, kind, value, value).url,
         )
     }
 
     // B29. 선택한 분류와 검색어를 유지하고 1페이지에서는 page를 생략한다.
-    fn page_url(&self, number: usize) -> String {
+    fn page_url(&self, base: &str, number: usize) -> String {
         let mut params = url::form_urlencoded::Serializer::new(String::new());
         if let Some((kind, value)) = self.scope() {
             params.append_pair(kind, value);
@@ -153,13 +158,13 @@ impl Filter {
         }
         let query = params.finish();
         if query.is_empty() {
-            "/blog/".to_owned()
+            base.to_owned()
         } else {
-            format!("/blog/?{query}")
+            format!("{base}?{query}")
         }
     }
 
-    pub fn paginate(&self, total: usize, per_page: usize) -> Option<Pagination> {
+    pub fn paginate(&self, base: &str, total: usize, per_page: usize) -> Option<Pagination> {
         let current = self.page.unwrap_or(1);
         let size = if per_page == 0 {
             total.max(1)
@@ -184,7 +189,7 @@ impl Filter {
         let link = |number| {
             Some(PageLink {
                 number,
-                url: self.page_url(number),
+                url: self.page_url(base, number),
             })
         };
         let mut links = Vec::new();
@@ -200,8 +205,8 @@ impl Filter {
             total,
             pages,
             links,
-            previous: (current > 1).then(|| self.page_url(current - 1)),
-            next: (current < pages).then(|| self.page_url(current + 1)),
+            previous: (current > 1).then(|| self.page_url(base, current - 1)),
+            next: (current < pages).then(|| self.page_url(base, current + 1)),
             range: start..start.saturating_add(size).min(total),
         })
     }

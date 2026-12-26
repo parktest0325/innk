@@ -27,7 +27,7 @@
     <p id="hint" role="status">바닥을 클릭하거나 방향키로 이동하세요. 다른 우산에 가까이 가면 물을 튀길 수 있어요.</p>
   </section>
   {% endif %}
-  <section class="posts"><div class="top"><h2>최근 글</h2><a href="/blog/">모두 보기 ↗</a></div>
+  <section class="posts"><div class="top"><h2>최근 글</h2><a href="{{ blog_section.url|safe }}">모두 보기 ↗</a></div>
     {% for post in posts[:3] %}<a class="entry" href="{{ post.url }}">{{ post.title }}{% if post.protected %} · 잠김{% endif %}<time>{{ post.date or "" }}</time></a>{% endfor %}
   </section>
 </main>

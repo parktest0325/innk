@@ -7,7 +7,7 @@
     <h1>{{ post.title }}</h1>
     {% if through_link|default(false) %}
     <form class="shared-access" method="post" action="/_share/end">
-      <a href="/blog/">공유받은 글</a><button type="submit">공유 열람 종료</button>
+      <a href="{{ blog_section.url|safe }}">공유받은 글</a><button type="submit">공유 열람 종료</button>
     </form>
     {% endif %}
     {{ labels.stats(post, view_count|default(none)) }}
