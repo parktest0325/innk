@@ -5,9 +5,7 @@ site_title = "innk 테스트 블로그"
 content_dir = "content"
 # B187. 두 보관 폴더의 주소와 공개 범위는 독립적입니다.
 sections = [
-  { id = "blog", label = "블로그", folder = "blog", url = "/blog/", paths = [
-    { folder = "archive/log", url = "/blog/log/", alias = "/blog/archive/log/" }
-  ] },
+  { id = "blog", label = "블로그", folder = "blog", url = "/blog/" },
   { id = "projects", label = "프로젝트", folder = "projects", heading = "개인 프로젝트", layout = "cards" },
   { id = "archive", label = "아카이브", folder = "archive", url = "/blog/archive/", layout = "blog", menu = false },
 ]

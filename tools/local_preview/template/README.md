@@ -55,7 +55,7 @@ innk의 왼쪽 **방문 통계** 버튼을 누르세요. Python 3과 표준 sqli
 - **B63** 같은 SSH 계정에서 두 블로그를 열려면 연결 두 개를 등록합니다. **사이트 설정 폴더**에는 `inn-remote-test/hugo`와 `inn-remote-test/innk`처럼 SSH 홈 아래의 서로 다른 폴더를 지정합니다. 비워 두면 기존 홈 설정을 사용합니다. [저장 위치와 설정 예시](https://git.dongkim.dev/blog/innk/-/blob/master/docs/implementation/b63.md)
 - SSH로 연결하는 테스트 사이트에서는 [inn-agent](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/inn-agent/README.md)를 블로그 실행 폴더에 두고 **사이트 → inn-agent로 변경분 저장 및 검색**을 켤 수 있습니다. 상태바로 적용 여부를 확인하세요. 기본 예제 두 개는 로컬 폴더이므로 에이전트가 필요하지 않습니다.
 - **연결 관리 → 수정 → 사이트 → 탐색기 섹션**에서 표시 이름과 순서를 바꿔 보세요. 두 사이트 모두 `blog`, `projects`, `archive`를 각각 표시합니다. **나머지 글을 기본 폴더에 표시**를 켜면 따로 등록하지 않은 경로가 모입니다. 행을 빼도 파일과 주소는 유지됩니다.
-- **B187** innk의 `content/blog/archive/`는 블로그 안의 이전 글, `content/archive/`는 Wayback 보관본입니다. `blog/archive/log/first.md`를 만들면 `/blog/log/first/`와 `/blog/archive/log/first/`가 같은 글을 가리킵니다. `menu = false`는 메뉴 표시만 바꿉니다. 비공개 글은 직접 주소로 열립니다.
+- **B187** innk의 `content/blog/archive/`는 블로그 안의 이전 글, `content/archive/`는 Wayback 보관본입니다. `blog/archive/log/first.md`는 `/blog/archive/log/first/`에서 열립니다. 하위 폴더명을 바꾸면 주소도 바뀝니다. `menu = false`는 메뉴 표시만 바꿉니다. 비공개 글은 직접 주소로 열립니다.
 - **연결 관리**에서는 항목 수정·삭제와 단축키 설정을 할 수 있습니다. 목록에서 삭제해도 실제 서버나 폴더는 지우지 않습니다. 서버 도구 중 글 옆 탭에서 열리는 터미널과 원격 파일 탐색기는 SSH가 필요하고, 플러그인은 로컬과 SSH에서 사이트에 맞게 표시합니다. 예약은 서버의 cron을 사용합니다. 왼쪽 전원 버튼은 현재 예제의 innk 또는 Hugo만 재시작합니다. 원격에서는 INN 미리보기, 설정한 systemd 사용자 서비스 또는 식별 가능한 Linux 단독 실행 서버를 지원합니다. 두 로컬 예제는 예약을 등록하지 않습니다.
 - 왼쪽의 돋보기를 열어 **본문 검색**에서 Enter를 누르면 일치한 줄로 이동할 수 있습니다. **태그 필터**는 Enter로 추가하고 OR와 AND를 전환합니다. 파일이나 폴더를 끌어 이동하세요. 빈 공간은 최상위 폴더입니다. 우클릭으로 생성·이름 변경·삭제를 할 수 있습니다.
 - 본문을 두 번 클릭하고 `Ctrl+F`로 현재 글에서 문구를 찾으세요. `Enter`와 `Shift+Enter`로 앞뒤 결과를 확인하고 `Ctrl+H`로 바꾸기를 엽니다. `Esc`로 검색만 닫습니다.

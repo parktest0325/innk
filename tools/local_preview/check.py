@@ -198,6 +198,10 @@ def verify(folder):
         run(folder, "Servers", failure=True)
         assert run(folder, "Status").count(b"stopped") == 2
         config.write_bytes(clean)
+        # B187. Exercise the shipped config with a nested post in this disposable copy.
+        entry = folder / "innk/content/blog/archive/log/first.md"
+        entry.parent.mkdir(exist_ok=True)
+        entry.write_text("---\ntitle: Archive check\nvisibility: public\n---\nB187 nested post\n", encoding="utf-8")
         run(folder, "Servers")
         status = run(folder, "Status")
         assert status.count(b"PID") == 2
@@ -211,6 +215,13 @@ def verify(folder):
         verify_site(innk, False, example[1])
         assert "관리" in fetch(admin, "/").decode()
         verify_visit_history(folder, innk)
+        assert b"B187 nested post" in fetch(innk, "/blog/archive/log/first/")
+        fetch(innk, "/blog/log/first/", 404)
+        fetch(innk, "/blog/?folder=log", 404)
+        for url in ("/rss.xml", "/sitemap.xml", "/blog/?folder=archive%2Flog"):
+            page = fetch(innk, url).replace(b"&#x2f;", b"/")
+            assert b"/blog/archive/log/first/" in page and b"/blog/log/first/" not in page
+        print("B187 OK - sample blog follows the archived post's physical folder")
         print("B44 OK - isolated ports, two sites, drafts, feeds, images, offline resources and passwords")
         # B70. Restart just one server with the saved launch options, and never delete output.
         def records():

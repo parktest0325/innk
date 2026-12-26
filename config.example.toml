@@ -27,12 +27,10 @@ content_dir = "content"
 # B180·B186. INN 탐색기 이름과 순서는 연결 관리 → 수정 → 사이트 → 탐색기 섹션에서 저장합니다.
 # 아래 sections는 공개 메뉴와 글 주소에 적용되며 INN이 처음 보여 줄 목록의 기준입니다.
 # B187. 다음 예시에서는 일반 글과 첨부를 content/blog/에 둡니다. 설정만 바꿔도 파일이 옮겨지지는 않습니다.
-# paths에서 하위 폴더의 기존 주소(url)와 다른 주소(alias)를 함께 연결할 수 있습니다.
+# 글 주소에는 영역의 url 뒤에 실제 하위 경로가 붙습니다. 폴더를 옮기면 본문에 적은 링크도 수정하세요.
 # menu = false는 상단 메뉴만 숨깁니다. Wayback 글의 visibility는 별도로 private을 사용하세요.
 # sections = [
-#   { id = "blog", label = "블로그", folder = "blog", url = "/blog/", paths = [
-#     { folder = "archive/log", url = "/blog/log/", alias = "/blog/archive/log/" }
-#   ] },
+#   { id = "blog", label = "블로그", folder = "blog", url = "/blog/" },
 #   { id = "projects", label = "프로젝트", folder = "projects", heading = "개인 프로젝트", layout = "cards" },
 #   { id = "archive", label = "아카이브", folder = "archive", url = "/blog/archive/", layout = "blog", menu = false },
 # ]

@@ -214,6 +214,53 @@ async fn b187_custom_roots_nested_folder_and_search_and_redirects() {
 }
 
 #[tokio::test]
+async fn b187_archive_uses_physical_subpaths_without_overrides() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let paths = ["log", "memo", "tool", "programming", "pwnable"];
+    for folder in paths {
+        write(
+            root,
+            &format!("blog/archive/{folder}/entry.md"),
+            &format!("title: Entry-{folder}\nvisibility: public"),
+            "ArchiveBody",
+        );
+    }
+    write(
+        root,
+        "blog/links.md",
+        "title: Links\nvisibility: public",
+        "[Entry](/blog/archive/log/entry/)",
+    );
+    let app = site(root, Path::new("themes/sidewalk"), THREE);
+    let feed = request(&app, "/rss.xml", None, 200).await;
+    let sitemap = request(&app, "/sitemap.xml", None, 200).await;
+    let links = request(&app, "/blog/links/", None, 200).await;
+    assert!(links.contains("href=\"/blog/archive/log/entry/\""));
+    for folder in paths {
+        let current = format!("/blog/archive/{folder}/entry/");
+        let old = format!("/blog/{folder}/entry/");
+        let article = request(&app, &current, None, 200).await;
+        assert!(article.contains("ArchiveBody"));
+        let listing = request(
+            &app,
+            &format!("/blog/?folder=archive%2F{folder}"),
+            None,
+            200,
+        )
+        .await;
+        let search = request(&app, &format!("/blog/?q=Entry-{folder}"), None, 200).await;
+        for surface in [&article, &listing, &search, &feed, &sitemap] {
+            assert!(surface.contains(&current), "expected {current}");
+            assert!(!surface.contains(&old), "stale link to {old}");
+        }
+        request(&app, &old, None, 404).await;
+        request(&app, &old, Some("P@ssw0rd"), 404).await;
+        request(&app, &format!("/blog/?folder={folder}"), None, 404).await;
+    }
+}
+
+#[tokio::test]
 async fn b187_two_archives_share_no_files_and_old_addresses_are_access_checked() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
