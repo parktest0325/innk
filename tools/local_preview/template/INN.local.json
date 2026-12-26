@@ -1,8 +1,17 @@
 {
   "sites": [
     { "id": "hugo", "name": "Hugo", "root": "hugo", "config": "hugo.toml", "port": 1313,
-      "explorer_sections": [{ "folder": "archive", "label": "아카이브" }] },
+      "explorer_root": { "label": "기타 글", "position": 3 },
+      "explorer_sections": [
+        { "folder": "blog", "label": "블로그" },
+        { "folder": "projects", "label": "프로젝트" },
+        { "folder": "archive", "label": "아카이브" }
+      ] },
     { "id": "innk", "name": "innk", "root": "innk", "config": "config.toml", "port": 8082,
-      "explorer_sections": [{ "folder": "archive", "label": "아카이브" }] }
+      "explorer_root": { "label": "블로그", "position": 0 },
+      "explorer_sections": [
+        { "folder": "projects", "label": "프로젝트" },
+        { "folder": "archive", "label": "아카이브" }
+      ] }
   ]
 }

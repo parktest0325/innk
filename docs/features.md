@@ -193,6 +193,7 @@
 | [B183](#b183) | [SSH 사이트로 PC에서 수집한 웹페이지 보내기](implementation/b183.md) | INN → Archive URL → 이 PC에서 수집 · [openManualInput](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/PluginPanel.svelte), [execute_plugin](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/plugin_service.rs), [local::prepare](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/plugin_service/local.rs), [prepare_web · archive_url](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/wayback/main.py) | [수집과 오프라인 게시](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/tests/test_wayback.py), [작업 검증](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/plugin_service/site.rs), [패키지](../tools/local_preview/check.py), [문서 응답](../src/tests.rs) |
 | [B184](#b184) | [로그인한 웹페이지 보관하기](implementation/b184.md) | INN → Archive URL → 로그인 정보 (선택) · [groupFields · executePlugin](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/PluginInputPopup.svelte), [credentials](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/wayback/session_headers.py), [Capture.document · asset](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/wayback/session_capture.py), [prepare_web · archive_url](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/wayback/main.py) | [인증 범위와 공개 확인](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/tests/test_wayback_session.py), [실제 INN 및 HTTP](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_wayback.py), [패키지](../tools/local_preview/check.py), [문서 응답](../src/tests.rs) |
 | [B185](#b185) | [글 탭 제목과 읽던 위치 복원](implementation/b185.md) | INN → 열린 글 목록 · [document_title](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/mod.rs), [documentLabels](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/topbar/tabLabels.ts), [switchToFile · getFileContent](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte), [readingPosition · restoreReadingPosition](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/readingPosition.ts) | [탭 구분과 이동](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/content-tree.test.mjs), [WebView2 및 SSH](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_tabs.py), [문서 응답](../src/tests.rs) |
+| [B186](#b186) | [INN 탐색기에서 모든 섹션 설정하기](implementation/b186.md) | INN 연결 관리 → 사이트 → 탐색기 섹션 · [readSections · applySections](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/SettingsPopup.svelte), [inspect_explorer](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/workspace_service.rs), [folderSections · hugoSections · splitLayout](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/explorerSections.ts), [createContentTree](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/contentTree.ts) | [순서와 실제 경로](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/content-tree.test.mjs), [설정 저장과 재접속](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_explorer.py), [문서 응답](../src/tests.rs) |
 
 ## B01
 
@@ -579,7 +580,7 @@ Linux에서 사이트 폴더별로 `innk start`, `status`, `restart`, `stop`을 
 
 ## B92
 
-기본 설정에서 INN 탐색기는 `project/`를 블로그 카테고리로, `projects/`를 프로젝트 소개 영역으로 표시합니다. [콘텐츠 영역](implementation/b156.md)에서 이름과 순서를 바꿀 수 있습니다.
+기본 설정에서 INN 탐색기는 `project/`를 블로그 카테고리로, `projects/`를 프로젝트 소개 영역으로 표시합니다. [탐색기 설정](implementation/b186.md)에서 이름과 순서를 바꿀 수 있습니다. 공개 메뉴와 주소는 [콘텐츠 영역](implementation/b156.md)을 따릅니다.
 
 ## B93
 
@@ -841,7 +842,7 @@ INN **방문 통계**에서 잠금 화면, 비밀번호 실패, 비밀번호·�
 
 ## B156
 
-`config.toml`의 `sections`가 메뉴와 INN 탐색기 순서, `content_dir/<id>/`와 `/<id>/`의 대응을 정합니다. 기본값은 블로그와 프로젝트입니다. 제목 목록 또는 소개 카드를 선택할 수 있으며 비공개 글은 직접 주소에서만 열립니다. [설정 예시와 검증](implementation/b156.md)
+`config.toml`의 `sections`가 공개 메뉴와 [처음 표시할 섹션](implementation/b186.md)의 순서, `content_dir/<id>/`와 `/<id>/`의 대응을 정합니다. 기본값은 블로그와 프로젝트입니다. 제목 목록 또는 소개 카드를 선택할 수 있으며 비공개 글은 직접 주소에서만 열립니다. [설정 예시와 검증](implementation/b156.md)
 
 ## B157
 
@@ -958,3 +959,7 @@ Vim을 켜면 읽기 화면에 블록 커서와 원문의 줄·열이 보입니�
 ## B185
 
 글 탭과 **열린 글 목록**에서 저장된 제목을 보여 줍니다. 같은 제목의 글에는 구분에 필요한 경로를 덧붙입니다. 탭으로 돌아오면 읽던 줄과 Vim 커서를 복원하고, 검색으로 열면 선택한 줄로 이동합니다. [탭 표시와 위치 복원](implementation/b185.md)
+
+## B186
+
+INN에서 **연결 관리 → 수정 → 사이트 → 탐색기 섹션**을 열면 기본 글 폴더와 따로 나눈 폴더가 함께 표시됩니다. 섹션을 재정렬하거나 이름을 바꾸고 목록에서 빼도 사이트 메뉴와 글 주소는 유지됩니다. [설정 위치와 확인 방법](implementation/b186.md)

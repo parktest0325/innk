@@ -126,10 +126,17 @@ def verify(folder):
         assert archive.testzip() is None
         # B57. No saved accounts, installed scripts or private backup data in the ZIP.
         assert "INN.local.client.json" not in archive.namelist()
-        # B180. Explorer-only sample sections must not change either site's public routes.
+        # B180/B186. Each site explicitly names the root and all its visible sections.
         sample = json.loads(archive.read("INN.local.json"))
-        assert all(site["explorer_sections"] == [{"folder": "archive", "label": "아카이브"}]
-                   for site in sample["sites"])
+        layouts = {}
+        for site in sample["sites"]:
+            root = site["explorer_root"]
+            rows = [(item["folder"], item["label"]) for item in site["explorer_sections"]]
+            rows.insert(root["position"], (".", root["label"]))
+            layouts[site["id"]] = rows
+        shared = [("projects", "프로젝트"), ("archive", "아카이브")]
+        assert layouts["innk"] == [(".", "블로그"), *shared]
+        assert layouts["hugo"] == [("blog", "블로그"), *shared, (".", "기타 글")]
         catalog = {path for path in archive.namelist() if path.startswith("plugins/")}
         if catalog:
             expected = {f"plugins/{name}/{file}" for name, module in

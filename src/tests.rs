@@ -291,7 +291,7 @@ async fn innk_editor_workspace() {
     assert!(xml.contains("<link>https://example.org/blog/notes/guide/</link>"));
 }
 
-// B01–B185. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
+// B01–B186. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
 #[tokio::test]
 async fn documentation_preview() {
     let mut config = Config::load("docs/preview.toml").unwrap();
@@ -341,8 +341,8 @@ async fn documentation_preview() {
         }
         count += 1;
     }
-    assert!(count >= 185);
-    // B45–B185. The published guide must describe the same operations as the feature index.
+    assert!(count >= 186);
+    // B45–B186. The published guide must describe the same operations as the feature index.
     for (path, marker) in [
         ("/blog/b43/", "buildImageDecorations"),
         ("/blog/b45/", "remember_workspace"),
@@ -709,6 +709,12 @@ async fn documentation_preview() {
         ("/blog/b185/", "restoreReadingPosition"),
         ("/blog/b185/", "windows_tabs.py"),
         ("/blog/b185/", "<img src=\"/images/"),
+        // B186. Explorer layout and the public routing table have independent settings.
+        ("/blog/b186/", "explorer_root"),
+        ("/blog/b186/", "folderSections"),
+        ("/blog/b186/", "hugoSections"),
+        ("/blog/b186/", "windows_explorer.py"),
+        ("/blog/b186/", "<img src=\"/images/"),
     ] {
         assert!(
             request(&app, path, None, 200).await.contains(marker),
