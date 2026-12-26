@@ -309,6 +309,7 @@ async fn inject(State(current): State<Current>, req: Request, next: Next) -> Res
     let revision = current.borrow().revision;
     let response = next.run(req).await;
     if !get
+        || crate::snapshot::is_inline(&response)
         || response.status() != StatusCode::OK
         || !response
             .headers()
@@ -322,8 +323,7 @@ async fn inject(State(current): State<Current>, req: Request, next: Next) -> Res
         r#"<script src="/_reload.js" data-page="{}" data-style="{}" defer></script>"#,
         revision.page, revision.style
     );
-    // B17, B84. The final HTML fragment follows any streamed attachments.
-    // Keep one frame of lookahead so a preview never buffers an entire archive.
+    // B17, B188. Preview only the theme HTML. A captured document is never rewritten.
     let body = stream::try_unfold(
         (body.into_data_stream().peekable(), script),
         |(mut frames, script)| async move {

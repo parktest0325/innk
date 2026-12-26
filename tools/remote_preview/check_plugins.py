@@ -159,7 +159,7 @@ def exercise(ui, engine, site, sftp, ports, served, jobs, aliases):
             served(engine, "/snapshot/notes/remote-example/", "INN Wayback")
         else:
             doc, snapshot = stem + "/index.md", stem + "/snapshot.html"
-            served(engine, "/blog" + path + "/", 'download="snapshot.html"')
+            served(engine, "/blog" + path + "/", 'href="/_inn/snapshot/', 'target="_blank"', "보관본 열기")
         assert read(sftp, snapshot).startswith(b"<!-- INN Wayback")
         item.get_by_role("button", name="Manage Archives", exact=True).click()
         dialog = ui.page.get_by_role("dialog", name="보관본 관리")

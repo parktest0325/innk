@@ -2,6 +2,7 @@ mod content_sections;
 mod folders;
 mod referrer;
 mod visit_proxy;
+mod wayback;
 mod world_meter;
 
 use super::*;
@@ -291,7 +292,7 @@ async fn innk_editor_workspace() {
     assert!(xml.contains("<link>https://example.org/blog/notes/guide/</link>"));
 }
 
-// B01–B187. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
+// B01–B188. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
 #[tokio::test]
 async fn documentation_preview() {
     let mut config = Config::load("docs/preview.toml").unwrap();
@@ -341,8 +342,8 @@ async fn documentation_preview() {
         }
         count += 1;
     }
-    assert!(count >= 187);
-    // B45–B187. The published guide must describe the same operations as the feature index.
+    assert!(count >= 188);
+    // B45–B188. The published guide must describe the same operations as the feature index.
     for (path, marker) in [
         ("/blog/b43/", "buildImageDecorations"),
         ("/blog/b45/", "remember_workspace"),
@@ -486,7 +487,7 @@ async fn documentation_preview() {
         ("/blog/b83/", "search_closed_folder"),
         ("/blog/b83/", "<img src=\"/images/"),
         ("/blog/b84/", "Snapshot::open"),
-        ("/blog/b84/", "48 KiB"),
+        ("/blog/b84/", "64 KiB"),
         ("/blog/b84/", "b84_large_snapshot_stream"),
         ("/blog/b85/", "LIBSSH2_ECDSA_WINCNG"),
         ("/blog/b85/", "open_session"),
@@ -721,6 +722,10 @@ async fn documentation_preview() {
         ("/blog/b187/", "blog/archive/log"),
         ("/blog/b187/", "windows_section_paths.py"),
         ("/blog/b187/", "<img src=\"/images/"),
+        // B188. Captures are fetched only when opening an isolated browser tab.
+        ("/blog/b188/", "Snapshot::response"),
+        ("/blog/b188/", "test_snapshot.py"),
+        ("/blog/b188/", "/_inn/snapshot/"),
     ] {
         assert!(
             request(&app, path, None, 200).await.contains(marker),
@@ -2834,16 +2839,18 @@ mod community {
             auth::hash_password("different").unwrap()
         );
         make("common", "public", "protected: true");
-        // B87. Revocation also cancels permission to fetch detached image files.
+        // B87, B188. Revocation also cancels permission to fetch both attachments.
         write(
             root.path(),
-            "projects/portfolio.md",
+            "projects/portfolio/index.md",
             "title: Title-projects/portfolio\nvisibility: public\nprotected: true",
-            "Body-projects/portfolio\n\n![demo](portfolio.assets/example.png)",
+            "Body-projects/portfolio\n\n![demo](./images/example.png)\n\n[copy](./snapshot.html)",
         );
-        fs::create_dir_all(root.path().join("projects/portfolio.assets")).unwrap();
+        let html = b"<!-- INN Wayback v3 -->portfolio";
+        fs::write(root.path().join("projects/portfolio/snapshot.html"), html).unwrap();
+        fs::create_dir_all(root.path().join("projects/portfolio/images")).unwrap();
         fs::write(
-            root.path().join("projects/portfolio.assets/example.png"),
+            root.path().join("projects/portfolio/images/example.png"),
             b"grant",
         )
         .unwrap();
@@ -3026,10 +3033,14 @@ mod community {
         );
         let portfolio = as_user(&app, project, None, 200, cookie).await;
         let picture = image_url(&portfolio);
+        let snapshot = wayback::snapshot_url(&portfolio);
+        wayback::capture(&app, snapshot, "", 404).await;
+        assert_eq!(wayback::bytes(&app, snapshot, cookie).await, html);
         image_bytes(&app, picture, "", 404).await;
         assert_eq!(image_bytes(&app, picture, cookie, 200).await, b"grant");
         call(&management, "/shares/1/revoke", Some(""), 303).await;
         image_bytes(&app, picture, cookie, 404).await;
+        wayback::capture(&app, snapshot, cookie, 404).await;
         absent(
             &as_user(&app, project, None, 200, cookie).await,
             &["Body-projects/portfolio"],
@@ -4551,244 +4562,6 @@ mod community {
         .await;
         let read = call(&public, "/projects/lock/", Some("password=P@ssw0rd"), 200).await;
         assert!(read.contains("LockedText"));
-    }
-}
-
-// B73. Snapshots use exactly the same access check as the document, including direct links.
-#[tokio::test]
-async fn b73_wayback_download_is_scoped_to_the_article() {
-    use base64::{Engine, engine::general_purpose::STANDARD};
-    let (dir, router) = fixture();
-    let html = b"<!-- INN Wayback v3 -->\n<html>offline copy</html>";
-    let data = STANDARD.encode(html);
-    let link = "[download](./snapshot.html) [repeat](./snapshot.html) [bad](data:application/octet-stream;base64,QQ==)";
-    for (slug, access) in [
-        ("hidden", "visibility: private".to_owned()),
-        (
-            "locked",
-            format!("visibility: public\npassword_hash: {}", hash()),
-        ),
-        ("draft", "visibility: draft".to_owned()),
-    ] {
-        write(
-            dir.path(),
-            &format!("archive/{slug}/index.md"),
-            &format!("title: B73-{slug}\n{access}"),
-            link,
-        );
-        fs::write(
-            dir.path().join(format!("archive/{slug}/snapshot.html")),
-            html,
-        )
-        .unwrap();
-    }
-    let locked = "/blog/archive/locked/";
-    let hidden = "/blog/archive/hidden/";
-    for route in ["/", "/blog/", "/rss.xml", "/sitemap.xml", locked] {
-        absent(
-            &request(&router, route, None, 200).await,
-            &["B73-hidden", "B73-draft", &data],
-        );
-    }
-    absent(
-        &request(&router, locked, Some("wrong"), 403).await,
-        &[&data],
-    );
-    for (route, pw) in [(hidden, None), (locked, Some("P@ssw0rd"))] {
-        let page = request(&router, route, pw, 200).await;
-        assert!(page.contains("download=\"snapshot.html\""));
-        assert_eq!(page.matches(&data).count(), 1);
-        absent(&page, &["<html>offline", "base64,QQ=="]);
-    }
-    for route in [
-        "/blog/archive/draft/",
-        "/blog/archive/hidden/snapshot.html",
-        "/archive/hidden/snapshot.html",
-    ] {
-        absent(&request(&router, route, None, 404).await, &[&data]);
-    }
-    fs::write(
-        dir.path().join("archive/hidden/snapshot.html"),
-        "other file",
-    )
-    .unwrap();
-    absent(
-        &request(&router, hidden, None, 200).await,
-        &["download=\"snapshot.html\""],
-    );
-}
-
-// B181. Only an authorized archive page issues the image cookie. The HTML stays a download.
-#[tokio::test]
-async fn b181_wayback_bundle_follows_the_visibility_of_its_article() {
-    use base64::{Engine, engine::general_purpose::STANDARD};
-    let (dir, router) = fixture();
-    let root = dir.path();
-    let folder = root.join("archive/web/notes");
-    fs::create_dir_all(folder.join("images")).unwrap();
-    let image = b"web-image-contents";
-    let html = b"<!-- INN Wayback v3 -->\n<html>full offline content</html>";
-    fs::write(folder.join("snapshot.html"), html).unwrap();
-    fs::write(folder.join("images/web-first.png"), image).unwrap();
-    let id = uuid::Uuid::new_v4();
-    let original = "https://example.org/notes";
-    let data = STANDARD.encode(html);
-    let route = "/blog/archive/web/notes/";
-    let save = |access: &str| {
-        write(
-            root,
-            "archive/web/notes/index.md",
-            &format!("id: {id}\ntitle: WebNotes\ncategory: 보관함/web\n{access}"),
-            &format!(
-                "[원문]({original}) · [보관본 내려받기](./snapshot.html)\n\n## 보관 이미지\n\n![보관 이미지 1](./images/web-first.png)"
-            ),
-        );
-    };
-    save("visibility: private");
-    for url in ["/", "/blog/", "/rss.xml", "/sitemap.xml"] {
-        let page = request(&router, url, None, 200).await;
-        let decoded = page.replace("&#x2f;", "/").replace("&#x2F;", "/");
-        absent(
-            &decoded,
-            &["WebNotes", route, original, &data, "web-first.png"],
-        );
-    }
-    let (article, cookie) = image_page(&router, route, None).await;
-    assert!(article.contains(original) && article.contains(&data));
-    let url = image_url(&article);
-    image_bytes(&router, url, "", 404).await;
-    assert_eq!(image_bytes(&router, url, &cookie, 200).await, image);
-    save(&format!("visibility: public\npassword_hash: {}", hash()));
-    for (password, code) in [(None, 200), (Some("wrong"), 403)] {
-        absent(
-            &request(&router, route, password, code).await,
-            &[original, &data, "web-first.png"],
-        );
-    }
-    let (article, ticket) = image_page(&router, route, Some("P@ssw0rd")).await;
-    assert!(article.contains(original) && article.contains(&data));
-    let protected = image_url(&article);
-    assert_eq!(image_bytes(&router, protected, &ticket, 200).await, image);
-    save("visibility: draft");
-    image_bytes(&router, protected, &ticket, 404).await;
-    absent(
-        &request(&router, route, None, 404).await,
-        &[original, &data],
-    );
-    let draft = request(&router, "/rss.xml", None, 200).await;
-    absent(
-        &quick_xml::escape::unescape(&draft).unwrap(),
-        &["WebNotes", route, original, &data],
-    );
-    save("visibility: public");
-    let public = request(&router, route, None, 200).await;
-    assert!(public.contains(original) && public.contains(&data));
-    assert_eq!(
-        image_bytes(&router, image_url(&public), "", 200).await,
-        image
-    );
-    let feed = request(&router, "/rss.xml", None, 200).await;
-    assert!(quick_xml::escape::unescape(&feed).unwrap().contains(route));
-}
-
-// B84. Exercise the actual Axum body, including the development reload layer.
-#[tokio::test]
-async fn b84_large_snapshot_stream() {
-    use base64::{Engine, engine::general_purpose::STANDARD};
-    use futures_util::TryStreamExt;
-    let dir = tempfile::tempdir().unwrap();
-    let root = dir.path();
-    let url = "/blog/large/";
-    let link = "[one](./snapshot.html) [two](./snapshot.html)";
-    write(
-        root,
-        "large/index.md",
-        "title: HugeCopy\nvisibility: private",
-        link,
-    );
-    let mut original = b"<!-- INN Wayback v3 -->\n".to_vec();
-    original.resize(12 * 1024 * 1024 + 1, b'x');
-    original.extend_from_slice(b"END");
-    fs::write(root.join("large/snapshot.html"), &original).unwrap();
-    for hot_reload in [false, true] {
-        let mut config = Config::load("docs/preview.toml").unwrap();
-        config.content_dir = root.into();
-        config.features = storage::Features::default();
-        config.database = None;
-        config.hot_reload = hot_reload;
-        let router = web::routers(
-            config,
-            theme::Theme::load(Path::new("themes/default")).unwrap(),
-        )
-        .unwrap()
-        .0;
-        for path in ["/blog/", "/blog/?q=HugeCopy", "/rss.xml", "/sitemap.xml"] {
-            absent(
-                &request(&router, path, None, 200).await,
-                &[url, snapshot::Snapshot::PREFIX],
-            );
-        }
-        request(&router, "/blog/large/snapshot.html", None, 404).await;
-        let req = Request::get(url).body(Body::empty()).unwrap();
-        let res = router.oneshot(req).await.unwrap();
-        assert_eq!(res.status(), 200);
-        assert_eq!(res.headers()["x-robots-tag"], "noindex, nofollow");
-        assert_eq!(res.headers()[header::CACHE_CONTROL], "private, no-store");
-        let mut stream = res.into_body().into_data_stream();
-        let mut page = Vec::new();
-        while let Some(chunk) = stream.try_next().await.unwrap() {
-            assert!(chunk.len() <= 64 * 1024);
-            page.extend_from_slice(&chunk);
-        }
-        let page = String::from_utf8(page).unwrap();
-        assert_eq!(page.contains("/_reload.js"), hot_reload);
-        assert_eq!(page.matches("download=\"snapshot.html\"").count(), 1);
-        let encoded = page
-            .split_once(snapshot::Snapshot::PREFIX)
-            .unwrap()
-            .1
-            .split('"')
-            .next()
-            .unwrap();
-        assert!(STANDARD.decode(encoded).unwrap() == original);
-    }
-}
-
-// B84. Each public project must keep its own file even if a theme sorts projects differently.
-#[tokio::test]
-async fn b84_project_snapshots_follow_their_own_links() {
-    use base64::{Engine, engine::general_purpose::STANDARD};
-    let dir = tempfile::tempdir().unwrap();
-    let theme = copy_theme();
-    fs::write(
-        theme.path().join("projects.html"),
-        "{% for p in projects|reverse %}{{ p.entry.title }}={{ p.body|safe }}{% endfor %}",
-    )
-    .unwrap();
-    let mut expected = Vec::new();
-    for name in ["alpha", "beta"] {
-        let raw = format!("<!-- INN Wayback v3 -->{name}");
-        write(
-            dir.path(),
-            &format!("projects/{name}/index.md"),
-            &format!("title: {name}\nvisibility: public"),
-            "[open](./snapshot.html)",
-        );
-        fs::write(
-            dir.path().join(format!("projects/{name}/snapshot.html")),
-            &raw,
-        )
-        .unwrap();
-        expected.push(format!(
-            "{name}=<p><a download=\"snapshot.html\" href=\"{}{}\"",
-            snapshot::Snapshot::PREFIX,
-            STANDARD.encode(raw)
-        ));
-    }
-    let router = app(dir.path(), theme.path());
-    let page = request(&router, "/projects/", None, 200).await;
-    for link in expected {
-        assert!(page.contains(&link));
     }
 }
 

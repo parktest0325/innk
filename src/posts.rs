@@ -112,6 +112,14 @@ impl Post {
             .get(name)
     }
 
+    // B188. A neighboring file alone never authorizes a snapshot.
+    pub fn snapshot(&self, root: &Path) -> Option<crate::snapshot::Snapshot> {
+        if !markdown::links_snapshot(&self.markdown) {
+            return None;
+        }
+        crate::snapshot::Snapshot::open(root, &self.source)
+    }
+
     // B82. Neither the PHC value nor the Markdown path is stored in a share.
     fn share_key(&self, hash: &str) -> [u8; 32] {
         // B94. Keep existing project shares scoped to their original route.
@@ -155,6 +163,7 @@ struct Seen {
 
 #[derive(Default)]
 pub struct Catalog {
+    pub(crate) root: PathBuf,
     sections: Sections,
     menu: OnceLock<minijinja::Value>,
     // B40. 공개 주소와 목록은 같은 벡터에서 글의 위치를 참조한다.
@@ -182,6 +191,7 @@ impl Catalog {
 
     pub fn load_sections(root: &Path, sections: &Sections) -> Result<Self> {
         let mut catalog = Self {
+            root: root.to_owned(),
             sections: sections.clone(),
             ..Self::default()
         };
@@ -371,6 +381,12 @@ impl Catalog {
                 self.image_owner(key).is_some_and(|(p, private)| {
                     !private && !p.entry.protected && p.image(name).is_some()
                 })
+            });
+        }
+        // B188. A copied URL must not expose a hidden attachment in another post.
+        if let Some(owner) = path.strip_prefix(crate::snapshot::PREFIX) {
+            return self.image_owner(owner).is_some_and(|(post, private)| {
+                !private && !post.entry.protected && post.snapshot(&self.root).is_some()
             });
         }
         // B86. A same-site category URL must still point to a public menu entry.

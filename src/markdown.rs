@@ -14,7 +14,7 @@ use std::{fmt, fmt::Write, sync::Mutex};
 use crate::{
     images::{Collection, Image},
     posts::Catalog,
-    snapshot::Snapshot,
+    snapshot::{self, Snapshot},
 };
 mod highlight;
 
@@ -23,7 +23,7 @@ pub struct Document {
     pub html: String,
     pub toc: Vec<Heading>,
     pub summary: String,
-    pub snapshot: Option<Snapshot>,
+    pub has_snapshot: bool,
 }
 
 #[derive(serde::Serialize)]
@@ -88,13 +88,15 @@ fn image_width(value: &str) -> Option<String> {
 // B19, B39. render가 허용한 이미지에만 너비 정보를 붙인다.
 // 대체 문구는 Comrak의 일반 텍스트 렌더러로 처리한다.
 comrak::create_formatter!(ArticleHtml, {
-    // B73, B84. Only render() can create this slot. User-provided data URLs never reach this formatter.
+    // B188. Only the validated adjacent capture gets a new-tab link.
     NodeValue::Link(ref link) => |context, node, entering| {
-        if !link.url.starts_with(Snapshot::PREFIX) {
+        if !link.url.starts_with(snapshot::PREFIX) {
             return comrak::html::format_node_default(context, node, entering);
         }
         if entering {
-            write!(context, "<a download=\"snapshot.html\" href=\"{}\">", link.url)?;
+            context.write_str("<a target=\"_blank\" rel=\"noopener noreferrer\" href=\"")?;
+            context.escape_href(&link.url)?;
+            context.write_str("\">")?;
         } else {
             context.write_str("</a>")?;
         }
@@ -229,17 +231,23 @@ pub fn render(body: &str, source: &Path, catalog: &Catalog, images: &Collection)
     let arena = Arena::new();
     let root = comrak::parse_document(&arena, body, &options);
     let mut omit = Vec::new();
-    let mut snapshot = None;
+    let mut has_snapshot = false;
     let mut files = BTreeMap::new();
     for node in root.descendants() {
         match &mut node.data_mut().value {
-            // B73. Authorize the article before reading its single, adjacent offline snapshot.
-            NodeValue::Link(link) if link.url == "./snapshot.html" => {
-                if snapshot.is_none()
-                    && let Some(file) = Snapshot::open(source)
-                {
-                    link.url = file.slot().to_owned();
-                    snapshot = Some(file);
+            // B188. Verify the signature, then render a short, article-scoped URL.
+            NodeValue::Link(link) if link.url == snapshot::LINK => {
+                if !has_snapshot && Snapshot::open(&catalog.root, source).is_some() {
+                    link.url = format!("{}{}", snapshot::PREFIX, images.key);
+                    has_snapshot = true;
+                    // Older Wayback releases generated a download label. Preserve custom text.
+                    if let Some(child) = node.first_child()
+                        && child.next_sibling().is_none()
+                        && let NodeValue::Text(label) = &mut child.data_mut().value
+                        && label.as_ref() == "보관본 내려받기"
+                    {
+                        *label = "보관본 열기".into();
+                    }
                 } else {
                     omit.push(node);
                 }
@@ -277,8 +285,18 @@ pub fn render(body: &str, source: &Path, catalog: &Catalog, images: &Collection)
         html,
         summary,
         toc: headings.0.into_inner().unwrap(),
-        snapshot,
+        has_snapshot,
     }
+}
+
+// B188. Match a real Markdown link even after restart. Code examples and plain
+// text that merely mention the filename do not register an attachment.
+pub fn links_snapshot(body: &str) -> bool {
+    let arena = Arena::new();
+    let root = comrak::parse_document(&arena, body, &options());
+    root.descendants().any(
+        |node| matches!(&node.data().value, NodeValue::Link(link) if link.url == snapshot::LINK),
+    )
 }
 
 fn first_paragraph(root: Node<'_>) -> String {

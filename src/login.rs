@@ -204,7 +204,30 @@ impl<T> Tickets<T> {
     }
 }
 
-const IMAGE_SECONDS: u64 = 30 * 60;
+const FILE_SECONDS: u64 = 30 * 60;
+
+// B188. The two attachment types use separate cookies and never unlock the article.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum FileScope {
+    Images,
+    Snapshot,
+}
+
+impl FileScope {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Images => "images",
+            Self::Snapshot => "snapshot",
+        }
+    }
+
+    fn path(self, key: &str) -> String {
+        match self {
+            Self::Images => format!("/images/{key}/"),
+            Self::Snapshot => format!("{}{key}", crate::snapshot::PREFIX),
+        }
+    }
+}
 
 pub struct Accounts {
     base: String,
@@ -215,7 +238,7 @@ pub struct Accounts {
     sessions: Tickets<Author>,
     guests: Tickets<Guest>,
     shares: Tickets<i64>,
-    images: Tickets<(String, [u8; 32])>,
+    attachments: Tickets<(String, [u8; 32], FileScope)>,
 }
 
 impl Accounts {
@@ -249,7 +272,7 @@ impl Accounts {
             sessions: Tickets::new(),
             guests: Tickets::new(),
             shares: Tickets::new(),
-            images: Tickets::new(),
+            attachments: Tickets::new(),
         }
     }
     pub fn routes(self: &Arc<Self>) -> Router {
@@ -295,48 +318,62 @@ impl Accounts {
         self.shares.get(self.cookie(headers, "share")?)
     }
 
-    // B87. This ticket cannot unlock a page. The browser sends it only to
-    // the images of this article, and any article revision invalidates it.
-    pub fn image_ticket(
+    // B87, B188. A grant is bound to one file scope and the current article revision.
+    pub fn file_ticket(
         &self,
         headers: &HeaderMap,
         images: &crate::images::Collection,
+        scope: FileScope,
     ) -> Option<Uuid> {
-        let id = self.cookie(headers, "images")?;
-        let (key, revision) = self.images.get(id)?;
-        (key == images.key && revision == images.revision).then_some(id)
+        let id = self.cookie(headers, scope.name())?;
+        let (key, revision, kind) = self.attachments.get(id)?;
+        (key == images.key && revision == images.revision && scope == kind).then_some(id)
     }
 
     // B94. Renew only after a successful read, never revive an expired grant.
-    pub fn renew_images(
+    pub fn renew_file(
         &self,
         response: &mut Response,
         images: &crate::images::Collection,
+        scope: FileScope,
         id: Uuid,
     ) -> bool {
-        if !self.images.refresh(id, IMAGE_SECONDS) {
+        if !self.attachments.refresh(id, FILE_SECONDS) {
             return false;
         }
-        self.image_cookie(response, images, id);
+        self.file_cookie(response, images, scope, id);
         true
     }
 
-    pub fn grant_images(&self, response: &mut Response, images: &crate::images::Collection) {
+    pub fn grant_file(
+        &self,
+        response: &mut Response,
+        images: &crate::images::Collection,
+        scope: FileScope,
+    ) {
         let id = self
-            .images
-            .insert((images.key.clone(), images.revision), IMAGE_SECONDS);
-        self.image_cookie(response, images, id);
+            .attachments
+            .insert((images.key.clone(), images.revision, scope), FILE_SECONDS);
+        self.file_cookie(response, images, scope, id);
     }
 
-    fn image_cookie(&self, response: &mut Response, images: &crate::images::Collection, id: Uuid) {
+    fn file_cookie(
+        &self,
+        response: &mut Response,
+        images: &crate::images::Collection,
+        scope: FileScope,
+        id: Uuid,
+    ) {
         let secure = if self.base.starts_with("https://") {
             "; Secure"
         } else {
             ""
         };
         let cookie = format!(
-            "{}images={id}; Path=/images/{}/; Max-Age={IMAGE_SECONDS}; HttpOnly; SameSite=Strict{secure}",
-            self.cookie_prefix, images.key
+            "{}{}={id}; Path={}; Max-Age={FILE_SECONDS}; HttpOnly; SameSite=Strict{secure}",
+            self.cookie_prefix,
+            scope.name(),
+            scope.path(&images.key)
         );
         response
             .headers_mut()
@@ -534,7 +571,7 @@ mod tests {
         let images =
             crate::images::Collection::new(Some(Uuid::new_v4()), "guide", "body", true, false);
         let mut response = Response::new(Body::empty());
-        auth.grant_images(&mut response, &images);
+        auth.grant_file(&mut response, &images, FileScope::Images);
         let cookie = response.headers()[header::SET_COOKIE]
             .to_str()
             .unwrap()
@@ -543,17 +580,30 @@ mod tests {
             .unwrap();
         let mut headers = HeaderMap::new();
         headers.insert(header::COOKIE, cookie.parse().unwrap());
-        let ticket = auth.image_ticket(&headers, &images).unwrap();
-        let expire =
-            |deadline| auth.images.0.lock().unwrap().get_mut(&ticket).unwrap().0 = deadline;
+        let ticket = auth
+            .file_ticket(&headers, &images, FileScope::Images)
+            .unwrap();
+        let expire = |deadline| {
+            auth.attachments
+                .0
+                .lock()
+                .unwrap()
+                .get_mut(&ticket)
+                .unwrap()
+                .0 = deadline
+        };
         expire(Instant::now() + Duration::from_secs(5));
-        assert!(auth.renew_images(&mut response, &images, ticket));
+        assert!(auth.renew_file(&mut response, &images, FileScope::Images, ticket));
         assert!(
-            auth.images.0.lock().unwrap()[&ticket].0 > Instant::now() + Duration::from_secs(1790)
+            auth.attachments.0.lock().unwrap()[&ticket].0
+                > Instant::now() + Duration::from_secs(1790)
         );
         expire(Instant::now());
-        assert!(!auth.renew_images(&mut response, &images, ticket));
-        assert!(auth.image_ticket(&headers, &images).is_none());
+        assert!(!auth.renew_file(&mut response, &images, FileScope::Images, ticket));
+        assert!(
+            auth.file_ticket(&headers, &images, FileScope::Images)
+                .is_none()
+        );
     }
 
     // B25. 실제로 30분을 기다리지 않고 만료 직전과 만료 후의 요청을 비교한다.

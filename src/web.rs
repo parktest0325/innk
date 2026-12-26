@@ -15,7 +15,7 @@ use serde::Deserialize;
 use std::{net::SocketAddr, sync::Arc};
 use tokio::sync::Semaphore;
 
-use crate::login::{Guest, guest_activity};
+use crate::login::{FileScope, Guest, guest_activity};
 use crate::navigation::Filter;
 use crate::sections::{BLOG, Layout};
 use crate::storage::{GUESTBOOK, LOCKED, Moderation, Outcome, Store, Submission, Visit};
@@ -167,7 +167,8 @@ pub(crate) fn routers_with_accounts(
         .route("/article.js", get(article_js))
         .route("/share.png", get(share_image))
         .route("/favicon.svg", get(favicon))
-        .route("/images/{key}/{*name}", get(image));
+        .route("/images/{key}/{*name}", get(image))
+        .route(crate::snapshot::ROUTE, get(snapshot));
     if blog.world.is_some() {
         public = public
             .route("/_world/{room}", get(world_socket))
@@ -220,6 +221,9 @@ pub(crate) fn routers_with_accounts(
 // B96. Extend only the public HTML policy, keeping protected files and admin pages separate.
 async fn theme_policy(State(blog): App, req: Request, next: Next) -> Response {
     let mut res = next.run(req).await;
+    if crate::snapshot::is_inline(&res) {
+        return res;
+    }
     let theme = blog.theme();
     if (theme.asset_policy || blog.world.is_some())
         && res
@@ -277,6 +281,7 @@ pub(crate) async fn headers(req: Request, next: Next) -> Response {
     }
     let share = req.uri().path().starts_with("/_share/");
     let mut response = next.run(req).await;
+    let snapshot = crate::snapshot::is_inline(&response);
     let headers = response.headers_mut();
     if share {
         headers.insert(
@@ -295,6 +300,10 @@ pub(crate) async fn headers(req: Request, next: Next) -> Response {
         header::REFERRER_POLICY,
         HeaderValue::from_static("no-referrer"),
     );
+    // B188. Keep the offline-only sandbox set by Snapshot::response.
+    if snapshot {
+        return response;
+    }
     let policy = if headers
         .get(header::CONTENT_TYPE)
         .is_some_and(|v| v == "image/svg+xml")
@@ -494,19 +503,46 @@ async fn image(
     Path((key, name)): Path<(String, String)>,
     headers: HeaderMap,
 ) -> Response {
+    attachment(
+        blog,
+        key,
+        headers,
+        FileScope::Images,
+        move |post, root, public| post.image(&name)?.response(root, public),
+    )
+    .await
+}
+
+// B188. Captures have a dedicated URL. No request parameter is used as a file path.
+async fn snapshot(State(blog): App, Path(key): Path<String>, headers: HeaderMap) -> Response {
+    attachment(blog, key, headers, FileScope::Snapshot, |post, root, _| {
+        Some(post.snapshot(root)?.response())
+    })
+    .await
+}
+
+// B87, B94, B188. Resolve the current owner and access before opening any attachment.
+async fn attachment(
+    blog: Arc<Blog>,
+    key: String,
+    headers: HeaderMap,
+    scope: FileScope,
+    open: impl FnOnce(&crate::posts::Post, &std::path::Path, Option<&HeaderMap>) -> Option<Response>
+    + Send
+    + 'static,
+) -> Response {
     tokio::task::spawn_blocking(move || {
         let root = &blog.config.content_dir;
         let catalog = blog.catalog.for_image(root, &key)?;
         let (post, private) = catalog.image_owner(&key)?;
-        // B94. Authorization and ownership always precede conditional requests.
         if !private && !post.entry.protected {
-            return post.image(&name)?.response(root, Some(&headers));
+            return open(post, root, Some(&headers));
         }
-        if let Some(ticket) = blog.accounts.image_ticket(&headers, &post.images) {
-            let mut response = post.image(&name)?.response(root, None)?;
+        if let Some(ticket) = blog.accounts.file_ticket(&headers, &post.images, scope) {
+            let mut response = open(post, root, None)?;
             return blog
                 .accounts
-                .renew_images(&mut response, &post.images, ticket)
+                .renew_file(&mut response, &post.images, scope, ticket)
                 .then_some(response);
         }
         if private
@@ -517,7 +553,7 @@ async fn image(
         {
             return None;
         }
-        post.image(&name)?.response(root, None)
+        open(post, root, None)
     })
     .await
     .ok()
@@ -668,11 +704,14 @@ async fn article(
                 Some(id) => blog.store.with_post_views(id, increment, render)?,
                 None => render(None)?,
             };
-            // B84. Send the attachment only after the post and its template succeeded.
-            let mut result = (new_guest.map(axum::Extension), crate::snapshot::html(page, document.snapshot)).into_response();
-            if !through_link && (post.entry.protected || unlisted.is_some())
-                && post.images.files.get().is_some_and(|files| !files.is_empty()) {
-                blog.accounts.grant_images(&mut result, &post.images);
+            let mut result = (new_guest.map(axum::Extension), Html(page)).into_response();
+            if !through_link && (post.entry.protected || unlisted.is_some()) {
+                if post.images.files.get().is_some_and(|files| !files.is_empty()) {
+                    blog.accounts.grant_file(&mut result, &post.images, FileScope::Images);
+                }
+                if document.has_snapshot {
+                    blog.accounts.grant_file(&mut result, &post.images, FileScope::Snapshot);
+                }
             }
             result
         } else {
@@ -803,7 +842,7 @@ async fn sign(
     .await
 }
 
-// B12, B156. Only card layouts need to render Markdown and collect snapshots.
+// B12, B156. Only card layouts need to render Markdown.
 // Index pages never receive decrypted bodies, even with a valid share cookie.
 async fn collection(State(blog): App, headers: HeaderMap, uri: Uri) -> Response {
     with_posts(blog, move |blog, posts| {
@@ -825,15 +864,12 @@ async fn collection(State(blog): App, headers: HeaderMap, uri: Uri) -> Response 
         }
         let section = &current_section.id;
         let shared_pages = blog.shared_pages(posts, &headers)?;
-        let mut snapshots = Vec::new();
         let items: Vec<_> = posts
             .collection(section)
             .map(|p| {
                 let body = if current_section.layout == Layout::Cards && !p.entry.protected {
-                    p.read(posts, None, None, None).map(|document| {
-                        snapshots.extend(document.snapshot);
-                        document.html
-                    })
+                    p.read(posts, None, None, None)
+                        .map(|document| document.html)
                 } else {
                     None
                 };
@@ -851,7 +887,7 @@ async fn collection(State(blog): App, headers: HeaderMap, uri: Uri) -> Response 
                     &format!("{} · {}", blog.config.site_title, current_section.heading), None)
             },
         )?;
-        Ok(crate::snapshot::html(page, snapshots))
+        Ok(Html(page).into_response())
     })
     .await
 }
