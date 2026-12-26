@@ -186,6 +186,7 @@
 | [B176](#b176) | [Vim에서 줄 번호로 이동](implementation/b176.md) | INN 읽기·편집 · [firstKey · move](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/vimEditor.ts), [buildCodeBlockDecorations](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/markdownEditor.ts), [inCodeFence](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/codeFences.ts) | [check_line_numbers · check_restart](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_vim.py), [코드 블록](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_code_blocks.py), [문서 서버](../src/tests.rs) |
 | [B177](#b177) | [INN Vim 읽기 커서](implementation/b177.md) | INN 읽기 본문·상태바 · [vimReader · renderedRow](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/vimReader.ts), [focusLoadedPreview · editFromCursor · exitEditMode](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte), [StatusBar](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/component/StatusBar.svelte) | [check_body · check_media · check_layout](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_vim_reader.py), [문서 서버](../src/tests.rs) |
 | [B178](#b178) | [INN Vim 범위 복사와 블록 선택](implementation/b178.md) | INN 읽기·편집 본문 · [keydown · put](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/vimReader.ts), [motionRange · visualPut](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/vimReadSelection.ts), [yankBlock · blockPut](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/vimBlock.ts), [selectionKey · applyEdit](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/vimEditorSelection.ts) | [단위 테스트](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/vim.test.mjs), [Vim 실측 비교](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_vim_selection.py), [문서 서버](../src/tests.rs) |
+| [B179](#b179) | [INN Vim 모드 스위치와 상태 표시](implementation/b179.md) | INN 하단 상태바 · [toggleVim](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/component/StatusBar.svelte), [applyVimSettings](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/vimSettings.ts), [apply](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/VimSettings.svelte), [setVim](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte) | [Windows 전환·저장·표시 검사](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_vim_switch.py), [문서 서버](../src/tests.rs) |
 
 ## B01
 
@@ -923,3 +924,7 @@ Vim을 켜면 읽기 화면에 블록 커서와 원문의 줄·열이 보입니�
 ## B178
 
 2행에서 `3` → `y` → `↓`를 누르면 2~5행이 복사됩니다. `v`, `Shift+V`, `Ctrl+V`로 글자·줄·직사각형을 선택한 뒤 `y`로 복사합니다. 읽기 화면에서 `p`나 `P`로 붙여넣으면 편집기가 열립니다. [범위와 붙여넣기 규칙](implementation/b178.md)
+
+## B179
+
+상태바의 **일반 모드** 스위치를 누르면 파란 **VIM** 옆에 `READ`, `INSERT` 등 현재 동작이 표시됩니다. 다시 누르면 일반 모드로 돌아갑니다. 톱니바퀴에서 정한 단축키 우선순위는 그대로 유지됩니다. [모드별 표시와 전환 방법](implementation/b179.md)
