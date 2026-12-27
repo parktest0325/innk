@@ -292,7 +292,7 @@ async fn innk_editor_workspace() {
     assert!(xml.contains("<link>https://example.org/blog/notes/guide/</link>"));
 }
 
-// B01–B188. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
+// B01–B189. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
 #[tokio::test]
 async fn documentation_preview() {
     let mut config = Config::load("docs/preview.toml").unwrap();
@@ -342,8 +342,8 @@ async fn documentation_preview() {
         }
         count += 1;
     }
-    assert!(count >= 188);
-    // B45–B188. The published guide must describe the same operations as the feature index.
+    assert!(count >= 189);
+    // B45–B189. The published guide must describe the same operations as the feature index.
     for (path, marker) in [
         ("/blog/b43/", "buildImageDecorations"),
         ("/blog/b45/", "remember_workspace"),
@@ -726,6 +726,12 @@ async fn documentation_preview() {
         ("/blog/b188/", "Snapshot::response"),
         ("/blog/b188/", "test_snapshot.py"),
         ("/blog/b188/", "/_inn/snapshot/"),
+        // B189. Folder sources, site-specific fields and the local display preference.
+        ("/blog/b189/", "FolderSpec"),
+        ("/blog/b189/", "folder_snapshot"),
+        ("/blog/b189/", "inn.tree.folderFiles"),
+        ("/blog/b189/", "windows_folders.py"),
+        ("/blog/b189/", "<img src=\"/images/"),
     ] {
         assert!(
             request(&app, path, None, 200).await.contains(marker),

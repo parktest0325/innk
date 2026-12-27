@@ -196,6 +196,7 @@
 | [B186](#b186) | [INN 탐색기에서 모든 섹션 설정하기](implementation/b186.md) | INN 연결 관리 → 사이트 → 탐색기 섹션 · [readSections · applySections](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/SettingsPopup.svelte), [inspect_explorer](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/workspace_service.rs), [folderSections · hugoSections · splitLayout](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/explorerSections.ts), [createContentTree](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/contentTree.ts) | [순서와 실제 경로](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/content-tree.test.mjs), [설정 저장과 재접속](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_explorer.py), [문서 응답](../src/tests.rs) |
 | [B187](#b187) | [실제 글 폴더와 공개 주소 분리](implementation/b187.md) | `content/blog/` · `content/projects/` · `content/archive/` · [Sections::for_path · article](../src/sections.rs), [Catalog::scan · parse](../src/posts.rs), [collection](../src/web.rs), [INN의 InnkEngine::route](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/profile/innk.rs), [folderSections](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/explorerSections.ts) | [폴더별 주소·이전 주소 차단·공개 범위](../src/tests/content_sections/paths.rs), [파일과 방문 기록](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/workspace.rs), [Windows 로컬·SSH](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_section_paths.py), [문서 미리보기](../src/tests.rs) |
 | [B188](#b188) | [Wayback 보관본을 새 탭에서 열기](implementation/b188.md) | `GET /_inn/snapshot/{key}` · [markdown](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/wayback/main.py), [render · links_snapshot](../src/markdown.rs), [snapshot · attachment](../src/web.rs), [Post::snapshot](../src/posts.rs), [Snapshot::open · response](../src/snapshot.rs), [file_ticket · renew_file](../src/login.rs) | [브라우저 테스트](../tools/test_snapshot.py), [권한과 스트리밍](../src/tests/wayback.rs), [공유 취소와 문서](../src/tests.rs), [INN 실행](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_wayback.py) |
+| [B189](#b189) | [INN에서 폴더 파일 열기와 속성 편집](implementation/b189.md) | `content/**/_index.md` · [FolderSpec · BlogEngine](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/profile.rs), [folder_snapshot · save_folder · update_policy](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/folders.rs), [createContentTree · refreshFolder](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/contentTree.ts) | [Windows](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_folders.py), [작업공간](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/workspace.rs), [SSH](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/loopback_agent.py), [문서](../src/tests.rs) |
 
 ## B01
 
@@ -522,7 +523,7 @@ Windows에서 `npm run build:debug`로 만든 `src-tauri/target/standalone-debug
 
 ## B77
 
-INN 왼쪽 탐색기에서 폴더 이름이나 아이콘을 누르면 선택한 폴더가 펼쳐집니다. 선택한 폴더를 다시 누르면 현재 글을 유지한 채 접습니다. 등록된 Hugo 섹션을 처음 선택할 때는 `_index.md`가 있으면 함께 엽니다. 왼쪽 화살표로 글을 바꾸지 않고 접고 펼칠 수 있습니다.
+INN 왼쪽 탐색기에서 폴더 이름이나 아이콘을 누르면 선택한 폴더가 펼쳐집니다. 선택한 폴더를 다시 누르면 현재 글을 유지한 채 접습니다. 등록된 Hugo 섹션을 처음 선택할 때는 [폴더 파일 표시](implementation/b189.md)가 켜져 있고 `_index.md`가 있으면 함께 엽니다. 왼쪽 화살표로 글을 바꾸지 않고 접고 펼칠 수 있습니다.
 
 ## B78
 
@@ -892,7 +893,7 @@ INN의 [글 속성에서 고정](implementation/b166.md)을 켜거나 끄면 `pi
 
 ## B168
 
-폴더 메뉴를 사용하는 innk 사이트에서는 [INN 블로그 탐색기](implementation/b168.md)도 형제 폴더를 `weight`, 표시 이름, 실제 경로 순으로 정렬합니다. 속성 저장 후에는 해당 단계만 다시 읽습니다. 비공개와 초안 폴더도 계속 관리할 수 있습니다.
+폴더 메뉴를 사용하는 innk 사이트에서는 [INN 블로그 탐색기](implementation/b168.md)도 형제 폴더를 `weight`, 표시 이름, 실제 경로 순으로 정렬합니다. 순서를 바꾸면 해당 단계의 목록을 갱신하고 처음 설정 파일을 만들면 그 폴더에도 새 행을 표시합니다. 비공개와 초안 폴더도 계속 관리할 수 있습니다.
 
 ## B169
 
@@ -973,3 +974,7 @@ INN에서 **연결 관리 → 수정 → 사이트 → 탐색기 섹션**을 열
 ## B188
 
 Wayback 글의 **보관본 열기**를 누르면 저장 당시의 페이지가 새 탭에 표시됩니다. 기존 글도 사용할 수 있습니다. 서버는 클릭할 때 글의 권한을 확인하고 HTML을 전송합니다. [사용법과 검증](implementation/b188.md)
+
+## B189
+
+Hugo와 innk의 탐색기에 `_index.md`를 표시합니다. 파일을 누르면 원문 탭을, 폴더를 우클릭하면 해당 영역에 맞는 속성 창을 열 수 있습니다. 섹션 제목의 **폴더 설정 파일 표시**는 이 기기에서 모든 연결에 적용됩니다. [프로그램별 동작과 저장 검증](implementation/b189.md)
