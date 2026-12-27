@@ -19,6 +19,7 @@ base_url = "http://127.0.0.1:8080" # RSS, 사이트맵, 대표 주소, 공유 �
 # B189·B190. INN에서 폴더 설정 파일 표시를 끄면 자동 열기도 꺼집니다. 이 기기에만 저장되며 서버 설정은 필요 없습니다.
 # B168. 폴더 메뉴를 쓰는 테마에서는 INN 탐색기도 _index.md의 weight와 표시 이름으로 정렬합니다.
 # B191. _memo 같은 폴더도 일반 폴더입니다. 공개 범위는 폴더의 _index.md 또는 글의 visibility로 정합니다.
+# B192. INN 폴더 속성의 글 개수는 저장된 파일에서 읽습니다. 별도 서버 설정은 없습니다.
 content_dir = "content"
 # B188. Wayback의 index.md와 snapshot.html은 같은 폴더에 둡니다.
 # 글의 [보관본 열기](./snapshot.html)를 누르면 innk가 권한을 확인하고 새 탭에 표시합니다.
