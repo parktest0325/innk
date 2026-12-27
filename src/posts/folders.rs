@@ -5,6 +5,18 @@ use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, fs, path::Path};
 
+pub(crate) const FILENAME: &str = "_index.md";
+
+// B191. The catalog and file watcher agree on traversal. Folder settings
+// are processed separately, and underscore-prefixed files remain ignored.
+pub(crate) fn content_entry(name: &str, directory: bool) -> bool {
+    !name.starts_with('.')
+        && (!name.starts_with('_')
+            || (directory
+                && !name.eq_ignore_ascii_case(FILENAME)
+                && !name.to_ascii_lowercase().ends_with(".assets")))
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Settings {

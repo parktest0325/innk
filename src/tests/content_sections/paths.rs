@@ -430,6 +430,159 @@ async fn b187_two_archives_share_no_files_and_old_addresses_are_access_checked()
     }
 }
 
+// B191. Only directory components gained the underscore prefix. Verify both
+// published content and policy changes against an already warm catalog.
+#[tokio::test]
+async fn b191_underscore_folders_follow_the_same_policy_and_reload_rules() {
+    let root = tempfile::tempdir().unwrap();
+    let dir = root.path();
+    for path in [
+        "blog/_notes/_scratch.md",
+        "blog/_notes/.hidden/post.md",
+        "blog/_notes/_cache.assets/ignored.md",
+        "blog/_notes/__deep/_index-copy.md",
+        "blog/_notes/__deep/.hidden.md",
+    ] {
+        write(
+            dir,
+            path,
+            "title: IgnoredFile\nvisibility: public",
+            "IgnoredBody",
+        );
+    }
+    let app = site(dir, Path::new("themes/sidewalk"), THREE);
+    let url = "/blog/_notes/__deep/page/";
+    let locked = "/blog/_notes/__deep/locked/";
+    request(&app, url, None, 404).await;
+    write(
+        dir,
+        "blog/_notes/_index.md",
+        "title: NamedFolder\nweight: -3",
+        "",
+    );
+    write(
+        dir,
+        "blog/_notes/__deep/page.md",
+        "title: NestedEntry\nvisibility: public",
+        "VisibleBody",
+    );
+    write(
+        dir,
+        "blog/_notes/__deep/locked.md",
+        "title: LockedEntry\nvisibility: public\nprotected: true",
+        "LockedBody",
+    );
+    let list = request(&app, "/blog/", None, 200).await;
+    assert!(list.contains("NamedFolder") && list.contains(url));
+    for path in ["/blog/?q=Nested", "/rss.xml", "/sitemap.xml"] {
+        let data = request(&app, path, None, 200).await;
+        assert!(data.contains(url), "{path}");
+        absent(&data, &["IgnoredFile", "IgnoredBody", "LockedBody"]);
+    }
+    let file = dir.join("blog/_notes/__deep/page.md");
+    let first = fs::read_to_string(&file).unwrap();
+    assert!(first.contains("id: "));
+    fs::write(&file, first.replace("VisibleBody", "EditedNestedBody")).unwrap();
+    assert!(
+        request(&app, url, None, 200)
+            .await
+            .contains("EditedNestedBody")
+    );
+    for path in [
+        "/blog/_notes/_scratch/",
+        "/blog/_notes/_index/",
+        "/blog/_notes/__deep/_index-copy/",
+        "/blog/_notes/.hidden/post/",
+    ] {
+        request(&app, path, None, 404).await;
+    }
+    assert!(
+        !fs::read_to_string(dir.join("blog/_notes/_scratch.md"))
+            .unwrap()
+            .contains("id: ")
+    );
+    assert_eq!(
+        posts::Catalog::check(dir, true, &config(THREE).unwrap().sections).unwrap(),
+        2
+    );
+    for scope in ["private", "draft", "public"] {
+        write(
+            dir,
+            "blog/_notes/_index.md",
+            &format!("title: NamedFolder\nvisibility: {scope}"),
+            "",
+        );
+        for path in ["/", "/blog/", "/blog/?q=Nested", "/rss.xml", "/sitemap.xml"] {
+            let data = request(&app, path, None, 200).await;
+            absent(&data, &["IgnoredFile", "IgnoredBody", "LockedBody"]);
+            if scope == "public" {
+                if path != "/" {
+                    assert!(data.contains(url), "{path}");
+                }
+            } else {
+                absent(
+                    &data,
+                    &["NamedFolder", "NestedEntry", "LockedEntry", url, locked],
+                );
+            }
+        }
+        let draft = scope == "draft";
+        let page = request(&app, url, None, if draft { 404 } else { 200 }).await;
+        assert_eq!(page.contains("EditedNestedBody"), !draft);
+        if scope == "private" {
+            assert!(page.contains("noindex"));
+        }
+        for (pw, normal) in [(None, 200), (Some("bad"), 403), (Some("P@ssw0rd"), 200)] {
+            let response = request(&app, locked, pw, if draft { 404 } else { normal }).await;
+            assert_eq!(
+                response.contains("LockedBody"),
+                !draft && pw == Some("P@ssw0rd")
+            );
+        }
+    }
+    fs::remove_file(file).unwrap();
+    request(&app, url, None, 404).await;
+    absent(
+        &request(&app, "/rss.xml", None, 200).await,
+        &[url, "NestedEntry"],
+    );
+}
+
+#[tokio::test]
+async fn b191_underscore_section_root_subpath_and_default_blog() {
+    let root = tempfile::tempdir().unwrap();
+    let dir = root.path();
+    write(
+        dir,
+        "_work/_one/index.md",
+        "title: Bundle\nvisibility: public",
+        "NestedBundle",
+    );
+    write(
+        dir,
+        "_work/_two/story.md",
+        "title: Story\nvisibility: public",
+        "SecondBody",
+    );
+    let app = site(dir, Path::new("themes/default"), "");
+    assert!(
+        request(&app, "/blog/_work/_one/", None, 200)
+            .await
+            .contains("NestedBundle")
+    );
+    let menu = r#"sections=[{id="blog", label="Blog", folder="_work", paths=[
+        {folder="_two",url="/blog/notes/"}
+    ]}]"#;
+    let app = site(dir, Path::new("themes/default"), menu);
+    for (url, body) in [
+        ("/blog/_one/", "NestedBundle"),
+        ("/blog/notes/story/", "SecondBody"),
+    ] {
+        assert!(request(&app, url, None, 200).await.contains(body));
+    }
+    request(&app, "/blog/_work/_one/", None, 404).await;
+}
+
 #[test]
 fn b187_reject_unsafe_ambiguous_or_unassigned_content() {
     for bad in [
@@ -437,7 +590,9 @@ fn b187_reject_unsafe_ambiguous_or_unassigned_content() {
         "folder='../escape'",
         "folder='foo//bar'",
         "folder='Test.assets'",
-        "folder='__hidden'",
+        "folder='.hidden'",
+        "folder='team/_index.md'",
+        "folder='_archive.assets'",
         "url='/guestbook/hi/'",
         "url='//example.org/'",
         "url='/a/b'",

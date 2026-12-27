@@ -1,5 +1,9 @@
 //! [B17 로컬 핫리로드](../docs/features.md#b17)
-use crate::{Config, posts::Catalog, theme::Theme};
+use crate::{
+    Config,
+    posts::{Catalog, folders},
+    theme::Theme,
+};
 use anyhow::{Result, ensure};
 use axum::{
     Router,
@@ -74,12 +78,16 @@ fn scan(dir: &Path, content: bool, files: &mut Files, nested: bool) -> Result<()
             continue;
         };
         let kind = item.file_type()?;
-        // B161. Watch folder settings, but never enter hidden directories.
-        if content && name == "_index.md" {
-            files.insert(path.into_os_string(), Stamp::read(&item.metadata()?)?);
-            continue;
-        }
-        if name.starts_with('.') || content && name.starts_with('_') {
+        // B161/B191. Invalid folder settings must also invalidate the catalog.
+        if content {
+            if name == folders::FILENAME {
+                files.insert(path.into_os_string(), Stamp::read(&item.metadata()?)?);
+                continue;
+            }
+            if !folders::content_entry(name, kind.is_dir()) {
+                continue;
+            }
+        } else if name.starts_with('.') {
             continue;
         }
         if kind.is_dir() && (content || nested || matches!(name, "assets" | "templates")) {
@@ -137,7 +145,7 @@ impl CatalogCache {
                 .ancestors()
                 .take_while(|dir| dir.starts_with(root))
                 .map(|dir| {
-                    let path = dir.join("_index.md");
+                    let path = dir.join(folders::FILENAME);
                     let stamp = files.get(path.as_os_str()).cloned();
                     (path, stamp)
                 })

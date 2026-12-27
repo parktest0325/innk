@@ -146,7 +146,7 @@ fn valid_folder(path: &str) -> bool {
     path.split('/').all(|part| {
         !part.is_empty()
             && part.trim() == part
-            && !part.starts_with(['.', '_'])
+            && crate::posts::folders::content_entry(part, true)
             && !part.ends_with('.')
             && !part.to_ascii_lowercase().ends_with(".assets")
             && !part

@@ -420,7 +420,7 @@ impl Catalog {
         parent: Visibility,
     ) -> Result<()> {
         // B161, B162. Read the policy before any children, regardless of directory iteration order.
-        let file = dir.join("_index.md");
+        let file = dir.join(folders::FILENAME);
         let inherited = match folders::read(&file) {
             Ok(Some(policy)) => {
                 let visibility = parent.max(policy.visibility);
@@ -450,7 +450,7 @@ impl Catalog {
             let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
                 continue;
             };
-            if name.starts_with(['.', '_']) {
+            if !folders::content_entry(name, kind.is_dir()) {
                 continue;
             }
             if kind.is_dir() {
