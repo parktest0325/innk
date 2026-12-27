@@ -205,6 +205,7 @@
 | [B195](#b195) | [INN 하단 저장 상태와 자동저장 간격](implementation/b195.md) | `~/.inn_config.json` · `INN.local.client.json` · [StatusBar](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/component/StatusBar.svelte) · [apply](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/AutoSaveSettings.svelte) · [rescheduleAutoSave](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte) · [ClientConfig::save_settings](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/types/config/client_config.rs) | [설정 파일](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/types/config/client_config.rs) · [타이머·재시작](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_autosave.py) |
 | [B196](#b196) | [INN 탭별 편집 상태와 자동저장](implementation/b196.md) | `content/…/글.md` · [DocumentTab](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/stores.ts) · [switchToFile·autoSaveBatch·persist](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte) · [TabDocument.change·save](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/tabDocument.ts) · [write·saveFolder](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/contentTree.ts) | [변경분·경로](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/content-tree.test.mjs) · [실제 탭](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_tab_saves.py) · [SSH](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_tabs.py) |
 | [B197](#b197) | [INN 닫을 때 자동 저장](implementation/b197.md) | `~/.inn_config.json` · `INN.local.client.json` · [apply](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/AutoSaveSettings.svelte) · [ClientConfig::save_settings_at](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/types/config/client_config.rs) · [confirmLeave·closeChanges](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte) · [allowLeave](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/App.svelte) · [closeTab](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/topbar/TabBar.svelte) | [설정 파일](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/types/config/client_config.rs) · [탭·연결·종료](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_tab_saves.py) · [취소·충돌](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_dialogs.py) |
+| [B198](#b198) | [INN Windows 디버그 런처와 버전 정리](implementation/b198.md) | [build:debug](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tools/build-debug.mjs) · [lock_build·publish·prune](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tools/debug-app/src/bin/inn-debug-build.rs) · [current_app](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tools/debug-app/src/lib.rs) · [launch](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tools/debug-app/src/bin/inn-debug-launcher.rs) | [빌드 실패·잠금·보존](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tools/debug-app/src/bin/inn-debug-build.rs) · [실행 중 재빌드](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_debug_launcher.py) · [아이콘](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_icons.py) · [문서 미리보기](../src/tests.rs) |
 
 ## B01
 
@@ -527,7 +528,7 @@ INN의 방문 통계 지도에서 저장된 도시 좌표와 서버의 외부 IP
 
 ## B76
 
-Windows에서 `npm run build:debug`로 만든 `src-tauri/target/standalone-debug/im_not_notion.exe`는 개발 서버 없이 열립니다. `cargo test`를 실행해도 이 경로는 유지됩니다. 디버그 로고 오른쪽 아래에는 예전 폴더의 빨간 몬스터가 표시됩니다. 실행 파일과 창에 같은 배지를 사용합니다. 릴리스 빌드는 파일명을 `INN.local.exe`로 바꿔도 기존 흑백 아이콘을 유지합니다.
+Windows에서 `npm run build:debug`로 만든 `src-tauri/target/standalone-debug/im_not_notion.exe`는 개발 서버 없이 열립니다. `cargo test`를 실행해도 이 경로는 유지됩니다. [실행 중 다시 빌드](#b198)해도 같은 바로가기를 사용합니다. 디버그 로고 오른쪽 아래에는 예전 폴더의 빨간 몬스터가 표시됩니다. 실행 파일과 창에 같은 배지를 사용합니다. 릴리스 빌드는 파일명을 `INN.local.exe`로 바꿔도 기존 흑백 아이콘을 유지합니다.
 
 ## B77
 
@@ -1018,3 +1019,7 @@ INN의 폴더 속성에서 하위 폴더 수, 글 파일 수와 공개·비공�
 ## B197
 
 하단 자동저장 설정의 **닫을 때 자동 저장** 하나로 탭 닫기, 연결 변경, 앱 종료에 적용합니다. `save_on_exit`의 기본값은 `false`입니다. 이때 여러 탭이 바뀌었다면 경로를 한 번에 확인합니다. [닫기 처리와 예외](implementation/b197.md)
+
+## B198
+
+Windows에서 `npm run build:debug`는 앱을 켜 둔 채로 실행할 수 있습니다. `src-tauri/target/standalone-debug/im_not_notion.exe`는 같은 폴더의 `current.txt`가 가리키는 앱을 엽니다. 현재 버전과 직전 버전을 보관하고, 더 오래된 버전이 사용 중이면 종료 후 다음 빌드에서 정리합니다. [런처와 버전별 실행 파일](implementation/b198.md)

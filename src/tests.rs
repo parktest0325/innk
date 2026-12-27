@@ -292,7 +292,7 @@ async fn innk_editor_workspace() {
     assert!(xml.contains("<link>https://example.org/blog/notes/guide/</link>"));
 }
 
-// B01–B197. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
+// B01–B198. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
 #[tokio::test]
 async fn documentation_preview() {
     let mut config = Config::load("docs/preview.toml").unwrap();
@@ -342,8 +342,8 @@ async fn documentation_preview() {
         }
         count += 1;
     }
-    assert!(count >= 197);
-    // B45–B197. The published guide must describe the same operations as the feature index.
+    assert!(count >= 198);
+    // B45–B198. The published guide must describe the same operations as the feature index.
     for (path, marker) in [
         ("/blog/b43/", "buildImageDecorations"),
         ("/blog/b45/", "remember_workspace"),
@@ -774,6 +774,11 @@ async fn documentation_preview() {
         ("/blog/b197/", "closeChanges"),
         ("/blog/b197/", "windows_tab_saves.py"),
         ("/blog/b197/", "<img src=\"/images/"),
+        // B198. A fixed shortcut launches a separately published embedded Windows build.
+        ("/blog/b198/", "standalone-debug/im_not_notion.exe"),
+        ("/blog/b198/", "current.txt"),
+        ("/blog/b198/", "payloads/"),
+        ("/blog/b198/", "windows_debug_launcher.py"),
     ] {
         assert!(
             request(&app, path, None, 200).await.contains(marker),
