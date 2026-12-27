@@ -16,7 +16,7 @@ base_url = "http://127.0.0.1:8080" # RSS, 사이트맵, 대표 주소, 공유 �
 # B161·B162. content/폴더/_index.md의 visibility는 하위 글 전체에 적용됩니다.
 # 폴더별 title과 weight로 목록을 만들려면 테마의 theme.toml에서 folder_navigation = true로 설정하세요.
 # B167. Sidewalk는 theme.toml의 category_default_open = false로 현재 경로만 펼칩니다.
-# B189. INN의 폴더 설정 파일 표시 여부는 이 기기에서만 저장합니다. 서버 설정은 필요 없습니다.
+# B189·B190. INN에서 폴더 설정 파일 표시를 끄면 자동 열기도 꺼집니다. 이 기기에만 저장되며 서버 설정은 필요 없습니다.
 # B168. 폴더 메뉴를 쓰는 테마에서는 INN 탐색기도 _index.md의 weight와 표시 이름으로 정렬합니다.
 content_dir = "content"
 # B188. Wayback의 index.md와 snapshot.html은 같은 폴더에 둡니다.

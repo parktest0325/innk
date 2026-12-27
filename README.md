@@ -125,7 +125,7 @@ series_order: 1
 
 [Sidewalk](themes/sidewalk/theme.toml)는 [폴더 메뉴](docs/implementation/b167.md)를 처음에 접고 현재 글이나 선택한 폴더의 경로만 펼칩니다. 하위 폴더가 있는 항목에서 폴더 그림을 누르면 접거나 펼치고, 이름을 누르면 글 목록을 엽니다. 기본 테마에서도 `theme.toml`에 `folder_navigation = true`를 설정하면 폴더 단위로 탐색할 수 있습니다.
 
-INN 탐색기에서 **폴더 우클릭 → [폴더 속성](docs/implementation/b163.md)**으로 저장할 수 있습니다. 폴더 메뉴를 쓰는 사이트에서는 [INN의 블로그 폴더 순서](docs/implementation/b168.md)도 메뉴와 같습니다. 순서나 표시 이름을 저장하면 해당 단계의 탐색기 목록이 바로 갱신됩니다. Hugo와 innk에서 [폴더 파일 원문](docs/implementation/b189.md)을 탭으로 열 수 있습니다. **섹션 제목 우클릭 → 폴더 설정 파일 표시**로 이 기기에서만 숨길 수 있습니다. innk 폴더 원문은 직접 저장할 때만 반영합니다. `content/os/_index.md`의 예시는 다음과 같습니다. `index.md`는 기존대로 글입니다.
+INN 탐색기에서 **폴더 우클릭 → [폴더 속성](docs/implementation/b163.md)**으로 저장할 수 있습니다. 폴더 메뉴를 쓰는 사이트에서는 [INN의 블로그 폴더 순서](docs/implementation/b168.md)도 메뉴와 같습니다. 순서나 표시 이름을 저장하면 해당 단계의 탐색기 목록이 바로 갱신됩니다. Hugo와 innk 모두 [폴더 → 일반 글 → 폴더 파일](docs/implementation/b190.md) 순으로 표시합니다. 폴더 이름을 누르면 해당 폴더의 [`_index.md` 원문](docs/implementation/b189.md)이 탭으로 열립니다. 왼쪽 화살표로는 목록만 접고 펼칠 수 있습니다. **섹션 제목 우클릭 → 폴더 설정 파일 표시**를 끄면 이 기기에서 파일 표시와 자동 열기가 함께 꺼집니다. innk 폴더 원문은 직접 저장할 때만 반영합니다. `content/os/_index.md`의 예시는 다음과 같습니다. `index.md`는 기존대로 글입니다.
 
 ```yaml
 ---

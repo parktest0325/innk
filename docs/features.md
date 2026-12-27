@@ -197,6 +197,7 @@
 | [B187](#b187) | [실제 글 폴더와 공개 주소 분리](implementation/b187.md) | `content/blog/` · `content/projects/` · `content/archive/` · [Sections::for_path · article](../src/sections.rs), [Catalog::scan · parse](../src/posts.rs), [collection](../src/web.rs), [INN의 InnkEngine::route](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/profile/innk.rs), [folderSections](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/explorerSections.ts) | [폴더별 주소·이전 주소 차단·공개 범위](../src/tests/content_sections/paths.rs), [파일과 방문 기록](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/workspace.rs), [Windows 로컬·SSH](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_section_paths.py), [문서 미리보기](../src/tests.rs) |
 | [B188](#b188) | [Wayback 보관본을 새 탭에서 열기](implementation/b188.md) | `GET /_inn/snapshot/{key}` · [markdown](https://git.dongkim.dev/blog/im-not-notion-plugins/-/blob/main/wayback/main.py), [render · links_snapshot](../src/markdown.rs), [snapshot · attachment](../src/web.rs), [Post::snapshot](../src/posts.rs), [Snapshot::open · response](../src/snapshot.rs), [file_ticket · renew_file](../src/login.rs) | [브라우저 테스트](../tools/test_snapshot.py), [권한과 스트리밍](../src/tests/wayback.rs), [공유 취소와 문서](../src/tests.rs), [INN 실행](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_wayback.py) |
 | [B189](#b189) | [INN에서 폴더 파일 열기와 속성 편집](implementation/b189.md) | `content/**/_index.md` · [FolderSpec · BlogEngine](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/profile.rs), [folder_snapshot · save_folder · update_policy](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/folders.rs), [createContentTree · refreshFolder](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/contentTree.ts) | [Windows](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_folders.py), [작업공간](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/workspace.rs), [SSH](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/loopback_agent.py), [문서](../src/tests.rs) |
+| [B190](#b190) | [INN 폴더를 선택해 원문 열기와 목록 정렬](implementation/b190.md) | `content/**/_index.md` · [ExplorerGroup::of · Workspace::entries](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/mod.rs), [build_file_tree · sort_tree](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/file_service.rs), [selectNode · refreshList](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/contentTree.ts), [onFileClick](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/TreeNode.svelte) | [정렬](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/workspace.rs), [지연 응답](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/content-tree.test.mjs), [Windows](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_folders.py), [SSH](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_agent.py), [문서](../src/tests.rs) |
 
 ## B01
 
@@ -523,7 +524,7 @@ Windows에서 `npm run build:debug`로 만든 `src-tauri/target/standalone-debug
 
 ## B77
 
-INN 왼쪽 탐색기에서 폴더 이름이나 아이콘을 누르면 선택한 폴더가 펼쳐집니다. 선택한 폴더를 다시 누르면 현재 글을 유지한 채 접습니다. 등록된 Hugo 섹션을 처음 선택할 때는 [폴더 파일 표시](implementation/b189.md)가 켜져 있고 `_index.md`가 있으면 함께 엽니다. 왼쪽 화살표로 글을 바꾸지 않고 접고 펼칠 수 있습니다.
+INN 왼쪽 탐색기에서 폴더 이름이나 아이콘을 누르면 선택한 폴더가 펼쳐집니다. 선택한 폴더를 다시 누르면 현재 글을 유지한 채 접습니다. Hugo와 innk에서 [폴더 파일 표시](implementation/b189.md)가 켜져 있고 해당 폴더에 `_index.md`가 있으면 [원문 탭](implementation/b190.md)도 엽니다. 왼쪽 화살표로 글을 바꾸지 않고 접고 펼칠 수 있습니다.
 
 ## B78
 
@@ -978,3 +979,7 @@ Wayback 글의 **보관본 열기**를 누르면 저장 당시의 페이지가 �
 ## B189
 
 Hugo와 innk의 탐색기에 `_index.md`를 표시합니다. 파일을 누르면 원문 탭을, 폴더를 우클릭하면 해당 영역에 맞는 속성 창을 열 수 있습니다. 섹션 제목의 **폴더 설정 파일 표시**는 이 기기에서 모든 연결에 적용됩니다. [프로그램별 동작과 저장 검증](implementation/b189.md)
+
+## B190
+
+INN은 하위 폴더 → 일반 글 → 폴더 파일 순으로 표시합니다. Hugo와 innk에서 폴더 이름이나 아이콘을 누르면 해당 폴더의 `_index.md`가 열립니다. 왼쪽 화살표로는 탭을 바꾸지 않고 목록만 접고 펼칩니다. [정렬과 폴더 선택 동작](implementation/b190.md)
