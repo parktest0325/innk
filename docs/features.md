@@ -202,7 +202,9 @@
 | [B192](#b192) | [INN 폴더와 글 파일의 공개 범위별 개수](implementation/b192.md) | `content/…/` · [FolderSummary](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/FolderSummary.svelte) · [workspace_folder_stats](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/commands/workspace_command.rs) · [FolderStats::count](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/folder_stats.rs) · [Scan::step](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/inn-agent/src/inventory.rs) | [집계](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/folder_stats.rs) · [화면](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_folder_stats.py) · [원격](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/loopback_agent.py) |
 | [B193](#b193) | [INN 새 글의 폴더 경로와 선택 제목](implementation/b193.md) | `content/…/글.md` · [PathDialog.promptPath·submit](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/PathDialog.svelte) · [FolderPrefix](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/FolderPrefix.svelte) · [newPost](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/newPost.ts) · [Workspace::create](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/mod.rs) | [조합](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/content-tree.test.mjs) · [창과 저장](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_new_post.py) · [영역](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_sections.py) |
 | [B194](#b194) | [INN 새 폴더의 _index.md 자동 생성](implementation/b194.md) | `content/…/_index.md` · [create_directory](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/entries.rs) · [initialize_folder·publish_folder](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/folders.rs) · [Sections::create](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/tree_service.rs) | [로컬](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/workspace.rs) · [SFTP](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/loopback_sftp.py) · [화면](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_section_paths.py) |
-| [B195](#b195) | [INN 하단 저장 상태와 자동저장 간격](implementation/b195.md) | `~/.inn_config.json` · `INN.local.client.json` · [StatusBar](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/component/StatusBar.svelte) · [apply](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/AutoSaveSettings.svelte) · [rescheduleAutoSave](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte) · [ClientConfig::autosave_seconds](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/types/config/client_config.rs) | [설정 파일](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/types/config/client_config.rs) · [타이머·재시작](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_autosave.py) |
+| [B195](#b195) | [INN 하단 저장 상태와 자동저장 간격](implementation/b195.md) | `~/.inn_config.json` · `INN.local.client.json` · [StatusBar](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/component/StatusBar.svelte) · [apply](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/AutoSaveSettings.svelte) · [rescheduleAutoSave](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte) · [ClientConfig::save_settings](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/types/config/client_config.rs) | [설정 파일](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/types/config/client_config.rs) · [타이머·재시작](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_autosave.py) |
+| [B196](#b196) | [INN 탭별 편집 상태와 자동저장](implementation/b196.md) | `content/…/글.md` · [DocumentTab](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/stores.ts) · [switchToFile·autoSaveBatch·persist](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte) · [TabDocument.change·save](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/tabDocument.ts) · [write·saveFolder](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/contentTree.ts) | [변경분·경로](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/content-tree.test.mjs) · [실제 탭](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_tab_saves.py) · [SSH](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_tabs.py) |
+| [B197](#b197) | [INN 닫을 때 자동 저장](implementation/b197.md) | `~/.inn_config.json` · `INN.local.client.json` · [apply](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/AutoSaveSettings.svelte) · [ClientConfig::save_settings_at](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/types/config/client_config.rs) · [confirmLeave·closeChanges](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte) · [allowLeave](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/App.svelte) · [closeTab](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/topbar/TabBar.svelte) | [설정 파일](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/types/config/client_config.rs) · [탭·연결·종료](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_tab_saves.py) · [취소·충돌](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_dialogs.py) |
 
 ## B01
 
@@ -481,7 +483,7 @@ INN에서 글을 열면 오른쪽에 전체 글의 축소판과 현재 화면 �
 
 ## B65
 
-저장·삭제와 도구 창은 편집기 테마, 제목 표시줄, 버튼과 키보드 동작을 공유합니다. 파일을 바꾸거나 탭·연결·앱을 닫기 전에 저장 여부를 물을 때 자동 저장을 멈춥니다. 삭제는 대상 경로를 보여주고 처음에 취소 버튼을 선택합니다. 저장 충돌 시 편집본을 유지합니다.
+저장·삭제와 도구 창은 편집기 테마, 제목 표시줄, 버튼과 키보드 동작을 공유합니다. 글을 바꾸면 [탭별 편집 상태](#b196)가 유지됩니다. 닫기 전에 저장 여부를 물을 때는 자동저장을 멈춥니다. 삭제는 대상 경로를 보여주고 처음에 취소 버튼을 선택합니다. 저장 충돌 시 편집본을 유지합니다.
 
 ## B66
 
@@ -927,7 +929,7 @@ Vim 설정창에서 키 조합을 누르거나 기능을 검색한 뒤 INN과 Vi
 
 ## B175
 
-`Ctrl+W`로 활성 글 또는 도구 탭을 닫습니다. 미저장 글은 저장 여부를 묻고, 닫은 글은 `Ctrl+Shift+T`로 다시 엽니다. [닫기와 복원](implementation/b175.md)
+`Ctrl+W`로 활성 글 또는 도구 탭을 닫습니다. 미저장 글에는 [닫을 때 자동 저장](#b197) 설정을 적용하고, 닫은 글은 `Ctrl+Shift+T`로 다시 엽니다. [닫기와 복원](implementation/b175.md)
 
 ## B176
 
@@ -1008,3 +1010,11 @@ INN의 폴더 속성에서 하위 폴더 수, 글 파일 수와 공개·비공�
 ## B195
 
 글 하단의 **저장됨**이나 **변경 사항 있음**을 눌러 자동저장 간격을 1~3600초로 지정합니다. 기본은 5초입니다. 이 PC의 INN 설정 파일에 저장하며 연결을 바꾸거나 앱을 다시 시작해도 유지됩니다. [저장 위치와 타이머](implementation/b195.md)
+
+## B196
+
+다른 글을 열어도 편집 중인 글과 커서, 스크롤, 실행 취소 기록을 탭마다 유지합니다. 타이머 한 개가 열린 글에서 수정된 내용만 순서대로 저장합니다. [탭 전환과 변경분 처리](implementation/b196.md)
+
+## B197
+
+하단 자동저장 설정의 **닫을 때 자동 저장** 하나로 탭 닫기, 연결 변경, 앱 종료에 적용합니다. `save_on_exit`의 기본값은 `false`입니다. 이때 여러 탭이 바뀌었다면 경로를 한 번에 확인합니다. [닫기 처리와 예외](implementation/b197.md)

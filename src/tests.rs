@@ -292,7 +292,7 @@ async fn innk_editor_workspace() {
     assert!(xml.contains("<link>https://example.org/blog/notes/guide/</link>"));
 }
 
-// B01–B195. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
+// B01–B197. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
 #[tokio::test]
 async fn documentation_preview() {
     let mut config = Config::load("docs/preview.toml").unwrap();
@@ -342,8 +342,8 @@ async fn documentation_preview() {
         }
         count += 1;
     }
-    assert!(count >= 195);
-    // B45–B195. The published guide must describe the same operations as the feature index.
+    assert!(count >= 197);
+    // B45–B197. The published guide must describe the same operations as the feature index.
     for (path, marker) in [
         ("/blog/b43/", "buildImageDecorations"),
         ("/blog/b45/", "remember_workspace"),
@@ -763,6 +763,17 @@ async fn documentation_preview() {
         ("/blog/b195/", "rescheduleAutoSave"),
         ("/blog/b195/", "windows_autosave.py"),
         ("/blog/b195/", "<img src=\"/images/"),
+        // B196. A switch preserves the buffer, including unsaved background changes.
+        ("/blog/b196/", "TabDocument.change"),
+        ("/blog/b196/", "autoSaveBatch"),
+        ("/blog/b196/", "windows_tab_saves.py"),
+        ("/blog/b196/", "<img src=\"/images/"),
+        // B197. One local setting for closing a tab, a workspace or the app.
+        ("/blog/b197/", "save_on_exit"),
+        ("/blog/b197/", "confirmLeave(path)"),
+        ("/blog/b197/", "closeChanges"),
+        ("/blog/b197/", "windows_tab_saves.py"),
+        ("/blog/b197/", "<img src=\"/images/"),
     ] {
         assert!(
             request(&app, path, None, 200).await.contains(marker),
