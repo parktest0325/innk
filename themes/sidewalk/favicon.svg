@@ -1,5 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
-<rect width="40" height="40" fill="#0b0f14" rx="7"/>
-<path d="m7 9 11 11L7 31m14 0h13" stroke="#ff4978" fill="none" stroke-width="5"/>
-<path d="m5 7 11 11L5 29m14 0h13" stroke="#58fcd0" fill="none" stroke-width="5"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <!-- B199. Align the resting INN mark to whole pixels at tab size. -->
+  <rect width="16" height="16" fill="#0b0f14" rx="3"/>
+  <path transform="translate(2 4)" fill="#65f8d0" fill-rule="evenodd" shape-rendering="crispEdges"
+        d="M2 0h1v1H2zM8 0h1v1H8zM3 1h1v1h3V1h1v1h1v1h1v1h1v3h-1V5H9v2H8V6H3v1H2V5H1v2H0V4h1V3h1V2h1zM3 3h1v1H3zM7 3h1v1H7zM3 7h2v1H3zM6 7h2v1H6z"/>
 </svg>

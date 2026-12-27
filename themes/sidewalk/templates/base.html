@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  {% if has_favicon is defined and has_favicon %}<link rel="icon" href="/favicon.svg">{% endif %}
+  {% if has_favicon is defined and has_favicon %}<link rel="icon" href="/favicon.svg?inn" type="image/svg+xml">{% endif %}
   <title>{% block title %}{{ site_title }}{% endblock %}</title>
   {# B34, B35 #}
   {% if seo is defined and seo %}
@@ -30,11 +30,14 @@
   <a class="skip" href="#main-content">본문으로 건너뛰기</a>
   <header class="masthead">
     <div class="wrap">
-      <a href="/" class="brand">
-        <svg class="prompt" width="28" height="24" viewBox="0 0 28 24" aria-hidden="true">
-          <path fill="currentColor" d="M0 1h5v4h4v4h4v6H9v4H5v4H0v-5h4v-4h4v-4H4V6H0zm14 17h13v5H14z"/>
+      <a href="/" class="brand" aria-label="{{ site_title }} 홈">
+        {# B199. INN's invader_close.svg and invader_open.svg on their original 11 × 8 pixel grid. #}
+        <svg class="inn-mark" width="28" height="24" viewBox="0 0 11 8" aria-hidden="true"
+             fill="currentColor" fill-rule="evenodd" shape-rendering="crispEdges">
+          <path class="rest" d="M2 0h1v1H2zM8 0h1v1H8zM3 1h1v1h3V1h1v1h1v1h1v1h1v3h-1V5H9v2H8V6H3v1H2V5H1v2H0V4h1V3h1V2h1zM3 3h1v1H3zM7 3h1v1H7zM3 7h2v1H3zM6 7h2v1H6z"/>
+          <path class="wave" display="none" d="M2 0h1v1H2zM8 0h1v1H8zM3 1h1v1h3V1h1v1h1v1h1V1h1v4h-1v1H9v1H8V6H3v1H2V6H1V5H0V1h1v2h1V2h1zM3 3h1v1H3zM7 3h1v1H7zM1 7h1v1H1zM9 7h1v1H9z"/>
         </svg>
-        <span class="wordmark" data-word="{{ site_title }}">{{ site_title }}</span>
+        <span class="wordmark" aria-hidden="true" data-word="{{ site_title }}">{{ site_title }}</span>
       </a>
       <nav class="site-links" aria-label="주 메뉴">
         <a href="/"{% if section == 'home' %} aria-current="page"{% endif %}>홈</a>

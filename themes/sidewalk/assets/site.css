@@ -22,7 +22,14 @@ body { min-height: 100svh; display: flex; flex-direction: column }
 .masthead { position: relative; z-index: 5; background: #090c11; border-bottom: 1px solid #242933 }
 .masthead .wrap { min-height: 74px; padding-block: .7rem; gap: 2.4rem }
 .brand { margin-right: auto; gap: 12px; color: #f5f8f6; font: 800 1.48rem/1.2 var(--mono); letter-spacing: -.044em }
-.prompt { color: var(--accent); filter: drop-shadow(2px 1px #fa4475) }
+/* B199. Keep a single box for both poses. Touch browsers can retain :hover after a tap. */
+.inn-mark { color: var(--accent); filter: drop-shadow(2px 1px #fa4475) }
+.brand:is(:focus-visible, :active, .touching) .inn-mark .rest { display: none }
+.brand:is(:focus-visible, :active, .touching) .inn-mark .wave { display: inline }
+@media (hover: hover) {
+  .brand:hover .inn-mark .rest { display: none }
+  .brand:hover .inn-mark .wave { display: inline }
+}
 .wordmark { position: relative; text-shadow: 1px 0 #ff5281, -1px 0 #34d7ef; white-space: nowrap }
 .wordmark::before, .wordmark::after {
   content: attr(data-word); position: absolute; inset: 0; pointer-events: none;

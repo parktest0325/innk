@@ -404,6 +404,8 @@ sections = [
 
 저장소 루트에서 [마을 예제](examples/sidewalk/config.toml)를 실행합니다. `themes/sidewalk`와 상속 대상인 `themes/default`가 함께 필요합니다. 글과 DB는 예제 전용 폴더와 파일을 사용합니다.
 
+상단의 [INN 픽셀 로고](docs/implementation/b199.md)와 사이트 이름을 누르면 홈이 열립니다. 로고는 마우스, 키보드 포커스와 터치에 반응합니다.
+
 ```sh
 cargo run --locked -- check --config examples/sidewalk/config.toml
 cargo run --locked -- serve --config examples/sidewalk/config.toml

@@ -292,7 +292,7 @@ async fn innk_editor_workspace() {
     assert!(xml.contains("<link>https://example.org/blog/notes/guide/</link>"));
 }
 
-// B01–B198. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
+// B01–B199. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
 #[tokio::test]
 async fn documentation_preview() {
     let mut config = Config::load("docs/preview.toml").unwrap();
@@ -342,8 +342,8 @@ async fn documentation_preview() {
         }
         count += 1;
     }
-    assert!(count >= 198);
-    // B45–B198. The published guide must describe the same operations as the feature index.
+    assert!(count >= 199);
+    // B45–B199. The published guide must describe the same operations as the feature index.
     for (path, marker) in [
         ("/blog/b43/", "buildImageDecorations"),
         ("/blog/b45/", "remember_workspace"),
@@ -779,6 +779,8 @@ async fn documentation_preview() {
         ("/blog/b198/", "current.txt"),
         ("/blog/b198/", "payloads/"),
         ("/blog/b198/", "windows_debug_launcher.py"),
+        ("/blog/b199/", "restMark"),
+        ("/blog/b199/", "b199_inn_mark"),
     ] {
         assert!(
             request(&app, path, None, 200).await.contains(marker),
@@ -4792,6 +4794,13 @@ async fn b102_sidewalk() {
     let app = web::routers(cfg, theme).unwrap().0;
     let home = request(&app, "/", None, 200).await;
     assert!(home.contains("FirstPost") && home.contains("dongkim.dev"));
+    // B199. The shared brand and favicon work independently of the town.
+    assert!(home.contains(r#"class="inn-mark""#));
+    assert!(home.contains(r#"href="/favicon.svg?inn""#));
+    assert_eq!(
+        request(&app, "/favicon.svg?inn", None, 200).await,
+        include_str!("../themes/sidewalk/favicon.svg")
+    );
     absent(
         &home,
         &[

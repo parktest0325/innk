@@ -16,6 +16,21 @@ document.addEventListener('focusin', (e) => {
   if (search.open && !search.contains(e.target)) search.open = false;
 });
 
+// B199. Some touch browsers delay :active until release. Leave link navigation native.
+const brand = document.querySelector('.brand');
+let waveTimer;
+function restMark() {
+  clearTimeout(waveTimer);
+  brand.classList.remove('touching');
+}
+brand.addEventListener('pointerdown', (event) => {
+  if (event.pointerType !== 'touch') return;
+  clearTimeout(waveTimer);
+  brand.classList.add('touching');
+  waveTimer = setTimeout(restMark, 920);
+});
+brand.addEventListener('pointercancel', restMark);
+
 // B165. Large animated covers stay off the network until the card is on screen.
 function showCover(cover) {
   const image = new Image();

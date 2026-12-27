@@ -188,6 +188,55 @@ def visit(browser, origin, errors, mobile=False):
     return page
 
 
+def b199_inn_mark(browser, origin):
+    """B199. Keep the INN poses in one home link and use the resting pose in the tab."""
+    page = browser.new_page(java_script_enabled=False, viewport={"width": 1280, "height": 840})
+    page.goto(origin + "/blog/")
+    brand = page.get_by_role("link", name="dongkim.dev 홈", exact=True)
+    rest = brand.locator(".inn-mark .rest")
+    wave = brand.locator(".inn-mark .wave")
+    expect(rest).to_be_visible()
+    expect(wave).to_be_hidden()
+    icon = page.locator('link[rel="icon"]').get_attribute("href")
+    response = page.request.get(origin + icon)
+    assert response.ok and response.headers["content-type"] == "image/svg+xml"
+    assert rest.get_attribute("d") in response.text()
+    assert rest.get_attribute("d") != wave.get_attribute("d")
+    title = brand.locator(".wordmark")
+    position = title.bounding_box()
+    brand.hover()
+    expect(wave).to_be_visible()
+    expect(rest).to_be_hidden()
+    assert title.bounding_box() == position
+    page.mouse.move(0, 0)
+    expect(rest).to_be_visible()
+    page.locator(".skip").press("Tab")
+    expect(brand).to_be_focused()
+    expect(wave).to_be_visible()
+    brand.press("Enter")
+    expect(page).to_have_url(origin + "/")
+    page.close()
+
+    touch = browser.new_page(is_mobile=True, has_touch=True, viewport={"width": 320, "height": 740})
+    touch.goto(origin + "/projects/")
+    mark = touch.locator(".inn-mark")
+    point = mark.bounding_box()
+    cdp = touch.context.new_cdp_session(touch)
+    cdp.send("Input.dispatchTouchEvent", {
+        "type": "touchStart", "touchPoints": [{"x": point["x"] + 12, "y": point["y"] + 10}],
+    })
+    expect(mark.locator(".wave")).to_be_visible()
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchCancel", "touchPoints": []})
+    expect(mark.locator(".rest")).to_be_visible()
+    expect(touch).to_have_url(origin + "/projects/")
+    mark.tap()
+    expect(touch).to_have_url(origin + "/")
+    expect(mark.locator(".rest")).to_be_visible()
+    assert touch.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    touch.close()
+    print("B199: INN header, favicon, keyboard, touch and home link OK")
+
+
 def b167_folder_menu(browser, origin, content):
     """B167. Check native disclosure, folder links and deep links without JS."""
     for path in ("rust/api/traits", "rust/io", "server/logs"):
@@ -620,6 +669,7 @@ def main():
             movement(origin)
             with sync_playwright() as pw:
                 browser = pw.chromium.launch(channel=args.channel, headless=True)
+                b199_inn_mark(browser, origin)
                 b164_project_cards(browser, origin)
                 b149_manual_join(browser, origin)
                 demo(browser, origin, args.screenshot)
