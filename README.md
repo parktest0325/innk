@@ -43,7 +43,9 @@ python tools/local_preview/check.py
 
 로컬에서는 같은 메뉴에서 **로컬 폴더**를 골라 이 프로젝트 폴더를 등록합니다. 문서 블로그는 **사이트 → 설정 파일**에 `docs/preview.toml`을 지정하세요. 설정이 없는 폴더는 일반 Markdown으로 엽니다. [편집과 저장](docs/implementation/b43.md) · [연결과 자동 로그인](docs/implementation/b45.md) · [검색과 태그](docs/implementation/b46.md) · [폴더 펼치기와 접기](docs/implementation/b77.md) · [드래그앤드롭](docs/implementation/b47.md) · [서버별 설정 예시](docs/plan/profiles.md)
 
-탭 오른쪽의 [사이트 보기](docs/implementation/b48.md)는 현재 글 주소를 엽니다. 글이 없을 때만 홈으로 이동합니다. 오른쪽에 [글 속성](docs/implementation/b49.md), 공개 범위, 비밀번호 보호와 사이트 보기를 아이콘으로 표시합니다. 마우스를 올리거나 Tab으로 이동하면 설명이 나옵니다. 본문을 더블 클릭해 편집하고 이미지는 붙여넣습니다. 변경 사항은 5초마다 자동 저장됩니다. `Ctrl+S`로 [저장 창](docs/implementation/b65.md)을 열면 결정을 기다리는 동안 자동 저장이 멈춥니다. 글을 닫을 때 **저장**, **저장 안 함**, **취소**를 선택할 수 있습니다.
+INN 탐색기의 [새 글](docs/implementation/b193.md) 창에는 파일명만 입력해도 됩니다. 왼쪽 폴더 경로를 누르면 위치를 수정할 수 있고 제목을 비우면 확장자 `.md`를 뺀 파일명을 씁니다. [새 폴더](docs/implementation/b194.md)로 만든 innk·Hugo 폴더에는 `_index.md`가 함께 생깁니다.
+
+탭 오른쪽의 [사이트 보기](docs/implementation/b48.md)는 현재 글 주소를 엽니다. 글이 없을 때만 홈으로 이동합니다. 오른쪽에 [글 속성](docs/implementation/b49.md), 공개 범위, 비밀번호 보호와 사이트 보기를 아이콘으로 표시합니다. 마우스를 올리거나 Tab으로 이동하면 설명이 나옵니다. 본문을 더블 클릭해 편집하고 이미지는 붙여넣습니다. 자동저장은 기본 5초 간격이며 하단 [저장 상태](docs/implementation/b195.md)를 눌러 이 PC의 간격을 변경할 수 있습니다. `Ctrl+S`로 [저장 창](docs/implementation/b65.md)을 열면 결정을 기다리는 동안 자동 저장이 멈춥니다. 글을 닫을 때 **저장**, **저장 안 함**, **취소**를 선택할 수 있습니다.
 
 이미지를 누르면 [정렬, 너비, 대체 문구와 설명](docs/implementation/b59.md)을 편집하거나 파일을 교체할 수 있습니다. innk에서는 [붙여넣은 파일](docs/implementation/b88.md)을 `글이름.assets/` 또는 `index.md` 옆의 `images/`에 저장합니다. 글을 옮기거나 이름을 바꾸면 첨부도 함께 이동합니다. 교체하거나 **본문에서 제거**한 뒤 저장하면 마지막 참조가 사라진 전용 첨부 파일도 지웁니다. [이미지 경로와 캐시](docs/implementation/b94.md)는 글과 프로젝트 모두 문서 UUID를 사용합니다. 첨부 경로가 이미 있으면 INN에서 새 글 이름을 바꿔 주세요. 공개 이미지는 브라우저가 매번 재검증하며 보호·비공개 이미지 권한은 마지막 이미지 열람 후 30분에 만료됩니다. INN의 [첨부 미리보기 캐시](docs/implementation/b95.md)는 현재 글에서만 유지됩니다. 새 Hugo 이미지는 [글별 정적 폴더](docs/implementation/b58.md)에 저장합니다. Hugo의 정적 파일은 공개되므로 보호할 이미지는 innk 글에 첨부하세요.
 

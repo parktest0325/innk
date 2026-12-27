@@ -292,7 +292,7 @@ async fn innk_editor_workspace() {
     assert!(xml.contains("<link>https://example.org/blog/notes/guide/</link>"));
 }
 
-// B01–B192. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
+// B01–B195. 문서 복사본에서 검사해 테스트가 원본에 ID를 기록하지 않도록 한다.
 #[tokio::test]
 async fn documentation_preview() {
     let mut config = Config::load("docs/preview.toml").unwrap();
@@ -342,8 +342,8 @@ async fn documentation_preview() {
         }
         count += 1;
     }
-    assert!(count >= 192);
-    // B45–B192. The published guide must describe the same operations as the feature index.
+    assert!(count >= 195);
+    // B45–B195. The published guide must describe the same operations as the feature index.
     for (path, marker) in [
         ("/blog/b43/", "buildImageDecorations"),
         ("/blog/b45/", "remember_workspace"),
@@ -748,6 +748,21 @@ async fn documentation_preview() {
         ("/blog/b192/", "workspace_folder_stats"),
         ("/blog/b192/", "windows_folder_stats.py"),
         ("/blog/b192/", "<img src=\"/images/"),
+        // B193. The folder, name and optional title are separate controls.
+        ("/blog/b193/", "FolderPrefix"),
+        ("/blog/b193/", "Workspace::create"),
+        ("/blog/b193/", "windows_new_post.py"),
+        ("/blog/b193/", "<img src=\"/images/"),
+        // B194. Initial folder settings and safe failure handling.
+        ("/blog/b194/", "initialize_folder"),
+        ("/blog/b194/", "visibility: public"),
+        ("/blog/b194/", "loopback_sftp.py"),
+        ("/blog/b194/", "<img src=\"/images/"),
+        // B195. The status bar edits the interval for this client only.
+        ("/blog/b195/", "autosave_seconds"),
+        ("/blog/b195/", "rescheduleAutoSave"),
+        ("/blog/b195/", "windows_autosave.py"),
+        ("/blog/b195/", "<img src=\"/images/"),
     ] {
         assert!(
             request(&app, path, None, 200).await.contains(marker),

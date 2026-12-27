@@ -200,6 +200,9 @@
 | [B190](#b190) | [INN 폴더를 선택해 원문 열기와 목록 정렬](implementation/b190.md) | `content/**/_index.md` · [ExplorerGroup::of · Workspace::entries](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/mod.rs), [build_file_tree · sort_tree](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/file_service.rs), [selectNode · refreshList](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/contentTree.ts), [onFileClick](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/sidebar/TreeNode.svelte) | [정렬](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/workspace.rs), [지연 응답](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/content-tree.test.mjs), [Windows](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_folders.py), [SSH](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_agent.py), [문서](../src/tests.rs) |
 | [B191](#b191) | [밑줄로 시작하는 콘텐츠 폴더](implementation/b191.md) | `content/blog/_memo/` · [folders::content_entry](../src/posts/folders.rs) · [Catalog::scan](../src/posts.rs) · [reload::scan](../src/reload.rs) · [valid_folder](../src/sections.rs) · [INN validate_path](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/profile/innk.rs) · [inn-agent walk](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/inn-agent/src/main.rs) | [b191 서버](../src/tests/content_sections/paths.rs) · [탐색기](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/workspace.rs) · [원격 검색](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_agent.py) |
 | [B192](#b192) | [INN 폴더와 글 파일의 공개 범위별 개수](implementation/b192.md) | `content/…/` · [FolderSummary](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/FolderSummary.svelte) · [workspace_folder_stats](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/commands/workspace_command.rs) · [FolderStats::count](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/folder_stats.rs) · [Scan::step](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/inn-agent/src/inventory.rs) | [집계](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/folder_stats.rs) · [화면](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_folder_stats.py) · [원격](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/loopback_agent.py) |
+| [B193](#b193) | [INN 새 글의 폴더 경로와 선택 제목](implementation/b193.md) | `content/…/글.md` · [PathDialog.promptPath·submit](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/PathDialog.svelte) · [FolderPrefix](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/FolderPrefix.svelte) · [newPost](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/workspace/newPost.ts) · [Workspace::create](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/mod.rs) | [조합](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/content-tree.test.mjs) · [창과 저장](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_new_post.py) · [영역](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_sections.py) |
+| [B194](#b194) | [INN 새 폴더의 _index.md 자동 생성](implementation/b194.md) | `content/…/_index.md` · [create_directory](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/entries.rs) · [initialize_folder·publish_folder](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/workspace/folders.rs) · [Sections::create](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/services/tree_service.rs) | [로컬](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/tests/workspace.rs) · [SFTP](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/loopback_sftp.py) · [화면](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_section_paths.py) |
+| [B195](#b195) | [INN 하단 저장 상태와 자동저장 간격](implementation/b195.md) | `~/.inn_config.json` · `INN.local.client.json` · [StatusBar](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/component/StatusBar.svelte) · [apply](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/AutoSaveSettings.svelte) · [rescheduleAutoSave](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src/content/MainContent.svelte) · [ClientConfig::autosave_seconds](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/types/config/client_config.rs) | [설정 파일](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/src-tauri/src/types/config/client_config.rs) · [타이머·재시작](https://git.dongkim.dev/blog/im-not-notion/-/blob/main/tests/windows_autosave.py) |
 
 ## B01
 
@@ -414,7 +417,7 @@ Windows에서 `start.cmd`를 실행하면 [Hugo](http://127.0.0.1:1313/)와 [inn
 
 ## B49
 
-탭 오른쪽 **글 속성**으로 제목·날짜 등을 수정합니다. 연결에 따라 공개 범위·보호·사이트 보기 아이콘도 표시됩니다. 본문 더블 클릭으로 편집하고 이미지는 붙여넣습니다. 변경 내용은 5초마다 자동 저장되며 `Ctrl+S`로 직접 저장할 수 있습니다. 하단 상태바에서 저장 상태를 확인하고 코드 줄 바꿈을 전환합니다.
+탭 오른쪽 **글 속성**으로 제목·날짜 등을 수정합니다. 연결에 따라 공개 범위·보호·사이트 보기 아이콘도 표시됩니다. 본문 더블 클릭으로 편집하고 이미지는 붙여넣습니다. 변경 내용은 [설정한 간격](implementation/b195.md)으로 자동 저장되며 `Ctrl+S`로 직접 저장할 수 있습니다. 하단 상태바에서 저장 상태를 확인하고 코드 줄 바꿈을 전환합니다.
 
 ## B50
 
@@ -993,3 +996,15 @@ innk는 `_memo/`와 `__notes/`를 일반 폴더로 처리합니다. INN에서 �
 ## B192
 
 INN의 폴더 속성에서 하위 폴더 수, 글 파일 수와 공개·비공개·초안별 개수를 봅니다. **하위 포함**을 끄면 한 단계만 셉니다. innk에서는 글 설정과 폴더 제한을 적용한 결과가 다를 때 두 행으로 보여 줍니다. [집계 기준과 원격 동작](implementation/b192.md)
+
+## B193
+
+새 글 창에서 파일명만 입력하면 `.md`를 붙이고 제목을 비웠을 때 파일명에서 확장자를 뺀 값을 사용합니다. 폴더는 흐린 색으로 표시합니다. 경로 위에 마우스를 올리면 강조되고 누르면 수정할 수 있습니다. [경로 편집과 기본 제목](implementation/b193.md)
+
+## B194
+
+탐색기에서 새 폴더를 만들면 innk와 Hugo는 `_index.md`를 함께 생성합니다. 기존 폴더나 일반 Markdown 연결에는 파일을 추가하지 않습니다. 상위 폴더의 공개 제한은 유지됩니다. [연결별 초기값과 실패 처리](implementation/b194.md)
+
+## B195
+
+글 하단의 **저장됨**이나 **변경 사항 있음**을 눌러 자동저장 간격을 1~3600초로 지정합니다. 기본은 5초입니다. 이 PC의 INN 설정 파일에 저장하며 연결을 바꾸거나 앱을 다시 시작해도 유지됩니다. [저장 위치와 타이머](implementation/b195.md)
